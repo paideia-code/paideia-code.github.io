@@ -41,7 +41,7 @@ const config: Config = {
                 .filter((doc) => typeof doc.frontMatter.sidebar_group === 'string')
                 .map((doc) => [doc.id, doc.frontMatter.sidebar_group as string]),
             );
-            const withGroups = (list: typeof items): typeof items => list.flatMap((item) => {
+            const withGroups = (list: typeof items): typeof items => list.flatMap((item): typeof items => {
               if (item.type !== 'category') return [item];
               const category = {...item, items: withGroups(item.items)};
               const linkId = item.link?.type === 'doc' ? item.link.id : undefined;
