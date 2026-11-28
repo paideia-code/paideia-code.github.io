@@ -3,9 +3,63 @@ title: Falsos negativos
 description: Pruebas que pasan aunque exista un problema real.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Falsos negativos
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Un falso negativo oculta defectos porque la prueba no representa o no detecta el fallo.
+<KnowledgeBlock kind="summary" title="Falsos negativos en 30 segundos">
 
+- Un **falso negativo** es una prueba que **pasa aunque haya un defecto**: da una falsa sensación de seguridad.
+- Causas: pruebas sin aserciones relevantes, mocks que no reflejan la realidad, casos que no llegan a los límites, errores capturados que la prueba ignora.
+- Se detectan viendo fallar la prueba al menos una vez y con pruebas de mutación.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Falsos negativos">
+
+En pruebas, un **falso negativo** es un resultado de éxito obtenido cuando el producto tiene un defecto que la prueba debía detectar.
+
+</KnowledgeBlock>
+
+## Fuentes habituales
+
+| Fuente | Ejemplo |
+|---|---|
+| Sin aserción | la prueba llama al método y no comprueba nada |
+| Aserción débil | `assertNotNull(resultado)` en lugar del valor |
+| Doble poco realista | el stub devuelve siempre éxito |
+| Excepción tragada | un `try/catch` en la prueba que oculta el fallo |
+| Prueba asíncrona que no espera | termina antes de que ocurra el error |
+| Casos fáciles | ningún valor límite |
+
+```ts
+// falso negativo: la promesa no se espera y la prueba termina antes
+it('rechaza sin cupos', () => {
+  expect(inscribir(cursoLleno, 'ana')).rejects.toThrow('sin cupos'); // falta await
+});
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Cobertura alta, defecto en producción">
+
+El cálculo de descuentos tiene pruebas que lo ejecutan con todos los tipos de beca, pero solo comprueban que el resultado «no es nulo». Un cambio duplica el descuento y todas las pruebas siguen verdes. Comprobar el importe esperado en cada caso habría detenido el cambio.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- No ver fallar nunca una prueba nueva.
+- Confundir cobertura con verificación.
+
+## Relaciones
+
+- **Detectarlos:** [Pruebas de mutación](/theory/testing-calidad/tipos-pruebas/mutacion/).
+- **Medida engañosa:** [Cobertura](/theory/testing-calidad/qa/cobertura/).
+- **Opuesto:** [Falsos positivos](/theory/testing-calidad/problemas/falsos-positivos/).
+
+## Fuentes
+
+- Vladimir Khorikov, *Unit Testing Principles, Practices, and Patterns*, Manning, 2020, capítulo 4.
+- [Jest — Testing Asynchronous Code](https://jestjs.io/docs/asynchronous).

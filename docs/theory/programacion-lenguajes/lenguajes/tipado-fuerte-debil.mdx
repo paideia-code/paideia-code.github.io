@@ -1,11 +1,57 @@
 ---
 title: Tipado fuerte y débil
 description: Grado en que un lenguaje restringe conversiones implícitas entre tipos.
-sidebar_position: 5
+sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Tipado fuerte y débil
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-El tipado fuerte limita operaciones o conversiones implícitas entre tipos incompatibles; el término débil describe mayores permisividades, aunque depende del lenguaje.
+<KnowledgeBlock kind="summary" title="Tipado fuerte y débil en 30 segundos">
 
+- **Fuerte** y **débil** describen cuánto permite un lenguaje mezclar tipos mediante **conversiones implícitas**.
+- Un lenguaje débil convierte en silencio (`'5' * 2` da `10` en JavaScript); uno fuerte rechaza la operación (`TypeError` en Python).
+- Son términos informales y graduales; lo útil es preguntar qué conversiones implícitas hace el lenguaje.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Tipado fuerte y débil">
+
+Un lenguaje es de **tipado fuerte** cuando evita las operaciones entre tipos incompatibles, salvo conversiones explícitas, y de **tipado débil** cuando aplica conversiones implícitas (coerciones) para que la operación se ejecute.
+
+</KnowledgeBlock>
+
+## Ejemplos
+
+| Expresión | JavaScript | Python | Java |
+|---|---|---|---|
+| `'5' + 2` | `'52'` | `TypeError` | `"52"` (concatenación definida) |
+| `'5' * 2` | `10` | `'55'` (repetición definida) | no compila |
+| `[] + {}` | `'[object Object]'` | `TypeError` | no aplica |
+| `1 == '1'` | `true` | `False` | no compila |
+
+Las dos dimensiones se combinan: Python es **dinámico y fuerte**; JavaScript, **dinámico y débil**; Java, **estático y bastante fuerte**; C, **estático y débil** (permite convertir punteros y enteros con facilidad).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una nota que se concatena">
+
+Un formulario envía la nota `"6"` como texto. En JavaScript, `nota + 1` produce `"61"` y el promedio sale absurdo sin ningún error. Convertir explícitamente en el límite (`Number(nota)`) y validar el resultado evita que el error viaje por el sistema.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar `==` en JavaScript en lugar de `===`.
+- Confundir «fuerte» con «estático».
+
+## Relaciones
+
+- **Dimensión distinta:** [Tipado estático y dinámico](/theory/programacion-lenguajes/lenguajes/tipado-estatico-dinamico/).
+- **Validar en la entrada:** [Validación en los límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/).
+
+## Fuentes
+
+- [MDN — Equality comparisons and sameness](https://developer.mozilla.org/es/docs/Web/JavaScript/Equality_comparisons_and_sameness).
+- [Python — Built-in Types](https://docs.python.org/3/library/stdtypes.html).

@@ -1,0 +1,108 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: rendimiento
+title: "Flyweight"
+description: "Compartir la parte común de muchos objetos parecidos para reducir el uso de memoria."
+sidebar_position: 6
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/flyweight
+learning_id: design-patrones-rendimiento-flyweight
+learning_type: patrón
+---
+
+import {briefBank} from './flyweight-questions';
+import {flyweightExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['Estructural']} />
+
+<KnowledgeBlock kind="summary" title="Flyweight en 30 segundos">
+
+- Hay muchísimos objetos que repiten los mismos datos.
+- Se separa el estado intrínseco (compartible e inmutable) del extrínseco (propio de cada uso).
+- Una fábrica entrega instancias compartidas del estado intrínseco en lugar de crear copias.
+
+</KnowledgeBlock>
+
+## El problema
+
+El editor de lecciones resalta código. Una lección larga tiene decenas de miles de fragmentos coloreados, y cada uno guarda su texto, su posición y además su estilo: fuente, color, peso, tamaño. Pero solo hay unos 20 estilos distintos.
+
+Guardar el estilo completo en cada fragmento multiplica la memoria por miles sin aportar información nueva.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Flyweight">
+**Flyweight** usa objetos compartidos para representar de forma eficiente un gran número de elementos parecidos. El objeto compartido guarda el estado intrínseco, que es inmutable; el estado extrínseco lo aporta quien lo usa.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Estilo {
+    -fuente
+    -color
+    -negrita
+  }
+  class FabricaEstilos {
+    -cache: Map
+    +obtener(fuente, color, negrita) Estilo
+  }
+  class Fragmento {
+    -texto
+    -posicion
+    -estilo: Estilo
+  }
+  FabricaEstilos --> Estilo : comparte
+  Fragmento --> Estilo : referencia
+```
+
+Miles de fragmentos apuntan a los mismos 20 objetos `Estilo`. La fábrica garantiza que dos pedidos iguales devuelvan la misma instancia. Como el estilo es inmutable, compartirlo es seguro.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una fábrica entrega estilos compartidos"
+  java={flyweightExample.java}
+  typescript={flyweightExample.typescript}
+/>
+
+Los lenguajes ya aplican esta idea: Java reutiliza los objetos `Integer` entre −128 y 127 y comparte cadenas literales, y los motores de JavaScript «internan» cadenas. Antes de aplicarlo a mano, conviene [medir](/theory/diseno-arquitectura/principios/rendimiento/medir-antes-de-optimizar/) si la memoria es realmente el problema.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay una cantidad muy grande de objetos y la memoria es un límite medido. | Los objetos son pocos: el ahorro no compensa la complejidad. |
+| Gran parte del estado se repite y puede ser inmutable. | El estado «compartido» necesita cambiar por instancia. |
+| La identidad de cada objeto no importa para el estado compartido. | El costo de calcular la clave en la fábrica supera el ahorro de memoria. |
+
+## Errores comunes
+
+- **Compartir estado mutable:** cambiar un flyweight cambia a todos los que lo usan.
+- **Optimizar sin medir:** agrega complejidad donde la memoria no era el cuello de botella.
+- **Fábrica sin límite** que nunca libera instancias que ya nadie usa.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Flyweight">
+Ganamos **memoria**, a veces en órdenes de magnitud. Pagamos con un diseño más complejo (separar estados, fábrica, inmutabilidad) y a veces con más CPU para buscar instancias compartidas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Atributo principal:** [Rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/): es una optimización, no una mejora de estructura.
+- **Se apoya en:** [inmutabilidad](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inmutabilidad/).
+- **Se combina con:** [Composite](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/composite/) para representar árboles con hojas compartidas.
+- **Se confunde con:** [Singleton](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/singleton/): aquí se comparten muchas instancias, una por valor distinto.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Flyweight](https://refactoring.guru/es/design-patterns/flyweight).

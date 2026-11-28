@@ -1,0 +1,99 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/mantenibilidad/inmutabilidad
+title: Inmutabilidad
+description: "Representar un cambio creando un valor nuevo en lugar de modificar el existente."
+sidebar_position: 1
+learning_id: design-immutability
+learning_type: lección
+---
+
+import {immutabilityBank} from './inmutabilidad-questions';
+import {immutabilityExample} from '@site/src/data/examples/design';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Inmutabilidad en 30 segundos">
+
+- Un valor inmutable no cambia después de crearse; «cambiarlo» es crear otro.
+- Así nadie ve cambiar un objeto que creía estable porque otra parte del código lo modificó.
+- Cuidado: `readonly`, `Object.freeze` y los `record` de Java son superficiales.
+
+</KnowledgeBlock>
+
+## El problema
+
+Al emitir un certificado, varios pasos usan los mismos datos de Ana: el generador del PDF, el servicio de correo y el registro de auditoría. Si un paso corrige el nombre modificando el objeto compartido, los demás ven el cambio en mitad de su trabajo, y el registro de auditoría ya no refleja qué datos se usaron.
+
+Este tipo de error se llama *aliasing*: dos referencias apuntan al mismo objeto y una lo modifica sin que la otra lo sepa.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Inmutabilidad">
+La **inmutabilidad** mantiene estable el estado observable de un valor después de crearlo. Para representar un cambio se crea otro valor; las referencias al anterior conservan su significado.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  A["original<br/>Ana Perez"] -->|corregirNombre| B["corregido<br/>Ana Pérez"]
+  A -. sigue igual .-> C[Registro de auditoría]
+  B --> D[PDF y correo]
+```
+
+La versión anterior no desaparece: queda disponible para quien la tenga. Esto hace más fácil razonar sobre el código (un valor que recibes no cambiará), compartir datos entre hilos y guardar historiales.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Corregir un nombre creando otro valor"
+  java={immutabilityExample.java}
+  typescript={immutabilityExample.typescript}
+/>
+
+Ninguna de estas herramientas es profunda. `readonly` en TypeScript solo impide escrituras en tiempo de compilación; `Object.freeze` congela el objeto recibido pero no sus objetos anidados; un `record` de Java tiene campos finales, pero si uno de ellos es una `List` mutable, la lista puede cambiar. Para valores anidados hay que copiar al construir (`List.copyOf`, `structuredClone`) o usar estructuras inmutables.
+
+La inmutabilidad en memoria tampoco resuelve la concurrencia en la base de datos: dos operaciones pueden crear versiones distintas y competir al guardarlas.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El valor se comparte entre partes del código, hilos o solicitudes. | El objeto es grande y cambia muchas veces por segundo: copiarlo cada vez sale caro. |
+| Representas conceptos de valor: dinero, fechas, rangos, datos de un certificado. | Modelas una entidad con identidad y ciclo de vida, cuyo estado se gestiona en un lugar controlado. |
+| Quieres poder comparar o guardar versiones anteriores. | La API o el framework que usas espera objetos mutables y adaptarlo cuesta más de lo que aporta. |
+
+## Errores comunes
+
+- **Creer que `readonly` o `freeze` es profundo** y dejar listas anidadas mutables.
+- **Exponer la lista interna** de un objeto inmutable a través de un *getter*.
+- **Copiar en todas partes por precaución**, cuando bastaba con no compartir.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Inmutabilidad">
+Ganamos **razonamiento local** y menos errores por referencias compartidas. Pagamos con más asignaciones de memoria y, en lenguajes sin soporte nativo, con algo de código para copiar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Base de:** [entidades y objetos valor](/theory/diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor/), donde los objetos valor son inmutables.
+- **Principio que aplica:** [Encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/).
+- **Se usa en:** [Flyweight](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/flyweight/) y [Memento](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/memento/), que comparten o guardan estado sin riesgo.
+- **Atributo:** [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/), al evitar cambios inesperados.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={immutabilityBank} />
+</div>
+
+## Fuentes
+
+- [TypeScript — propiedades readonly](https://www.typescriptlang.org/docs/handbook/2/objects.html#readonly-properties).
+- [MDN — Object.freeze](https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Object/freeze).
+- [Java — records](https://docs.oracle.com/en/java/javase/17/language/records.html).
+- Joshua Bloch, *Effective Java*, 3.ª ed., ítem 17: «Minimize mutability».

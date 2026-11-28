@@ -1,0 +1,82 @@
+.demo {
+  margin-block: 1rem;
+  color: var(--pc-text);
+}
+
+.title {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 1.12rem;
+}
+
+.controls {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin-block: 1.25rem;
+  padding: 0;
+  border: 0;
+}
+
+.controls legend {
+  margin-bottom: 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.controls label {
+  font-weight: 600;
+}
+
+.controls input {
+  width: 100%;
+  margin: 0 0 0.5rem;
+  accent-color: var(--learning-blue);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  margin-block: 1.25rem;
+}
+
+.metrics > div {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.5rem;
+  background: var(--pc-surface);
+}
+
+.metrics dt {
+  font-size: 0.95rem;
+}
+
+.metrics dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.result {
+  margin-block: 1.25rem;
+  padding: 1rem;
+  border-inline-start: 3px solid var(--learning-blue);
+  background: var(--pc-surface);
+}
+
+.result p {
+  margin: 0.75rem 0 0;
+}
+
+.assumptions {
+  margin-block: 1.25rem;
+  font-size: 0.95rem;
+}
+
+.assumptions summary {
+  cursor: pointer;
+}

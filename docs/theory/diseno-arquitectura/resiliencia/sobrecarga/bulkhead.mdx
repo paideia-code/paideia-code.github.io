@@ -1,0 +1,103 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/resiliencia/bulkhead
+title: "Bulkhead"
+description: "Separar los recursos (hilos, conexiones, cupos) por uso, para que una parte saturada no agote los de las demás."
+sidebar_position: 2
+learning_id: design-patrones-resiliencia-bulkhead
+learning_type: patrón
+---
+
+import {briefBank} from './bulkhead-questions';
+import {bulkheadExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Bulkhead en 30 segundos">
+
+- Como los **mamparos** de un barco: si un compartimento se inunda, los demás siguen secos.
+- Cada dependencia o tipo de trabajo recibe su **propio cupo** de recursos.
+- Cuando un cupo se agota, solo falla lo que lo usa; el resto sigue funcionando.
+
+</KnowledgeBlock>
+
+## El problema
+
+La API usa un único pool de 200 hilos para todo. El servicio de recomendaciones se vuelve lento, y en un minuto 190 hilos están esperándolo. Las peticiones de inscripción, que no necesitan recomendaciones, no encuentran hilo libre y fallan. Un adorno de la página tumbó la función más importante.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Bulkhead">
+El patrón **Bulkhead** (mamparo), descrito por Michael Nygard, divide los recursos en grupos independientes, de modo que el agotamiento de un grupo no afecte a los demás. Se aplica a pools de hilos, pools de conexiones, límites de concurrencia por dependencia, e incluso a instancias o clústeres separados.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  API[API] --> B1["Cupo inscripciones<br/>50 llamadas"] --> I[Pagos]
+  API --> B2["Cupo recomendaciones<br/>10 llamadas"] --> R[Recomendaciones lento]
+  API --> B3["Cupo correo<br/>10 llamadas"] --> C[Correo]
+  B2 -. lleno: rechaza al instante .-x API
+```
+
+Dos formas habituales:
+
+- **Semáforo**: un límite de llamadas concurrentes por dependencia. Ligero; la llamada ocurre en el hilo de quien llama.
+- **Pool de hilos dedicado**: cada dependencia tiene sus propios hilos. Aísla más (permite abandonar la espera), pero consume más recursos.
+
+El tamaño de cada cupo sale de la **Ley de Little**: concurrencia necesaria = tasa × latencia. Si recomendaciones recibe 50 llamadas/s y responde en 100 ms, necesita unas 5 concurrentes; un cupo de 10 da margen. Si se vuelve lenta (1 s), el cupo se llena y las llamadas extra se rechazan **de inmediato**, sin consumir hilos del resto. Se combina con una [degradación](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/): sin recomendaciones, la página se muestra igual.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un cupo de concurrencia por dependencia"
+  java={bulkheadExample.java}
+  typescript={bulkheadExample.typescript}
+/>
+
+En Node.js no hay hilos que agotar, pero sí memoria, sockets y conexiones: el semáforo evita acumular miles de promesas pendientes hacia una dependencia lenta. El timeout sigue siendo necesario: el bulkhead limita **cuántas** llamadas esperan; el timeout limita **cuánto**.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varias dependencias con distinta importancia comparten recursos. | Hay una sola dependencia y todo depende de ella. |
+| Una dependencia lenta podría agotar hilos o conexiones. | El volumen es tan bajo que nunca hay contención. |
+| Quieres proteger la función crítica de las secundarias. | — |
+
+## Errores comunes
+
+- **Cupos sin justificar** (todos de 100), sin relación con la carga real.
+- **Esperar en la cola del bulkhead** indefinidamente, lo que reintroduce el problema.
+- **Bulkhead sin timeout.**
+- **Olvidar el pool de conexiones a la base** como recurso compartido.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Bulkhead">
+Ganamos **fallos contenidos**: una dependencia saturada no arrastra al resto. Pagamos con recursos que no se comparten (un cupo puede estar lleno mientras otro está vacío) y parámetros que hay que ajustar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnica de:** [aislamiento de fallos](/theory/diseno-arquitectura/tecnicas/resiliencia/aislamiento-fallos/).
+- **Se combina con:** [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) y [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/).
+- **Parecido a:** [control de admisión](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/).
+- **Su salida suele ser:** [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Michael T. Nygard, *Release It!*, 2.ª ed., Pragmatic Bookshelf, 2018, capítulo 5.
+- [Microsoft — Patrón Bulkhead](https://learn.microsoft.com/es-es/azure/architecture/patterns/bulkhead).
+- [Resilience4j — Bulkhead](https://resilience4j.readme.io/docs/bulkhead).

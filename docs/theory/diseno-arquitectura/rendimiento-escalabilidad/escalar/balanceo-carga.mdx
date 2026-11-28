@@ -1,0 +1,123 @@
+---
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga
+title: "Balanceo de carga"
+description: "Repartir las peticiones entre varias instancias según su disponibilidad y su carga, sacando del reparto las que fallan."
+sidebar_position: 4
+learning_id: design-tecnicas-escalabilidad-balanceo-carga
+learning_type: técnica
+---
+
+import {briefBank} from './balanceo-carga-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Balanceo de carga en 30 segundos">
+
+- Un **balanceador** recibe las peticiones y las distribuye entre instancias sanas.
+- El **algoritmo** importa: turnos, menos conexiones o dos opciones al azar se comportan distinto con instancias lentas.
+- Usa **health checks** para sacar instancias que fallan y devolverlas cuando se recuperan.
+
+</KnowledgeBlock>
+
+## El problema
+
+La API tiene tres instancias, y el balanceador las reparte por turnos. Una de ellas tiene un problema de disco y responde en 3 segundos en lugar de 100 ms. Como recibe un tercio de las peticiones de todos modos, un tercio de los usuarios tiene una experiencia horrible, y el balanceador no lo nota porque la instancia sigue respondiendo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Balanceo de carga">
+El **balanceo de carga** distribuye el trabajo entre varios recursos para optimizar el uso de la capacidad, la latencia y la disponibilidad. Se puede hacer en la **capa 4** (conexiones TCP, sin mirar el contenido) o en la **capa 7** (peticiones HTTP, pudiendo enrutar por ruta o cabecera), en un componente dedicado o en el propio cliente.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  U[Peticiones] --> LB{Balanceador}
+  LB -->|"menos en curso"| A1["API 1 · 3 en curso"]
+  LB --> A2["API 2 · 4 en curso"]
+  LB -. "health check falla" .-x A3["API 3 · fuera"]
+```
+
+Algoritmos habituales:
+
+| Algoritmo | Cómo elige | Comportamiento |
+|---|---|---|
+| **Por turnos** (*round robin*) | La siguiente de la lista. | Simple; ignora que una instancia esté lenta. |
+| **Menos conexiones / menos en curso** | La que tiene menos trabajo pendiente. | Se adapta a instancias lentas. |
+| **Dos opciones al azar** (*power of two choices*) | Elige dos al azar y usa la menos cargada. | Casi tan bueno como «menos en curso», sin estado global. |
+| **Hash consistente** | Según una clave (usuario, sesión). | Afinidad: la misma clave va al mismo nodo. Útil para cachés locales ([hashing consistente](/theory/diseno-arquitectura/datos-consistencia/distribucion/hashing-consistente/)). |
+
+**Health checks**: el balanceador consulta periódicamente cada instancia y saca del reparto a las que fallan varias veces seguidas. Además, el **outlier detection** (detección de valores atípicos) saca a las que dan muchos errores o latencias altas en el tráfico real, que es lo que habría resuelto el problema de arriba.
+
+Evitar las **sesiones pegajosas** (*sticky sessions*) siempre que se pueda: atan a un usuario a una instancia y rompen el reparto y la redundancia.
+
+
+
+## Configuración de ejemplo
+
+Un balanceador NGINX con «menos conexiones» y exclusión de instancias que fallan:
+
+```nginx
+upstream api {
+  least_conn;
+  server api-1:8080 max_fails=3 fail_timeout=30s;
+  server api-2:8080 max_fails=3 fail_timeout=30s;
+  server api-3:8080 max_fails=3 fail_timeout=30s;
+  keepalive 64;                          # reutilizar conexiones
+}
+
+server {
+  location / {
+    proxy_pass http://api;
+    proxy_next_upstream error timeout http_503;   # probar otra instancia en errores de conexión
+    proxy_next_upstream_tries 2;
+    proxy_connect_timeout 200ms;
+    proxy_read_timeout 5s;
+  }
+}
+```
+
+`proxy_next_upstream` es un reintento: solo es seguro para operaciones idempotentes, o para errores en los que la petición no llegó a la instancia.
+
+## Qué algoritmo usar
+
+| Si… | Usa… |
+|---|---|
+| Las instancias son iguales y las peticiones cuestan parecido. | Por turnos. |
+| Algunas peticiones son mucho más caras o hay instancias lentas. | Menos en curso o dos opciones al azar. |
+| Necesitas afinidad para cachés locales. | Hash consistente. |
+
+## Errores comunes
+
+- **Health checks superficiales** que no detectan instancias degradadas.
+- **Por turnos con instancias heterogéneas**.
+- **Sesiones pegajosas** que impiden repartir y escalar.
+- **Reintentos automáticos** del balanceador sobre operaciones no idempotentes.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Balanceo de carga">
+Ganamos **reparto de carga y tolerancia a fallos** de instancias. Pagamos con un componente más (que también debe ser redundante) y configuración de algoritmos, health checks y timeouts.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Hace posible:** [escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/) y [activo/activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/).
+- **Se apoya en:** [health checks](/theory/diseno-arquitectura/patrones/observabilidad/health-check/).
+- **Con afinidad:** [hashing consistente](/theory/diseno-arquitectura/datos-consistencia/distribucion/hashing-consistente/).
+- **Para mensajes:** [consumidores competidores](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [NGINX — HTTP Load Balancing](https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/).
+- [Envoy — Outlier detection](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier).
+- Michael Mitzenmacher, «The Power of Two Choices in Randomized Load Balancing», 2001.
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulo 20.

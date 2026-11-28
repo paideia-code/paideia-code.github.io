@@ -3,9 +3,64 @@ title: Mocks, stubs y spies
 description: Variantes de sustitutos con distintos objetivos de prueba.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Mocks, stubs y spies
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Stubs proporcionan respuestas, spies registran interacciones y mocks suelen verificar expectativas.
+<KnowledgeBlock kind="summary" title="Mocks, stubs y spies en 30 segundos">
 
+- Un **stub** controla lo que **entra** a la unidad (respuestas de sus dependencias); se comprueba el **estado** o el resultado.
+- Un **mock** comprueba lo que **sale** de la unidad (las llamadas que hace); se verifica el **comportamiento**.
+- Un **spy** registra las llamadas reales o simuladas para comprobarlas después, con menos rigidez que un mock.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Mocks, stubs y spies">
+
+**Stubs**, **mocks** y **spies** son tipos de dobles de prueba que se diferencian por su propósito: proporcionar datos, imponer y verificar interacciones, o registrarlas para inspeccionarlas.
+
+</KnowledgeBlock>
+
+## Cuándo usar cada uno
+
+```java
+// Stub: controla la respuesta y se comprueba el resultado
+when(pagos.estado("ana")).thenReturn(EstadoPago.AL_DIA);
+assertTrue(servicio.puedeInscribirse("ana"));
+
+// Mock: se verifica que se produjo una interacción con efecto externo
+servicio.confirmarInscripcion("ana", "redes");
+verify(notificador).enviarConfirmacion("ana", "redes");
+```
+
+| Comprobar… | Usa |
+|---|---|
+| un cálculo o decisión | stub + aserción sobre el resultado |
+| un efecto en el exterior (correo, mensaje, pago) | mock o spy + verificación |
+| varias llamadas en orden flexible | spy |
+
+Verificar interacciones solo tiene sentido para **efectos externos** observables. Verificar llamadas internas acopla la prueba a la implementación.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un mock que bloquea la refactorización">
+
+Una prueba verifica que el servicio llama a `repo.buscar()` y luego a `repo.contar()`. Al optimizar con una sola consulta, la prueba falla aunque el comportamiento es idéntico. Comprobar el resultado con un stub o un fake del repositorio deja libertad para refactorizar.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Verificar cada llamada interna.
+- Stubs que devuelven datos imposibles en la realidad.
+
+## Relaciones
+
+- **Clasificación general:** [Dobles de prueba](/theory/testing-calidad/practicas/test-doubles/).
+- **Unitarias:** [Pruebas unitarias](/theory/testing-calidad/tipos-pruebas/unitarias/).
+
+## Fuentes
+
+- [Martin Fowler — Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html).
+- [Mockito — Documentation](https://site.mockito.org/).

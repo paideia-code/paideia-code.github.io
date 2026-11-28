@@ -1,15 +1,28 @@
 ---
 title: Seguridad operativa
 description: Controles de seguridad aplicados al despliegue y la operación de sistemas.
-sidebar_position: 8
+sidebar_position: 7
+hide_title: true
 ---
-<UnderConstruction />
 
-La seguridad operativa protege identidades, secretos, entornos, artefactos y procesos de entrega.
+import SectionHero from '@site/src/components/SectionHero';
 
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Seguridad operativa"
+  description="Controles de seguridad aplicados al despliegue y la operación de sistemas."
+/>
 
-import SidebarCards from '@site/src/components/SidebarCards';
+<ContentMeta area="Despliegue y operación" type="índice" />
 
-## Contenido
+La **seguridad operativa** protege el sistema mientras funciona: quién y qué puede acceder a cada recurso (**identidades**), cómo se guardan las credenciales (**secretos**), cómo se reduce la superficie de cada componente (**hardening**) y cómo se confía en lo que se despliega (**cadena de suministro**). Complementa la seguridad de diseño estudiada en [Seguridad](/theory/diseno-arquitectura/seguridad/).
 
-<SidebarCards />
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Secretos](/theory/despliegue/seguridad-operativa/secretos/) | Información sensible que debe almacenarse, distribuirse y rotarse de forma segura. |
+| [Identidades y permisos](/theory/despliegue/seguridad-operativa/identidades/) | Principios para autenticar actores y autorizar acciones operativas. |
+| [Hardening](/theory/despliegue/seguridad-operativa/hardening/) | Reducción sistemática de superficie de ataque en sistemas y entornos. |
+| [Cadena de suministro de software](/theory/despliegue/seguridad-operativa/supply-chain/) | Seguridad y trazabilidad de dependencias, código y artefactos de entrega. |
+

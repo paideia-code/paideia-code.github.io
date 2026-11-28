@@ -1,0 +1,62 @@
+---
+title: REST
+description: Estilo arquitectónico para APIs basadas en recursos y HTTP.
+sidebar_position: 2
+slug: /datos-comunicacion/apis-contratos/rest
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="REST en 30 segundos">
+
+- **REST** organiza una API alrededor de **recursos** identificados por URLs, manipulados con los **métodos HTTP** estándar y representados normalmente en JSON.
+- Aprovecha HTTP: códigos de estado, cachés, cabeceras de negociación y semántica de idempotencia.
+- Es un estilo, no un estándar: muchas APIs «REST» solo adoptan parte de sus restricciones.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="REST">
+
+**REST** (Representational State Transfer) es un estilo arquitectónico definido por Roy Fielding en 2000, con restricciones como cliente-servidor, sin estado, cacheable, interfaz uniforme y sistema en capas.
+
+</KnowledgeBlock>
+
+## Diseño de recursos
+
+| Operación | Método y ruta | Respuesta |
+|---|---|---|
+| Listar cursos | `GET /cursos?semestre=2026-1` | `200` + lista paginada |
+| Ver un curso | `GET /cursos/42` | `200` o `404` |
+| Crear inscripción | `POST /cursos/42/inscripciones` | `201` + `Location` |
+| Reemplazar | `PUT /cursos/42` | `200` o `204` |
+| Modificar en parte | `PATCH /cursos/42` | `200` |
+| Anular inscripción | `DELETE /cursos/42/inscripciones/17` | `204` |
+
+Convenciones prácticas: sustantivos en plural, recursos anidados solo un nivel, filtros y paginación como parámetros de consulta, y operaciones que no encajan en CRUD como subrecursos de acción (`POST /actas/9/cierre`).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una acción que no es CRUD">
+
+«Cerrar el acta» no es crear, leer, actualizar ni borrar un campo suelto: cambia el estado, bloquea las notas y genera certificados. Modelarlo como `PATCH /actas/9 { "cerrada": true }` esconde todo eso. `POST /actas/9/cierre` expresa una acción con sus propias reglas y respuestas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Verbos en las rutas (`/obtenerCursos`).
+- `200` para todo, con el error en el cuerpo.
+- `GET` que modifica datos.
+
+## Relaciones
+
+- **Protocolo:** [HTTP](/theory/datos-comunicacion/redes-protocolos/http/).
+- **Descripción:** [OpenAPI](/theory/datos-comunicacion/apis-contratos/openapi/).
+- **Estilo de interacción:** [Request-Response](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/request-response/).
+
+## Fuentes
+
+- Roy T. Fielding, [*Architectural Styles and the Design of Network-based Software Architectures*](https://ics.uci.edu/~fielding/pubs/dissertation/top.htm), capítulo 5, 2000.
+- [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110).

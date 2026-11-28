@@ -1,0 +1,114 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Interpreter"
+description: "Representar una gramática pequeña como clases y evaluar sus expresiones recorriendo un árbol."
+sidebar_position: 11
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/interpreter
+learning_id: design-patrones-mantenibilidad-interpreter
+learning_type: patrón
+---
+
+import {briefBank} from './interpreter-questions';
+import {interpreterExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Interpreter en 30 segundos">
+
+- Los usuarios necesitan expresar reglas con un lenguaje pequeño propio.
+- Cada regla de la gramática se convierte en una clase; una expresión es un árbol de esos objetos.
+- Evaluar es recorrer el árbol: cada nodo se interpreta a sí mismo.
+
+</KnowledgeBlock>
+
+## El problema
+
+Los profesores quieren definir cuándo se desbloquea una lección o se otorga un certificado con reglas como:
+
+> `nota("examen-final") >= 4 Y (asistencia >= 75% O tiene_insignia("proyecto"))`
+
+Cada institución quiere reglas distintas. Programar cada combinación a mano no escala, y guardar código ejecutable en la base de datos sería inseguro.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Interpreter">
+**Interpreter** define una representación para la gramática de un lenguaje sencillo junto con un intérprete que usa esa representación para evaluar frases. Cada regla gramatical es una clase, y una frase es un árbol de objetos (un [Composite](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/composite/)).
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Regla {
+    <<interface>>
+    +evaluar(contexto) boolean
+  }
+  class NotaMinima {
+    -evaluacion
+    -minimo
+  }
+  class AsistenciaMinima
+  class Y {
+    -izq: Regla
+    -der: Regla
+  }
+  class O
+  Regla <|.. NotaMinima
+  Regla <|.. AsistenciaMinima
+  Regla <|.. Y
+  Regla <|.. O
+  Y o-- Regla
+  O o-- Regla
+```
+
+Las hojas del árbol (`NotaMinima`, `AsistenciaMinima`) consultan datos del estudiante. Los nodos compuestos (`Y`, `O`) combinan los resultados de sus hijos. El patrón cubre la **evaluación**; convertir el texto del profesor en ese árbol (el *parser*) es un problema aparte.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Reglas de desbloqueo como un árbol evaluable"
+  java={interpreterExample.java}
+  typescript={interpreterExample.typescript}
+/>
+
+Guardar la regla como datos (JSON) y no como código ejecutable permite validarla, mostrarla en un editor visual y evaluarla de forma segura. Para lenguajes más grandes, conviene un generador de *parsers* o un motor de reglas existente en lugar de escribir el intérprete a mano.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay un lenguaje pequeño y estable que los usuarios o la configuración necesitan expresar. | La gramática es grande o cambia mucho: un generador de parsers o un motor de reglas será mejor. |
+| Las reglas deben guardarse como datos y evaluarse de forma segura. | El rendimiento es crítico y las reglas se evalúan millones de veces: conviene compilarlas. |
+| Quieres poder mostrar, validar o transformar las reglas además de evaluarlas. | Unas pocas opciones fijas resuelven el caso: un formulario con casillas es más simple. |
+
+## Errores comunes
+
+- **Construir un lenguaje de programación completo** sin quererlo, con variables, bucles y errores difíciles de diagnosticar.
+- **Evaluar texto con `eval`** en lugar de construir un árbol validado.
+- **Mensajes de error inútiles** para quien escribe la regla («expresión inválida» sin indicar dónde).
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Interpreter">
+Ganamos **expresividad** para los usuarios y reglas que son datos seguros. Pagamos con la carga de diseñar y mantener un lenguaje, aunque sea pequeño: sintaxis, validación, mensajes de error y compatibilidad de reglas ya guardadas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se construye con:** [Composite](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/composite/).
+- **Se recorre con:** [Visitor](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/visitor/), para agregar operaciones como «mostrar la regla en texto» o «validar»).
+- **Se parece a:** [Specification](/theory/diseno-arquitectura/patrones/mantenibilidad/specification/), que combina reglas de negocio con Y, O y NO.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — catálogo](https://refactoring.guru/es/design-patterns/catalog).
+- Martin Fowler, *Domain-Specific Languages*, Addison-Wesley, 2010.

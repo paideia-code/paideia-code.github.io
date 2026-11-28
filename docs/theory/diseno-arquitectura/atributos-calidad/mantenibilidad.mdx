@@ -1,23 +1,156 @@
 ---
 title: Mantenibilidad
-description: Facilidad para comprender, modificar, probar y evolucionar el sistema con bajo riesgo.
-sidebar_position: 1
+description: Comprender, modificar y verificar un sistema con un esfuerzo y un riesgo controlados.
+sidebar_position: 2
+learning_id: design-maintainability
+learning_type: lección
 ---
-<UnderConstruction />
 
+import {maintainabilityBank} from './mantenibilidad-questions';
 
-# Mantenibilidad
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
 
-La mantenibilidad es la facilidad para comprender, cambiar, probar y operar un sistema sin introducir regresiones. Depende tanto del código como de sus límites, contratos, documentación ejecutable y capacidad de observar el efecto de un cambio.
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Explicar qué hace mantenible un sistema y evaluar un cambio por su esfuerzo de
+comprensión, su alcance y la forma de comprobar sus efectos.
+</KnowledgeBlock>
 
-## Aplicación
+## Qué significa mantenibilidad
 
-Se mantienen responsabilidades cohesionadas, dependencias explícitas y módulos con interfaces pequeñas. Las pruebas automatizadas protegen comportamiento relevante; la legibilidad, las convenciones y el diseño para el cambio reducen el tiempo entre descubrir una necesidad y desplegarla con confianza.
+<KnowledgeBlock kind="concept" title="Cambiar con un esfuerzo y un riesgo controlados">
+La **mantenibilidad** es la facilidad con la que podemos comprender, modificar y
+verificar un sistema cuando necesitamos corregirlo o hacerlo evolucionar.
+Incluye localizar la responsabilidad afectada, entender sus dependencias y
+comprobar que el cambio conserva el comportamiento que debe seguir funcionando.
+</KnowledgeBlock>
 
-## Trade-offs y consecuencias
+No basta con que el código resulte agradable de leer. Un cambio también puede
+verse dificultado por reglas dispersas, contratos poco claros, configuración
+oculta o falta de información para reproducir un problema.
 
-Más abstracciones y capas pueden aislar cambios, pero también aumentar indirección y coste cognitivo. La modularidad facilita pruebas y evolución independiente, aunque exige definir contratos y coordinar versiones. La mantenibilidad no consiste en evitar toda deuda, sino en hacer visible su coste y pagarla donde limita el cambio.
+La mantenibilidad se evalúa frente a cambios concretos. Una estructura puede
+facilitar añadir una nueva regla y dificultar sustituir una dependencia externa.
 
-## Relaciones
+## Seguir el alcance de un cambio
 
-Se relaciona con bajo acoplamiento, alta cohesión, encapsulamiento y arquitectura interna: estos principios reducen el radio de cambio y hacen explícitas las decisiones que sostienen la evolución.
+<KnowledgeBlock kind="example" title="Cambiar la condición para publicar un curso">
+
+Supongamos que un curso puede publicarse desde un panel de administración, una
+importación de datos o un proceso programado. Los tres deben aplicar la misma
+regla: para publicar, el curso necesita al menos una lección.
+
+Ahora se exige un mínimo de dos lecciones.
+
+- **Regla repetida:** cada entrada contiene su propia validación. Debemos localizar las tres copias, cambiarlas y comprobar que siguen expresando lo mismo.
+- **Regla compartida:** las tres entradas utilizan la misma operación de publicación, que concentra esa condición. El ajuste de la regla queda en un lugar reconocible.
+
+```mermaid
+flowchart LR
+    A["Panel de administración"] --> P["Publicar curso"]
+    B["Importación de datos"] --> P
+    C["Proceso programado"] --> P
+    P --> R["Comprobar condición de publicación"]
+```
+
+Compartir la operación reduce la dispersión de esta regla. Aun así, debemos
+comprobar que las tres entradas la utilizan y comunican correctamente el
+resultado. Cambiar un único lugar no demuestra por sí solo que todo funcione.
+
+El supuesto importante es que las tres entradas necesitan **la misma regla de
+negocio**. Si sus políticas son distintas, esa diferencia debe quedar explícita.
+
+</KnowledgeBlock>
+
+## Qué ayuda a mantener un sistema
+
+| Aspecto | Qué aporta | Qué conviene revisar |
+|---|---|---|
+| Comprensión | Encontrar qué hace cada parte y por qué existe. | Nombres, estructura y documentación de decisiones. |
+| Responsabilidades claras | Ubicar dónde corresponde un cambio. | Si una regla está dispersa o un módulo reúne tareas ajenas. |
+| Dependencias explícitas | Reconocer qué otras partes pueden verse afectadas. | Contratos, datos compartidos y configuración necesaria. |
+| Comprobación del comportamiento | Evaluar si el cambio hace lo esperado y conserva lo necesario. | Casos relevantes, criterios claros y verificaciones repetibles. |
+
+La [separación de responsabilidades y el encapsulamiento](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles)
+ayudan a organizar límites. La [guía de revisión de Google](https://google.github.io/eng-practices/review/reviewer/looking-for.html)
+también destaca la complejidad, los nombres y la documentación como aspectos que
+conviene revisar.
+
+## Cómo evaluarla en un caso real
+
+Elige un cambio representativo y concreta qué debe modificarse y qué debe
+conservarse. Después observa:
+
+1. **Comprensión:** ¿podemos encontrar y explicar la regla afectada?
+2. **Alcance:** ¿qué partes y contratos necesitan cambiar, y por qué?
+3. **Comprobación:** ¿cómo sabremos que el nuevo comportamiento es correcto y que los anteriores siguen funcionando cuando corresponde?
+4. **Esfuerzo y riesgo:** ¿cuánto trabajo exige y dónde podría introducirse un error?
+
+El tiempo empleado y los defectos detectados aportan evidencia, pero necesitan
+contexto: complejidad del cambio, experiencia del equipo y conocimiento previo
+del sistema. Comparar tareas diferentes solo por su duración puede llevar a
+conclusiones equivocadas.
+
+<KnowledgeBlock kind="caution" title="Una cifra aislada no demuestra mantenibilidad">
+Menos archivos, menos líneas o más pruebas no garantizan un sistema más
+mantenible. Importa qué responsabilidades tienen esas piezas, qué dependencias
+comparten y qué comportamiento permiten comprobar.
+</KnowledgeBlock>
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Añadir estructura tiene un coste">
+Una separación puede facilitar cambios y añadir piezas que hay que comprender.
+Conviene introducirla para aislar una responsabilidad o una variación reconocible,
+y evaluar si el beneficio compensa esa complejidad. Preparar mecanismos para
+cambios puramente imaginados también puede dificultar el mantenimiento actual.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="example" title="Contar las lecciones al publicar o mantener un contador">
+
+Seguimos con la condición de publicación: el curso necesita al menos dos
+lecciones. Para comprobarlo, podemos contar sus lecciones cada vez que se
+intenta publicar o guardar un contador que se consulte en ese momento.
+
+- **Contar al publicar:** la operación consulta las lecciones actuales. La regla se entiende en un solo recorrido, aunque contar puede resultar costoso si hay muchas lecciones o publicaciones.
+- **Guardar un contador:** puede reducir el trabajo de esa consulta y favorecer el **rendimiento**. A cambio, cada alta, eliminación o importación de lecciones debe mantenerlo correcto. Esas responsabilidades añaden esfuerzo de comprensión, modificación y verificación: afectan a la **mantenibilidad**.
+
+**El compromiso:** suponiendo que se publica con poca frecuencia y la consulta
+tiene un coste aceptable, elegimos contar al publicar. Favorecemos la
+**mantenibilidad** al conservar menos responsabilidades de sincronización y
+aceptamos el trabajo de contar en cada publicación. Si las mediciones muestran
+un problema de **rendimiento**, podremos reconsiderar el contador y su coste de
+mantenimiento.
+
+</KnowledgeBlock>
+
+## Cómo se relaciona con otros conceptos
+
+La mantenibilidad es el atributo que buscamos evaluar. Los principios, técnicas
+y arquitecturas son medios que pueden contribuir a conseguirlo:
+
+- [Alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/): agrupar responsabilidades relacionadas.
+- [Bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/): limitar el conocimiento que unas partes necesitan de otras.
+- [Encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/): permitir cambios internos conservando un contrato.
+- [Inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/): suministrar colaboraciones desde fuera.
+- [Arquitectura hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/): organizar la separación entre la aplicación y sus adaptadores.
+
+Elegir una arquitectura o utilizar interfaces no garantiza mantenibilidad. Hay
+que observar qué cambios facilita esa elección y qué coste introduce.
+
+## Todo lo que agrupa este atributo
+
+[Ver sus principios, técnicas y patrones en una misma vista](/theory/diseno-arquitectura/#mantenibilidad). Los enlaces incluyen las entradas de Libros que se estudian desde este atributo.
+
+## Comprobar la comprensión
+
+Elige una regla de una aplicación y describe cómo cambiaría. Identifica dónde
+está definida, quién la utiliza y cómo comprobarías el resultado.
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={maintainabilityBank} />
+</div>
+
+## Fuentes
+
+- [Microsoft — principios de arquitectura](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles): responsabilidades, contratos y dependencias.
+- [Google — qué revisar en un cambio de código](https://google.github.io/eng-practices/review/reviewer/looking-for.html): diseño, complejidad, nombres, comprobaciones y documentación.

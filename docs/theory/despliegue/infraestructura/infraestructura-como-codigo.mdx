@@ -1,9 +1,61 @@
 ---
 title: Infraestructura como código
 description: Gestión declarativa y reproducible de recursos de infraestructura.
-sidebar_position: 4
+sidebar_position: 3
 ---
-<UnderConstruction />
 
-La infraestructura como código expresa recursos y cambios de forma versionable, revisable y repetible.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Infraestructura como código en 30 segundos">
+
+- **Infraestructura como código** (IaC) describe servidores, redes, bases de datos y permisos en archivos versionados, en lugar de crearlos a mano.
+- Hace la infraestructura **reproducible**, **revisable** (pull requests) y **recuperable** (recrearla desde cero).
+- Las herramientas declarativas comparan el estado deseado con el real y calculan los cambios: se revisa el **plan** antes de aplicarlo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Infraestructura como código">
+
+La **infraestructura como código** es la práctica de gestionar y aprovisionar infraestructura mediante definiciones legibles por máquinas, con las mismas prácticas que el código de aplicación: control de versiones, revisión, pruebas y automatización.
+
+</KnowledgeBlock>
+
+## Enfoques y herramientas
+
+| Enfoque | Herramientas | Idea |
+|---|---|---|
+| Declarativo de aprovisionamiento | Terraform/OpenTofu, CloudFormation, Pulumi | estado deseado de recursos cloud |
+| Gestión de configuración | Ansible, Chef, Puppet | estado de servidores (paquetes, archivos, servicios) |
+| Imágenes | Packer, Dockerfile | construir artefactos inmutables |
+| Orquestación declarativa | manifiestos de Kubernetes, Helm | estado deseado de cargas de trabajo |
+
+Flujo habitual: cambio en una rama, `plan` automático en la pull request, revisión, `apply` desde el pipeline, nunca desde un portátil.
+
+La **deriva** (*drift*) aparece cuando alguien cambia algo a mano: la realidad deja de coincidir con el código. Se detecta con planes periódicos y se evita restringiendo los cambios manuales.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Recrear un entorno">
+
+Se necesita un entorno de pruebas idéntico a producción para la apertura de inscripciones. Con la infraestructura en código, se aplica el mismo módulo con otras variables (tamaños menores, otro dominio) y en 20 minutos existe el entorno; al terminar, se destruye.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Mezclar cambios manuales con IaC.
+- Guardar secretos en los archivos de infraestructura.
+- Módulos copiados entre entornos en lugar de parametrizados.
+
+## Relaciones
+
+- **Herramientas:** [Terraform](/theory/tecnologias/herramientas-infraestructura/terraform/) y [Ansible](/theory/tecnologias/herramientas-infraestructura/ansible/).
+- **Paradigma:** [Programación declarativa](/theory/programacion-lenguajes/paradigmas/declarativo/).
+- **En AWS:** [Infraestructura como código](/theory/nube/aws/07-operacion/02-infrastructure-as-code/).
+
+## Fuentes
+
+- Kief Morris, *Infrastructure as Code*, 2.ª ed., O'Reilly, 2020.
+- [Martin Fowler — InfrastructureAsCode](https://martinfowler.com/bliki/InfrastructureAsCode.html).

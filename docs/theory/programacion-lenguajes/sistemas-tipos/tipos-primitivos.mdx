@@ -3,9 +3,56 @@ title: Tipos primitivos
 description: Tipos básicos proporcionados directamente por un lenguaje.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Tipos primitivos
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-Los tipos primitivos representan valores básicos, como números, booleanos, caracteres o referencias, y suelen estar integrados en el lenguaje.
+<KnowledgeBlock kind="summary" title="Tipos primitivos en 30 segundos">
 
+- Los **tipos primitivos** son los valores básicos que ofrece el lenguaje: enteros, decimales, booleanos, caracteres.
+- Tienen **límites** y **representación**: un `int` de 32 bits desborda pasado 2 147 483 647, y `0.1 + 0.2` no da exactamente `0.3` en coma flotante.
+- Para dinero y cantidades exactas se usan tipos decimales (`BigDecimal`) o enteros en la unidad mínima.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Tipos primitivos">
+
+Un **tipo primitivo** es un tipo predefinido por el lenguaje que no se construye a partir de otros. Su representación en memoria suele corresponder directamente a la del hardware.
+
+</KnowledgeBlock>
+
+## Primitivos habituales
+
+| Tipo | Java | TypeScript | Python | Cuidado |
+|---|---|---|---|---|
+| Entero | `int` (32 bits), `long` (64) | `number`, `bigint` | `int` (arbitrario) | desbordamiento en Java |
+| Coma flotante | `double` | `number` | `float` | redondeo binario |
+| Booleano | `boolean` | `boolean` | `bool` | valores «falsy» en JS |
+| Carácter / texto | `char`, `String` | `string` | `str` | Unicode y longitud |
+
+**Coma flotante IEEE 754** representa números en binario: muchos decimales sencillos no tienen representación exacta. Comparar con `==` puede fallar; se compara con tolerancia o se usan decimales exactos.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El arancel que no cuadra">
+
+Una mensualidad de 0,10 UF sumada 3 veces en `double` da `0.30000000000000004`. En un informe da igual; en una conciliación contable produce diferencias. Guardar importes como `BigDecimal` o como enteros en la unidad mínima evita el problema.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar `float` o `double` para dinero.
+- No considerar el desbordamiento en contadores o identificadores.
+- Comparar decimales con `==`.
+
+## Relaciones
+
+- **Construidos a partir de ellos:** [Tipos compuestos](/theory/programacion-lenguajes/sistemas-tipos/tipos-compuestos/).
+- **Modelar valores del dominio:** [Entidades y objetos de valor](/theory/diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor/).
+
+## Fuentes
+
+- [IEEE 754-2019 — Standard for Floating-Point Arithmetic](https://standards.ieee.org/ieee/754/6210/).
+- [Java Tutorials — Primitive Data Types](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/datatypes.html).

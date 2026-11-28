@@ -1,29 +1,35 @@
 ---
-title: Principios
-description: Reglas de diseño organizadas por atributo de calidad para orientar decisiones arquitectónicas.
-sidebar_position: 2
+title: "Principios"
+description: "Criterios para orientar decisiones de diseño según las cualidades que necesita el sistema."
+sidebar_position: 3
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Principios"
+  description="Criterios para orientar decisiones de diseño según las cualidades que necesita el sistema."
+/>
 
-# Principios
+Un **principio de diseño** orienta una decisión: ayuda a reconocer qué conviene proteger y qué consecuencias revisar. Para aplicarlo necesitamos entender el problema y las condiciones del sistema.
 
-Los principios son reglas de diseño que orientan decisiones y pueden contribuir a varios atributos de calidad. Funcionan como criterios de razonamiento, no como sustitutos del análisis del contexto; aquí se agrupan por el atributo donde tienen su aplicación principal.
+Los principios se agrupan por el [atributo de calidad](/theory/diseno-arquitectura/atributos-calidad/) con el que se relacionan más directamente. Sus efectos sobre otros atributos se explican en cada entrada.
 
-Dentro de [Diseño y arquitectura](/theory/diseno-arquitectura/), conectan los objetivos expresados por los [atributos de calidad](/theory/diseno-arquitectura/atributos-calidad/) con técnicas aplicables y ayudan a evaluar patrones o estilos de arquitectura. Una decisión puede aplicar varios principios y producir trade-offs.
+## Grupos por atributo
 
-## Contenido
+| Atributo | Qué protegen | Principios |
+|---|---|---|
+| [Mantenibilidad](./mantenibilidad/) | Responsabilidades claras y cambios localizados. | Bajo acoplamiento, alta cohesión, encapsulamiento, simplicidad, Ley de Demeter, composición sobre herencia, CQS y los cinco de [SOLID](./mantenibilidad/solid/). |
+| [Interoperabilidad](./interoperabilidad/) | Acuerdos que permiten colaborar entre sistemas. | [Contratos explícitos y significado compartido](./interoperabilidad/contratos-explicitos/), [Evolución compatible](./interoperabilidad/evolucion-compatible/), [Respetar los límites de los modelos](./interoperabilidad/limites-modelos/), [Estándares y convenciones compartidas](./interoperabilidad/estandares-compartidos/) |
+| [Portabilidad](./portabilidad/) | Dependencias del entorno identificadas y aisladas. | [Aislar dependencias del entorno](./portabilidad/aislar-dependencias-entorno/) |
+| [Confiabilidad](./confiabilidad/) | Reglas que se conservan ante concurrencia y repeticiones. | [Idempotencia](./confiabilidad/idempotencia/), [Preservar las invariantes](./confiabilidad/preservar-invariantes/) |
+| [Seguridad](./seguridad/) | Accesos limitados y controles adecuados al riesgo. | [Defensa en profundidad](./seguridad/defensa-profundidad/), [Mínimo privilegio](./seguridad/minimo-privilegio/), [Secure by default](./seguridad/secure-by-default/), [Reducir la superficie de ataque](./seguridad/reducir-superficie-ataque/) |
+| [Rendimiento](./rendimiento/) | Medir y evitar trabajo innecesario. | [Medir antes de optimizar](./rendimiento/medir-antes-de-optimizar/), [Evitar trabajo innecesario](./rendimiento/evitar-trabajo-innecesario/), [Proteger el camino crítico](./rendimiento/proteger-el-camino-critico/) |
+| [Escalabilidad](./escalabilidad/) | Un diseño preparado para repartir más trabajo. | [Diseño stateless](./escalabilidad/stateless/) |
+| [Disponibilidad](./disponibilidad/) | Continuidad y recuperación de las operaciones. | [Evitar puntos únicos de fallo](./disponibilidad/evitar-puntos-unicos-de-fallo/), [Preparar y comprobar la recuperación](./disponibilidad/preparar-recuperacion/) |
+| [Resiliencia](./resiliencia/) | Respuesta y contención ante fallos. | [Diseñar para el fallo](./resiliencia/disenar-para-el-fallo/), [Limitar la propagación de fallos y el consumo de recursos](./resiliencia/limitar-propagacion-fallos/) |
+| [Observabilidad](./observabilidad/) | Señales útiles para entender el funcionamiento. | [Observabilidad por diseño](./observabilidad/observabilidad-por-diseno/), [Instrumentación con propósito](./observabilidad/instrumentacion-con-proposito/) |
 
-<SidebarCards />
-
-Las familias siguen este orden conceptual estable: primero la evolución del código, después la corrección y la respuesta ante fallos, la visibilidad operativa, la protección, la capacidad de crecimiento y, por último, la eficiencia.
-
-1. [Principios de mantenibilidad](./mantenibilidad/)
-2. [Principios de confiabilidad](./confiabilidad/)
-3. [Principios de resiliencia](./resiliencia/)
-4. [Principios de observabilidad](./observabilidad/)
-5. [Principios de seguridad](./seguridad/)
-6. [Principios de escalabilidad](./escalabilidad/)
-7. [Principios de rendimiento](./rendimiento/)
+Las páginas de cada nivel de diseño, desde el [código](/theory/diseno-arquitectura/codigo/) hasta la [arquitectura de sistemas](/theory/diseno-arquitectura/arquitectura/), muestran mecanismos para aplicar estos criterios. El [mapa por atributo de calidad](/theory/diseno-arquitectura/#mapa-por-atributo-de-calidad) permite explorarlos juntos.

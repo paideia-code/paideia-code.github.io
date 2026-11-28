@@ -1,0 +1,113 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/seguridad/control-acceso
+title: "Control de acceso por roles, atributos y relaciones"
+description: "Decidir en el servidor si cada usuario puede hacer cada acción sobre cada recurso, con un modelo de permisos explícito."
+sidebar_position: 5
+learning_id: design-tecnicas-seguridad-control-acceso
+learning_type: técnica
+---
+
+import {briefBank} from './control-acceso-questions';
+import {controlAccesoExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Control de acceso por roles, atributos y relaciones en 30 segundos">
+
+- **Autenticar** es saber quién eres; **autorizar** es decidir qué puedes hacer. Esta página trata lo segundo.
+- Tres modelos: por **roles** (RBAC), por **atributos** (ABAC) y por **relaciones** (ReBAC). Se combinan.
+- Se comprueba **en el servidor, en cada petición y sobre el recurso concreto**; el fallo más común es olvidar esto último.
+
+</KnowledgeBlock>
+
+## El problema
+
+La API tiene `GET /entregas/{id}`, protegida para «usuarios autenticados». Una estudiante cambia el id en la URL y descarga el trabajo de un compañero. El endpoint comprobaba que había sesión, pero no que esa entrega fuera suya. Es el riesgo número uno del OWASP Top 10: *Broken Access Control*.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Control de acceso por roles, atributos y relaciones">
+El **control de acceso** aplica una política que responde «¿puede este **sujeto** realizar esta **acción** sobre este **recurso**?». Los modelos difieren en cómo se expresa la política: **RBAC** asigna permisos a roles; **ABAC** evalúa atributos del sujeto, el recurso y el contexto; **ReBAC** deriva permisos de las relaciones (es docente *de este* curso), como el sistema Zanzibar de Google.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  P["¿Puede Ana<br/>calificar la entrega 812?"] --> R{"RBAC<br/>¿rol docente?"}
+  R -- sí --> B{"ReBAC<br/>¿es docente del curso<br/>de la entrega?"}
+  B -- sí --> A{"ABAC<br/>¿periodo de calificación<br/>abierto?"}
+  A -- sí --> OK[Permitir]
+  R & B & A -- no --> NO[Denegar]
+```
+
+| Modelo | Expresa bien | Ejemplo |
+|---|---|---|
+| **RBAC** | Permisos generales por función. | Los administradores gestionan universidades. |
+| **ABAC** | Reglas que dependen de propiedades y contexto. | Solo se califica mientras el periodo está abierto. |
+| **ReBAC** | Permisos sobre recursos concretos según relaciones. | Una docente califica las entregas **de sus cursos**. |
+
+Reglas de diseño:
+
+- **Denegar por defecto**: si ninguna regla permite, se deniega.
+- **Comprobar sobre el recurso**, no solo sobre el tipo de recurso. Cargar la entrega y verificar que pertenece a quien la pide (o a un curso de quien la pide).
+- **Centralizar la política** en un componente (una clase de política, un servicio como OpenFGA u OPA) en lugar de esparcir `if` por los controladores.
+- **Filtrar en las consultas** de listas: `WHERE curso_id IN (cursos del docente)`, no traer todo y filtrar después.
+- **Responder 404** en lugar de 403 cuando revelar que el recurso existe ya es una fuga.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Política explícita y comprobación sobre el recurso"
+  java={controlAccesoExample.java}
+  typescript={controlAccesoExample.typescript}
+/>
+
+La política vive en un solo lugar y se puede probar por separado. Cuando aparezca un nuevo rol (ayudante de cátedra que puede ver pero no calificar), se cambia ahí, no en veinte controladores.
+
+## Qué modelo usar
+
+| Si los permisos dependen de… | Empieza con… |
+|---|---|
+| La función de la persona en la organización. | RBAC. |
+| Propiedades y contexto (horario, estado, región). | ABAC sobre RBAC. |
+| Relaciones con recursos concretos (dueño, miembro de, docente de). | ReBAC, o comprobaciones de relación en una política. |
+
+## Errores comunes
+
+- **Comprobar solo la autenticación** y no el recurso concreto (IDOR).
+- **Comprobar en el frontend** u ocultar botones como única protección.
+- **Permitir por defecto.**
+- **Filtrar listas en memoria** después de traer todo.
+- **Lógica de permisos esparcida** por los controladores.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Control de acceso por roles, atributos y relaciones">
+Ganamos **acceso correcto a cada recurso** y una política que se puede revisar y probar. Pagamos con consultas extra para comprobar relaciones y con un modelo de permisos que hay que diseñar y mantener.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Principio:** [mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/).
+- **Recibe la identidad de:** [sesiones](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-sesiones/) o [tokens](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/).
+- **Identificado por:** [modelado de amenazas](/theory/diseno-arquitectura/tecnicas/seguridad/modelado-amenazas/).
+- **Atributo:** [seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [OWASP Top 10 — A01: Broken Access Control](https://owasp.org/Top10/es/A01_2021-Broken_Access_Control/).
+- [OWASP — Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
+- [NIST SP 800-162 — Guide to ABAC](https://csrc.nist.gov/pubs/sp/800/162/upd2/final).
+- [Google — Zanzibar: Google's Consistent, Global Authorization System](https://research.google/pubs/zanzibar-googles-consistent-global-authorization-system/).

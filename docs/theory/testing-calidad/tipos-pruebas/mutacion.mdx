@@ -3,9 +3,58 @@ title: Pruebas de mutación
 description: Evaluación de la capacidad de las pruebas para detectar cambios introducidos.
 sidebar_position: 10
 ---
-<UnderConstruction />
 
-# Pruebas de mutación
+<ContentMeta area="Testing y calidad" level="avanzado" type="concepto" />
 
-Las pruebas de mutación modifican el código de forma controlada para comprobar la sensibilidad de la suite.
+<KnowledgeBlock kind="summary" title="Pruebas de mutación en 30 segundos">
 
+- Las **pruebas de mutación** evalúan la calidad de **las propias pruebas**: introducen pequeños cambios en el código (**mutantes**) y comprueban si alguna prueba falla.
+- Un mutante que sobrevive revela una conducta que ninguna prueba verifica de verdad.
+- Son más informativas que la cobertura de líneas, pero costosas: se aplican a módulos críticos o de forma incremental.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas de mutación">
+
+El **análisis de mutación** genera variantes del programa con defectos artificiales (cambiar `>=` por `>`, quitar una llamada, invertir una condición) y mide qué porcentaje de ellas detecta el conjunto de pruebas (*mutation score*).
+
+</KnowledgeBlock>
+
+## Ejemplo
+
+```java
+boolean aprueba(double nota) { return nota >= 4.0; }
+```
+
+| Mutante | ¿Lo detecta una prueba con nota 6,0 y otra con 2,0? |
+|---|---|
+| `nota > 4.0` | no: sobrevive |
+| `nota <= 4.0` | sí |
+| `return true` | sí |
+
+El mutante superviviente indica que falta probar el valor límite 4,0. Herramientas: PIT (Java), Stryker (JavaScript, TypeScript, C#), mutmut (Python).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Cobertura del 100 % que no protege">
+
+El módulo de cálculo de notas tiene 100 % de cobertura de líneas. PIT genera 120 mutantes y sobreviven 31: muchas pruebas ejecutan el código pero no comprueban el resultado. Añadir aserciones y casos límite sube el *mutation score* al 92 %.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Ejecutarlo sobre todo el código en cada commit.
+- Perseguir el 100 %: algunos mutantes son equivalentes (no cambian el comportamiento).
+
+## Relaciones
+
+- **Medida limitada:** [Cobertura](/theory/testing-calidad/qa/cobertura/).
+- **Problema que detecta:** [Falsos negativos](/theory/testing-calidad/problemas/falsos-negativos/).
+
+## Fuentes
+
+- [PIT Mutation Testing](https://pitest.org/).
+- [Stryker Mutator](https://stryker-mutator.io/).

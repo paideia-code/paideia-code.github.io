@@ -1,0 +1,108 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: concepto
+  design_label: Métrica
+title: "Métricas de estabilidad y abstracción"
+description: "Medir cuán estable y cuán abstracto es un paquete para detectar los que serán difíciles de cambiar."
+sidebar_position: 5
+learning_id: design-modulos-metricas-paquetes
+learning_type: lección
+---
+
+import {briefBank} from './metricas-paquetes-questions';
+import {packageMetricsExample} from '@site/src/data/examples/modulos';
+import PackageMetricsDemo from '@site/src/components/PackageMetricsDemo';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Métricas de estabilidad y abstracción en 30 segundos">
+
+- **Inestabilidad (I)**: proporción de dependencias salientes. 0 = muy estable, 1 = muy inestable.
+- **Abstracción (A)**: proporción de interfaces y clases abstractas en el paquete.
+- **Distancia (D)**: cuánto se aleja el paquete de la secuencia principal, donde A + I = 1.
+
+</KnowledgeBlock>
+
+## El problema
+
+Los principios [SDP y SAP](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/) dicen que hay que depender de lo estable y que lo estable debe ser abstracto. Pero en un sistema con 40 módulos, ¿cómo sabemos cuáles son estables, cuáles abstractos y cuáles están mal ubicados? Hace falta una forma de medirlo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Métricas de estabilidad y abstracción">
+Robert C. Martin propuso tres métricas simples por paquete: **inestabilidad**, **abstracción** y **distancia a la secuencia principal**. Se calculan contando dependencias y tipos, y sirven para encontrar paquetes que conviene revisar.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  A["Ca: entrantes<br/>(quién me usa)"] --> I["I = Ce / (Ca + Ce)"]
+  B["Ce: salientes<br/>(a quién uso)"] --> I
+  C["Na: abstractos"] --> AB["A = Na / Nc"]
+  D["Nc: tipos totales"] --> AB
+  I --> DD["D = |A + I − 1|"]
+  AB --> DD
+```
+
+- **Ca** (*afferent couplings*): cuántos paquetes externos dependen de este. Muchos dependientes significa mucha responsabilidad: cambiarlo afecta a muchos.
+- **Ce** (*efferent couplings*): de cuántos paquetes externos depende este. Muchas dependencias significa muchos motivos externos para cambiar.
+- **I = Ce / (Ca + Ce)**. Un paquete con I = 0 solo es usado, no usa a nadie: es **estable**, difícil de cambiar. Uno con I = 1 solo usa: es **inestable**, fácil de cambiar.
+- **A = abstractos / total**. Proporción de interfaces y clases abstractas.
+- **D = |A + I − 1|**. Distancia a la **secuencia principal**, la diagonal que une (I = 0, A = 1) con (I = 1, A = 0).
+
+Hay dos zonas que conviene evitar. La **zona de dolor** (estable y concreto) contiene paquetes de los que muchos dependen y que no tienen abstracciones: cada cambio duele. La **zona de inutilidad** (inestable y abstracto) contiene interfaces que nadie usa.
+
+## Pruébalo
+
+<PackageMetricsDemo />
+
+## En código
+
+
+
+<CodeLanguages
+  title="Calcular las métricas a partir del grafo de dependencias"
+  java={packageMetricsExample.java}
+  typescript={packageMetricsExample.typescript}
+/>
+
+En la práctica no hace falta programarlo: herramientas como JDepend, SonarQube, NDepend o `dependency-cruiser` calculan estas métricas. Lo importante es saber leerlas.
+
+## Cuándo usarlas
+
+| Úsalas cuando… | No les des mucho peso cuando… |
+|---|---|
+| Quieres encontrar los módulos más difíciles de cambiar en un sistema grande. | El sistema tiene pocos módulos y el grafo se entiende a simple vista. |
+| Revisas si las dependencias respetan la dirección esperada (de lo volátil a lo estable). | El paquete en la zona de dolor casi nunca cambia (por ejemplo, la librería estándar o utilidades de texto). |
+| Quieres seguir la evolución de la arquitectura en el tiempo. | Se convierten en un objetivo numérico que el equipo optimiza a costa de crear abstracciones vacías. |
+
+## Errores comunes
+
+- **Perseguir D = 0** en todos los paquetes, creando interfaces que nadie necesita.
+- **Olvidar la volatilidad real**: un paquete estable y concreto que nunca cambia no es un problema.
+- **Contar dependencias a librerías externas** igual que las internas, lo que distorsiona I.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Métricas de estabilidad y abstracción">
+Ganamos una **visión objetiva** del grafo de dependencias que ayuda a priorizar refactorizaciones. Pagamos con la tentación de tratar los números como metas, cuando solo son indicadores.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Miden:** los principios [SDP y SAP](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/).
+- **Se automatizan con:** [fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/).
+- **Se relacionan con:** [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Robert C. Martin, *Agile Software Development: Principles, Patterns, and Practices*, Prentice Hall, 2002, capítulo 20 «Principles of Package Design».
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulos 13 y 14.
+- [Wikipedia — Software package metrics](https://en.wikipedia.org/wiki/Software_package_metrics).
+- [JDepend](https://github.com/clarkware/jdepend).

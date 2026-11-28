@@ -1,32 +1,31 @@
 ---
-title: Arquitectura
-description: Índice de decisiones arquitectónicas sobre el sistema, la comunicación, la organización interna, la modularización, el dominio y la presentación.
-sidebar_position: 5
+title: Arquitectura de sistemas
+description: "Cómo se reparte un sistema en unidades desplegables y cómo colaboran."
+sidebar_position: 8
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-# Arquitectura
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Arquitectura de sistemas"
+  description="Cómo se reparte un sistema en unidades desplegables y cómo colaboran."
+/>
 
-La arquitectura organiza límites, responsabilidades, datos, comunicación y despliegue lógico a escala del sistema. Es el resultado de coordinar decisiones guiadas por [atributos de calidad](/theory/diseno-arquitectura/atributos-calidad/), [principios](/theory/diseno-arquitectura/principios/), técnicas y [patrones](/theory/diseno-arquitectura/patrones/); no es solo un diagrama ni una elección de tecnología.
+Este nivel decide qué se despliega junto y qué necesita evolucionar por separado: un monolito, un monolito modular o un conjunto de servicios. También decide cómo colaboran esas partes, ya sea reaccionando a eventos o siguiendo a un coordinador.
 
-Las subsecciones presentan perspectivas complementarias. El orden va de la forma global a los límites de comunicación, la organización interna, la modularización, el dominio y la presentación. Úsalas para comparar alternativas y documentar consecuencias, no como una secuencia obligatoria.
+No hay un estilo mejor en abstracto. Cada uno mueve costes entre desarrollo, operación y consistencia, y la elección depende del tamaño del equipo, del ritmo de cambio y de los [atributos de calidad](/theory/diseno-arquitectura/atributos-calidad/) que el sistema necesita.
 
-import SidebarCards from '@site/src/components/SidebarCards';
+## Temas
 
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Las arquitecturas concretan principios y patrones para alcanzar atributos de calidad. La topología del sistema afecta sobre todo a escalabilidad, resiliencia y confiabilidad; los límites internos y del dominio favorecen mantenibilidad; y la comunicación y la presentación condicionan resiliencia, observabilidad y seguridad.
-
-La navegación parte de la forma del sistema y avanza hacia sus límites, organización interna, dominio y presentación:
-
-1. [Arquitectura del sistema](./arquitectura-sistema/)
-2. [Comunicación e integración](./comunicacion-integracion/)
-3. [Arquitectura interna](./arquitectura-interna/)
-4. [Modularización y packages](./modularizacion-packages/)
-5. [Modelado del dominio](./modelado-dominio/)
-6. [Arquitectura de presentación](./arquitectura-presentacion/)
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Monolito](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito/) | Enfoque arquitectónico | Una aplicación que se construye y despliega como una sola unidad: el punto de partida más simple, con sus límites conocidos. |
+| [Monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/) | Enfoque arquitectónico | Un solo despliegue organizado en módulos con límites, APIs y datos propios, que obtiene gran parte de los beneficios de los servicios sin su costo operativo. |
+| [Microkernel (plugins)](/theory/diseno-arquitectura/arquitectura/microkernel/) | Estilo de arquitectura | Un núcleo pequeño y estable al que se agregan funcionalidades como plugins a través de puntos de extensión. |
+| [Microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/) | Enfoque arquitectónico | Dividir el sistema en servicios pequeños, desplegables por separado y dueños de sus datos, a cambio de la complejidad de un sistema distribuido. |
+| [Serverless](/theory/diseno-arquitectura/arquitectura/serverless/) | Estilo de arquitectura | Ejecutar código en funciones gestionadas que escalan solas y se cobran por uso, sin administrar servidores. |
+| [Event-driven architecture (EDA)](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/) | Enfoque arquitectónico | Componentes que se comunican publicando y reaccionando a eventos, en lugar de llamarse directamente. |
+| [Coreografía y orquestación](/theory/diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion/) | Forma de coordinación | Dos formas de coordinar un proceso que abarca varios servicios: que cada uno reaccione a eventos, o que un coordinador dirija los pasos. |
+| [API Gateway y Backend for Frontend](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/) | Patrón de integración | Un punto de entrada único para los clientes y, cuando sus necesidades difieren, un backend adaptado a cada interfaz. |

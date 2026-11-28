@@ -1,0 +1,104 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+  design_label: Patrón de migración
+title: "Strangler Fig"
+description: "Reemplazar un sistema antiguo poco a poco, desviando funcionalidades hacia el nuevo hasta poder retirar el viejo."
+sidebar_position: 4
+learning_id: design-decisiones-strangler-fig
+learning_type: lección
+---
+
+import {briefBank} from './strangler-fig-questions';
+import {stranglerExample} from '@site/src/data/examples/evolucion';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Strangler Fig en 30 segundos">
+
+- En lugar de reescribir todo y cambiarlo de una vez, se reemplaza **una funcionalidad a la vez**.
+- Una **fachada** delante de ambos sistemas decide a cuál enviar cada petición.
+- Cada paso es pequeño y reversible; al final, el sistema antiguo se retira.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma nació como una aplicación PHP de 2012. Nadie quiere tocarla, pero sigue procesando inscripciones, pagos y certificados. Reescribirla entera llevaría un año, durante el cual habría que mantener ambas versiones, y el día del cambio todo podría fallar a la vez. Muchas reescrituras completas terminan abandonadas a medio camino.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Strangler Fig">
+**Strangler Fig** (higuera estranguladora) es un patrón de migración descrito por Martin Fowler. Toma el nombre de una planta que crece alrededor de un árbol hasta reemplazarlo. Se coloca una fachada delante del sistema antiguo, se implementa una funcionalidad en el sistema nuevo y se desvía hacia él solo esa parte del tráfico. Se repite hasta que el antiguo no recibe nada y puede apagarse.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  C([Clientes]) --> F[Fachada / proxy]
+  F -->|"/certificados/**"| N["Sistema nuevo<br/>(certificados)"]
+  F -->|"todo lo demás"| L["Sistema antiguo<br/>(PHP)"]
+  N -. "lee datos vía ACL" .-> L
+```
+
+El proceso tiene tres pasos que se repiten:
+
+1. **Identificar** una funcionalidad con límites claros y valor para migrar (por ejemplo, certificados).
+2. **Transformar:** implementarla en el sistema nuevo. Si necesita datos del antiguo, una [Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/) los traduce.
+3. **Coexistir y eliminar:** desviar el tráfico gradualmente (primero un 5 %, luego todo), comparar resultados y, cuando funcione, borrar el código antiguo de esa parte.
+
+La fachada puede ser un API Gateway, un proxy inverso o un enrutador dentro de la aplicación. Lo importante es que los clientes no cambien y que cada desvío se pueda revertir en minutos.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una fachada que desvía tráfico gradualmente"
+  java={stranglerExample.java}
+  typescript={stranglerExample.typescript}
+/>
+
+Decidir por usuario, y no por petición, evita que una misma persona vea un sistema en un clic y el otro en el siguiente. Para comparar resultados sin riesgo, una variante es enviar la petición a ambos sistemas, responder con el antiguo y registrar las diferencias (*shadowing*), antes de pasar tráfico real al nuevo.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay que reemplazar un sistema que sigue en uso y no puede detenerse. | El sistema es pequeño: reescribirlo y cambiarlo de una vez es más barato. |
+| Las funcionalidades se pueden separar por rutas, pantallas o eventos. | No hay forma de interceptar las peticiones (por ejemplo, todo pasa por una base de datos compartida). |
+| Se quiere entregar valor y reducir riesgo durante la migración. | No hay compromiso para terminar: quedarán dos sistemas para siempre. |
+
+## Errores comunes
+
+- **No retirar nunca lo antiguo**, acumulando dos sistemas que mantener.
+- **Empezar por lo más difícil** en vez de por algo acotado que enseñe el proceso.
+- **Compartir la base de datos** sin control, de modo que ambos sistemas se pisan.
+- **Fachada con lógica de negocio**, que se convierte en un tercer sistema.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Strangler Fig">
+Ganamos una migración **incremental, reversible** y que entrega valor desde el principio. Pagamos con un periodo de coexistencia en el que hay que operar dos sistemas, una fachada adicional y la sincronización de datos entre ambos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Parte de:** la [evolución de la arquitectura](/theory/diseno-arquitectura/arquitectura/decisiones/evolucion-arquitectura/).
+- **Usa:** una [Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/) y un [API Gateway](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/) como fachada.
+- **Se aplica igual a escala de código:** con [refactorización](/theory/diseno-arquitectura/tecnicas/mantenibilidad/refactorizacion/) en pasos pequeños.
+- **Se protege con:** [fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — Strangler Fig Application](https://martinfowler.com/bliki/StranglerFigApplication.html).
+- [Microsoft — Patrón Strangler Fig](https://learn.microsoft.com/es-es/azure/architecture/patterns/strangler-fig).
+- Sam Newman, *Monolith to Microservices*, O'Reilly, 2019, capítulo 3.

@@ -1,0 +1,105 @@
+---
+sidebar_custom_props:
+  quality_attribute: disponibilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos
+title: Conmutación ante fallos
+description: "Detectar que un componente falló y redirigir el trabajo a su reserva, de forma rápida, segura y probada."
+sidebar_position: 4
+learning_id: design-tecnicas-disponibilidad-conmutacion-ante-fallos
+learning_type: técnica
+---
+
+import {briefBank} from './conmutacion-ante-fallos-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Conmutación ante fallos en 30 segundos">
+
+- La **conmutación** (*failover*) tiene tres pasos: **detectar** el fallo, **promover** la reserva y **redirigir** el tráfico.
+- Detectar mal es el riesgo principal: demasiado sensible provoca conmutaciones innecesarias; demasiado lento alarga la caída.
+- Solo es confiable si se **practica** regularmente.
+
+</KnowledgeBlock>
+
+## El problema
+
+La base de datos tiene una réplica, pero la conmutación es manual: alguien debe notar el fallo, conectarse, promover la réplica y cambiar la configuración de la API. Un sábado a las 3 de la madrugada, eso toma 90 minutos. Otra vez, una alerta falsa provocó una conmutación innecesaria que causó más problemas que el supuesto fallo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Conmutación ante fallos">
+La **conmutación ante fallos** es el proceso por el cual el trabajo pasa de un componente que falló a su reserva. Puede ser automática o manual, y su contraparte, la **reversión** (*failback*), devuelve el trabajo al componente original cuando se recupera.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  D["1 · Detectar<br/>(health checks, quórum)"] --> A["2 · Aislar al antiguo<br/>(fencing)"]
+  A --> P["3 · Promover la reserva"]
+  P --> R["4 · Redirigir<br/>(DNS, balanceador, IP virtual)"]
+  R --> V["5 · Verificar y avisar"]
+```
+
+Cada paso tiene sus trampas:
+
+- **Detectar.** Una sola comprobación fallida no basta: puede ser un parpadeo de red. Se exigen varias fallas seguidas y, si es posible, la opinión de varios observadores (quórum).
+- **Aislar.** Si el antiguo activo sigue vivo pero aislado, puede seguir aceptando escrituras. El *fencing* lo impide (revocar su acceso al almacenamiento, apagarlo).
+- **Promover.** Con replicación asíncrona, la reserva puede no tener las últimas escrituras: hay que saber cuánto se puede perder (RPO).
+- **Redirigir.** DNS con TTL corto, un balanceador o una IP virtual. Los clientes con conexiones abiertas deben reconectarse.
+
+Dos métricas guían el diseño: **RTO** (cuánto puede durar la interrupción) y **RPO** (cuántos datos se pueden perder). Y la única forma de confiar en la conmutación es **ejecutarla** en simulacros periódicos.
+
+
+
+## Un simulacro de conmutación
+
+Un procedimiento trimestral para la base de datos, en horario de baja carga y con el equipo atento:
+
+1. **Anunciar** el simulacro y su ventana.
+2. **Medir antes**: latencia, tasa de errores, retraso de replicación.
+3. **Provocar la conmutación** con el mecanismo real (por ejemplo, `aws rds reboot-db-instance --force-failover`).
+4. **Medir**: cuánto tardó en volver a aceptar escrituras (RTO real), si se perdió alguna transacción (RPO real), qué errores vieron los usuarios.
+5. **Revisar**: ¿reconectó la aplicación sola? ¿Saltaron las alertas correctas? ¿El runbook estaba al día?
+6. **Registrar** los resultados y corregir lo que falló.
+
+Si el RTO medido es de 4 minutos y el objetivo era 1, se sabe antes del incidente real.
+
+## ¿Automática o manual?
+
+| Automática si… | Manual si… |
+|---|---|
+| El RTO es de minutos o menos. | El RTO tolera horas y el riesgo de falsa conmutación es alto. |
+| La detección es confiable (quórum, varias comprobaciones). | La conmutación implica decisiones de negocio (pérdida de datos aceptable). |
+| El sistema lo trae probado (base gestionada). | — |
+
+## Errores comunes
+
+- **Detección con una sola comprobación**, con conmutaciones por parpadeos.
+- **Sin fencing**, con dos activos.
+- **RTO y RPO desconocidos** hasta que ocurre el incidente.
+- **Nunca hacer simulacros.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Conmutación ante fallos">
+Ganamos **recuperación rápida y predecible**. Pagamos con mecanismos de detección y aislamiento, riesgo de conmutaciones falsas y el costo de practicar regularmente.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Activa la:** [redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/).
+- **Habitual en:** [activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/).
+- **Se apoya en:** [health checks](/theory/diseno-arquitectura/patrones/observabilidad/health-check/).
+- **Se valida con:** [verificación de entornos](/theory/diseno-arquitectura/tecnicas/portabilidad/verificacion-entornos/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulo 26.
+- [AWS — Disaster recovery options in the cloud](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html).
+- [PostgreSQL — Failover](https://www.postgresql.org/docs/current/warm-standby-failover.html).

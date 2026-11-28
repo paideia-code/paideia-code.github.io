@@ -1,35 +1,105 @@
 ---
 title: Alta cohesión
-description: Principio que mantiene juntas las responsabilidades estrechamente relacionadas dentro de un mismo módulo o componente.
+description: "Mantener juntos el código y los datos que colaboran para un mismo propósito, para que cada parte sea comprensible por sí misma."
 sidebar_position: 2
+learning_id: design-high-cohesion
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {highCohesionBank} from './alta-cohesion-questions';
+import {cohesionExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Alta cohesión en 30 segundos">
+
+- Un módulo es **cohesivo** cuando sus elementos trabajan juntos para **un mismo propósito**.
+- Señal práctica: los cambios caen **dentro** del módulo, y sus métodos usan los mismos datos.
+- La baja cohesión aparece como clases «utilitarias», paquetes por tipo técnico y lógica de una regla repartida en cinco lugares.
+
+</KnowledgeBlock>
+
+## El problema
+
+La regla de «lista de espera» de la plataforma está repartida: el cupo se cuenta en `CursoService`, la posición en la lista se calcula en `InscripcionUtils`, la promoción automática está en un job de `TareasProgramadas` y el correo de aviso en `NotificacionHelper`. Para cambiar cómo se promueve a alguien de la lista, hay que encontrar y entender cuatro archivos que no se mencionan entre sí.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Alta cohesión">
+La **cohesión** mide cuánto se relacionan los elementos de un módulo entre sí. El término viene del diseño estructurado (Larry Constantine y Edward Yourdon, 1979), que distinguía grados desde la cohesión **funcional** (todo contribuye a una tarea) hasta la **coincidente** (cosas juntas por casualidad). Alta cohesión y [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/) son las dos caras de una buena modularización.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Baja["Baja cohesión"]
+    U["Utils<br/>formatearRut · calcularIva · posicionEspera · validarEmail"]
+  end
+  subgraph Alta["Alta cohesión"]
+    LE["ListaEspera<br/>agregar · posicion · promoverSiguiente · retirar"]
+  end
+```
+
+Grados de cohesión, de peor a mejor (Constantine y Yourdon, simplificado):
+
+| Grado | Los elementos están juntos porque… | Ejemplo |
+|---|---|---|
+| **Coincidente** | Casualidad. | `Utils` con funciones sin relación. |
+| **Lógica** | Hacen cosas «parecidas». | `Validadores` con validaciones de todo el sistema. |
+| **Temporal** | Ocurren al mismo tiempo. | `TareasNocturnas` con cinco procesos distintos. |
+| **Comunicacional** | Usan los mismos datos. | Todo lo que lee y escribe la lista de espera. |
+| **Funcional** | Contribuyen a una sola tarea bien definida. | `ListaEspera`. |
+
+Cómo detectarla: los métodos de una clase cohesiva usan **los mismos campos**; si la mitad usa unos campos y la otra mitad otros, hay dos clases. Y en un paquete cohesivo, los cambios típicos se quedan dentro. Agrupar por **funcionalidad** ([vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/)) suele dar más cohesión que agrupar por tipo técnico.
 
 
-# Alta cohesión
 
-## Definición e intención
+## En código
 
-Mantener juntas las responsabilidades que cambian por la misma razón y separadas las que tienen motivos de cambio distintos.
 
-## Problema
 
-Un módulo que mezcla reglas de negocio, persistencia, presentación y configuración se vuelve difícil de entender y reutilizar.
+<CodeLanguages
+  title="La regla en un solo lugar"
+  java={cohesionExample.java}
+  typescript={cohesionExample.typescript}
+/>
 
-## Aplicación
+Cambiar la política de promoción (por ejemplo, prioridad para quienes tienen beca) ahora se hace en `promoverSiguiente`. Los demás componentes no cambian, porque no sabían cómo se elige al siguiente.
 
-Agrupa operaciones alrededor de una capacidad del dominio y formula nombres que describan esa capacidad. Extrae una responsabilidad cuando su ciclo de cambio o sus invariantes son diferentes.
+## Cuándo usarlo y cuándo no
 
-## Beneficios y trade-offs
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una regla está repartida en varios archivos. | Agrupar forzaría a juntar cosas que cambian por motivos distintos. |
+| Existen clases `Utils`, `Helper` o `Manager` que crecen sin parar. | — |
+| Los métodos de una clase usan conjuntos de campos disjuntos. | Es señal de que hay que dividir, no de juntar más. |
 
-Mejora la legibilidad, la localización de cambios y la testabilidad. Una cohesión excesiva puede producir módulos diminutos y aumentar la coordinación entre ellos.
+## Errores comunes
 
-## Relaciones
+- **Clases utilitarias** que reúnen lo que no tiene otro sitio.
+- **Paquetes por tipo técnico** (`services`, `repositories`) como única organización.
+- **Dividir una regla** en piezas que siempre cambian juntas.
+- **Clases que mezclan dos grupos** de datos y métodos sin relación.
 
-Trabaja junto con [bajo acoplamiento](./bajo-acoplamiento), [separación de responsabilidades](./separacion-responsabilidades) y vertical slicing.
+## Qué ganas y qué pagas
 
-## Checklist
+<KnowledgeBlock kind="decision" title="Compromisos de Alta cohesión">
+Ganamos **módulos comprensibles** y cambios localizados. Pagamos con decisiones de agrupación que hay que revisar a medida que el dominio cambia.
+</KnowledgeBlock>
 
-- ¿Las funciones del módulo colaboran para una capacidad reconocible?
-- ¿Cambian por razones relacionadas?
-- ¿El nombre describe el conjunto sin usar “y” para unir responsabilidades ajenas?
+## Relaciones {#atributos-relacionados}
+
+- **Contraparte:** [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/).
+- **Criterio de:** [responsabilidad única](/theory/diseno-arquitectura/principios/mantenibilidad/responsabilidad-unica/).
+- **A nivel de paquetes:** [cohesión de paquetes](/theory/diseno-arquitectura/modulos/cohesion-paquetes/).
+- **Organización:** [vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={highCohesionBank} />
+</div>
+
+## Fuentes
+
+- Edward Yourdon y Larry Constantine, *Structured Design*, Prentice Hall, 1979.
+- Steve McConnell, *Code Complete*, 2.ª ed., Microsoft Press, 2004, capítulo 5.

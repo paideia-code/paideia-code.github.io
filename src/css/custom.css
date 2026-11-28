@@ -165,3 +165,13 @@ a.navbar-github-link svg[class*='iconExternalLink'] { display: none; }
   .pc-contents-group summary { padding-inline-start: 1.35rem; }
   .pc-contents-group details summary { padding-inline-start: 1.15rem; }
 }
+
+.menu .sidebar-group-label {
+  color: var(--pc-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  list-style: none;
+  margin: 0.9rem 0 0.15rem;
+  padding: 0 0 0 calc(var(--ifm-menu-link-padding-horizontal) + 0.6rem);
+}
+.menu .sidebar-group-label:first-child { margin-top: 0.3rem; }

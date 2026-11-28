@@ -1,23 +1,222 @@
 ---
 title: Confiabilidad
-description: Capacidad del sistema para entregar resultados correctos, previsibles y consistentes.
-sidebar_position: 2
+description: Cumplir el comportamiento esperado y conservar resultados correctos ante concurrencia, reintentos y fallos.
+sidebar_position: 5
+learning_id: design-reliability
+learning_type: lección
 ---
-<UnderConstruction />
 
+import {reliabilityBank} from './confiabilidad-questions';
 
-# Confiabilidad
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
 
-La confiabilidad es la capacidad de entregar resultados correctos y previsibles durante el tiempo esperado, incluso ante errores de procesamiento. Incluye preservar invariantes, durabilidad y una recuperación que no duplique ni pierda efectos.
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Definir qué resultados debe preservar una operación y explicar cómo protegerlos
+cuando llegan solicitudes simultáneas, se pierde una respuesta o se repite una
+petición.
+</KnowledgeBlock>
 
-## Aplicación
+## Qué significa confiabilidad
 
-Se definen invariantes y contratos, se delimitan transacciones y se hace explícita la semántica de reintentos, duplicados y orden. La persistencia duradera, la idempotencia y las compensaciones deben combinarse con pruebas de fallo y verificaciones de consistencia.
+<KnowledgeBlock kind="concept" title="Poder confiar en el resultado">
+La **confiabilidad** es la capacidad de cumplir el comportamiento esperado de
+forma correcta y previsible, durante un periodo y bajo unas condiciones
+definidas. Incluye conservar los resultados comprometidos y evitar que los
+fallos produzcan pérdidas, duplicados o estados contrarios a las reglas.
+</KnowledgeBlock>
 
-## Trade-offs y consecuencias
+Para evaluarla, necesitamos concretar qué promete la operación. Responder sin
+errores técnicos no basta: una respuesta de éxito también puede anunciar un
+resultado incorrecto.
 
-Más garantías de consistencia suelen exigir coordinación, latencia o disponibilidad sacrificada. Reintentar mejora la probabilidad de éxito, pero puede duplicar efectos si no hay idempotencia; compensar permite avanzar sin una transacción global, aunque deja estados intermedios y lógica adicional. La confiabilidad se logra con límites claros, no con promesas absolutas.
+## Empezar por las reglas que deben conservarse
 
-## Relaciones
+Una **invariante** es una condición que debe mantenerse en los estados válidos
+del sistema. Escribirla permite reconocer qué sería un resultado incorrecto.
 
-Se relaciona con idempotencia, Transactional Outbox, deduplicación y transacciones compensatorias: estas técnicas hacen recuperables los fallos entre operaciones y sistemas que no comparten una transacción.
+<KnowledgeBlock kind="example" title="Inscribirse en un curso con cupos limitados">
+
+Nuestra plataforma ofrece cursos con cupos. Al inscribirse, una persona ocupa
+uno y recibe una confirmación. Para este caso suponemos que no hay pagos ni
+cancelaciones, y que cupos e inscripciones están en la misma base de datos.
+
+Definimos tres condiciones:
+
+- Las inscripciones confirmadas no pueden superar la capacidad del curso.
+- Una persona puede tener como máximo una inscripción en el mismo curso.
+- Una inscripción confirmada debe seguir registrada y poder consultarse después de reiniciar la aplicación.
+
+El correo es un aviso. El registro de inscripción es el que determina si la
+persona tiene su cupo.
+
+</KnowledgeBlock>
+
+## Invariantes y garantías de persistencia
+
+Una **invariante** describe una condición que debe conservarse: no superar el cupo y no duplicar la matrícula de una persona en el curso. La **integridad** de los datos expresa que satisfacen las reglas definidas.
+
+- **Atomicidad:** los cambios participantes se confirman o revierten conjuntamente.
+- **Aislamiento:** delimita qué interferencias permite la ejecución concurrente.
+- **Durabilidad:** expresa qué confirmaciones se conservan bajo los fallos y la configuración considerados.
+
+La consistencia de una transacción respecto de sus invariantes y la coherencia entre réplicas son problemas relacionados, pero diferentes. Una copia atrasada no demuestra por sí sola que se haya roto la regla de cupos en el estado autoritativo.
+
+<KnowledgeBlock kind="example" title="Una matrícula válida y durable">
+
+Ana conserva una inscripción confirmada tras reiniciar la aplicación. La reserva y la inscripción se guardaron juntas; otra solicitud concurrente no pudo consumir el mismo último cupo. Son garantías distintas que deben justificarse, no consecuencias automáticas de usar una base de datos.
+
+</KnowledgeBlock>
+
+Amplía con [transacciones](/theory/diseno-arquitectura/tecnicas/confiabilidad/transacciones/), [restricciones de integridad](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/) y [control de concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/).
+
+## Dos solicitudes pueden competir por el mismo resultado
+
+<KnowledgeBlock kind="example" title="Dos personas intentan ocupar el último cupo">
+
+Queda un cupo y llegan dos solicitudes a la vez. Ambas podrían leer «un cupo
+libre» antes de que alguna lo ocupe. Si cada una confirma basándose solo en esa
+lectura, terminamos con dos inscripciones para un único cupo.
+
+Necesitamos que **comprobar y ocupar el cupo, junto con registrar la inscripción**,
+formen una operación protegida frente a esa competencia.
+
+```mermaid
+flowchart TD
+  A["Solicitud de inscripción"] --> B["Comprobar y ocupar un cupo disponible"]
+  subgraph T["Una transacción con control de concurrencia"]
+    B --> C["Guardar la inscripción"]
+  end
+  C --> D["Confirmar cuando la transacción termine"]
+  B --> E["Sin cupos: rechazar sin crear inscripción"]
+```
+
+Una transacción permite confirmar los cambios juntos o descartarlos si no
+pueden completarse. Además, hay que configurar el control de concurrencia:
+por ejemplo, actualizar el cupo solo si sigue disponible y comprobar si la
+actualización tuvo éxito. Agrupar una lectura y una escritura en una transacción
+no evita por sí solo que ambas solicitudes lean el mismo cupo.
+
+En este caso, solo una solicitud consigue ocuparlo; la otra recibe «sin cupos».
+Rechazarla correctamente conserva la regla del negocio.
+
+</KnowledgeBlock>
+
+La [documentación de transacciones de PostgreSQL](https://www.postgresql.org/docs/current/tutorial-transactions.html)
+explica la confirmación conjunta y la persistencia de los cambios. El mecanismo
+concreto de concurrencia depende de la base de datos y del diseño de la operación.
+
+## Perder la respuesta no significa perder la inscripción
+
+<KnowledgeBlock kind="example" title="La inscripción se guarda, pero la respuesta no llega">
+
+Volvemos al mismo curso, justo antes de ocupar su último cupo. Esta vez solo Ana
+solicita inscribirse. El servidor guarda la inscripción, pero la conexión se
+corta antes de que Ana reciba la confirmación.
+
+Para Ana, el resultado es **desconocido**. Repetir la petición como si fuera nueva
+podría intentar crear otra inscripción o mostrarle «sin cupos», aunque ese cupo
+ya sea suyo.
+
+La aplicación puede identificar la solicitud con una clave, como
+`inscripcion-ana-001`. Al reintentar la misma intención, conserva esa clave. El
+servidor reconoce la operación y devuelve la confirmación ya registrada, sin
+ocupar otro cupo. La regla de una inscripción por persona y curso también se
+protege en los datos, incluso si llegan claves distintas.
+
+</KnowledgeBlock>
+
+La **idempotencia** permite repetir una operación sin volver a aplicar su efecto.
+Una clave requiere un contrato: ámbito, periodo de conservación y tratamiento de
+solicitudes en curso o con datos distintos. El registro de la clave y el cambio
+de negocio deben coordinarse para evitar que un fallo los deje separados.
+[AWS Builders’ Library — reintentos seguros](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/).
+
+## Confiabilidad, disponibilidad y resiliencia
+
+| Atributo | Pregunta que ayuda a estudiarlo |
+|---|---|
+| Confiabilidad | ¿La inscripción conserva los cupos y devuelve un resultado acorde con lo registrado? |
+| [Disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/) | ¿Podemos utilizar la operación de inscripción bajo las condiciones acordadas? |
+| [Resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/) | ¿Cómo soporta un fallo y recupera un servicio aceptable? |
+
+Son perspectivas relacionadas: un resultado incorrecto puede incumplir también
+el criterio de disponibilidad. Algunos marcos, como
+[Azure Well-Architected](https://learn.microsoft.com/en-us/azure/well-architected/reliability/principles),
+incluyen disponibilidad y recuperación dentro de confiabilidad. Aquí las
+desglosamos para estudiar sus decisiones.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Proteger el resultado añade trabajo">
+Controlar la concurrencia y reconocer reintentos exige coordinación, datos y
+lógica que mantener. Favorecemos la **confiabilidad**, mientras que ese trabajo
+puede añadir latencia y complejidad, con costes para el **rendimiento** y la
+**mantenibilidad**. Conviene concentrarlo en las garantías que necesita la
+operación y medir sus efectos.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="example" title="Confirmar el cupo antes de enviar el correo">
+
+Continuamos con la inscripción de Ana. El cupo ya quedó confirmado, pero el
+servicio de correo tarda en responder. Si esperamos al correo para contestarle,
+alargamos la espera de una inscripción que ya está registrada.
+
+Podemos responder con la confirmación y enviar el aviso después. Para no olvidar
+el envío ante un reinicio, guardamos la tarea pendiente junto con la inscripción;
+un proceso la retoma y controla sus reintentos. No suponemos que eso garantice
+por sí solo un único correo.
+
+**El compromiso:** protegemos la **confiabilidad de la inscripción** y favorecemos
+su **rendimiento** al sacar el correo del tiempo de respuesta. Aceptamos que el
+aviso llegue más tarde y añadimos una tarea pendiente que operar y mantener:
+un coste de **mantenibilidad**. El correo atrasado no cambia el cupo confirmado.
+
+</KnowledgeBlock>
+
+## Cómo comprobarla
+
+Define primero el resultado esperado y las condiciones. Después revisa casos
+como estos:
+
+| Situación | Resultado que debemos comprobar |
+|---|---|
+| Dos personas solicitan el último cupo. | Solo una obtiene una inscripción confirmada. |
+| Se repite una solicitud ya confirmada. | Se recupera su resultado sin crear otra inscripción. |
+| La aplicación se reinicia tras confirmar. | La inscripción sigue registrada y consultable. |
+| El correo falla después de confirmar. | El cupo se conserva y el aviso sigue pendiente. |
+
+<KnowledgeBlock kind="caution" title="Una ejecución correcta no demuestra una garantía">
+Completar una inscripción en condiciones normales no demuestra qué ocurrirá con
+solicitudes simultáneas, respuestas perdidas o reinicios. Necesitamos comprobar
+esos escenarios y observar las reglas en operación. Un contador de respuestas
+exitosas puede ocultar duplicados o inscripciones perdidas.
+</KnowledgeBlock>
+
+## Todo lo que agrupa este atributo
+
+[Ver sus principios, técnicas y patrones en una misma vista](/theory/diseno-arquitectura/#confiabilidad). Los enlaces incluyen las entradas de Libros que se estudian desde este atributo.
+
+## Para profundizar
+
+- [Idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/): la propiedad que buscamos al repetir una operación.
+- [Idempotency key](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/): identificar reintentos de una misma intención.
+- [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/): guardar un cambio y su aviso pendiente en una misma transacción.
+
+## Comprobar la comprensión
+
+Explica qué sabe Ana después de perder la respuesta y qué tendría que hacer el
+sistema para confirmar su inscripción sin ocupar un segundo cupo.
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={reliabilityBank} />
+</div>
+
+## Fuentes
+
+- [Microsoft — principios de confiabilidad](https://learn.microsoft.com/en-us/azure/well-architected/reliability/principles): requisitos, flujos críticos y recuperación.
+- [PostgreSQL — transacciones](https://www.postgresql.org/docs/current/tutorial-transactions.html): cambios conjuntos y persistencia.
+- [AWS Builders’ Library — reintentos seguros con APIs idempotentes](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/): respuestas perdidas e identidad de una solicitud.
+
+- [PostgreSQL — aislamiento de transacciones](https://www.postgresql.org/docs/current/transaction-iso.html).
+
+- [PostgreSQL — restricciones de integridad](https://www.postgresql.org/docs/current/ddl-constraints.html).

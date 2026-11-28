@@ -1,0 +1,63 @@
+---
+title: Routing
+description: Asociación entre URLs, navegación y vistas.
+sidebar_position: 4
+slug: /desarrollo-software/tipos-aplicaciones/web/frontend/routing
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Routing en 30 segundos">
+
+- El **routing** asocia URLs con vistas: `/cursos/42` muestra la ficha del curso 42.
+- En una SPA, el router cambia la vista **sin recargar la página** usando la History API, pero la URL sigue siendo la dirección de la pantalla.
+- Una buena URL es compartible, recargable y funciona con «atrás» y «adelante».
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Routing">
+
+El **enrutamiento** del frontend interpreta la URL actual, elige qué componente mostrar, extrae parámetros y gestiona la navegación entre vistas, incluida la carga diferida y las protecciones de acceso.
+
+</KnowledgeBlock>
+
+## Elementos del router
+
+| Elemento | Ejemplo |
+|---|---|
+| Ruta con parámetro | `/cursos/:cursoId` |
+| Parámetros de consulta | `?pagina=2&orden=nombre` |
+| Rutas anidadas | `/cursos/42/evaluaciones` dentro de la ficha |
+| Carga diferida | el módulo de administración se descarga al entrar |
+| Protección | redirigir a `/login` si no hay sesión |
+| Ruta comodín | página 404 |
+
+En el servidor hay que configurar que todas las rutas de la SPA devuelvan el `index.html`; si no, recargar `/cursos/42` da un 404 del servidor.
+
+Las protecciones del router mejoran la experiencia, pero **no son seguridad**: el backend debe rechazar igualmente las peticiones no autorizadas.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un enlace que no se puede compartir">
+
+La ficha de un curso se abre como un modal sin cambiar la URL. Un estudiante copia el enlace para un compañero y le llega la página de inicio. Dar a la ficha su propia ruta (`/cursos/42`) hace que el enlace funcione, que se pueda recargar y que «atrás» cierre la ficha.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Estado importante que no se refleja en la URL.
+- Confiar en las protecciones del router como control de acceso.
+- No configurar el servidor para las rutas de la SPA.
+
+## Relaciones
+
+- **Estado en la URL:** [Estado](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/estado/).
+- **Rendimiento:** carga diferida en [Rendimiento web](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/rendimiento-web/).
+
+## Fuentes
+
+- [MDN — History API](https://developer.mozilla.org/es/docs/Web/API/History_API).
+- [Angular — Routing](https://angular.dev/guide/routing) y [React Router](https://reactrouter.com/).

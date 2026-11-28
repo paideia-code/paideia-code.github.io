@@ -1,11 +1,58 @@
 ---
-title: Automatización
+title: "Automatización de pruebas"
 description: Ejecución repetible de comprobaciones de calidad.
 sidebar_position: 7
 ---
-<UnderConstruction />
 
-# Automatización
+<ContentMeta area="Testing y calidad" level="básico" type="concepto" />
 
-Automatizar pruebas reduce trabajo repetitivo y proporciona feedback consistente en cada cambio.
+<KnowledgeBlock kind="summary" title="Automatización de pruebas en 30 segundos">
 
+- **Automatizar** es hacer que las comprobaciones se ejecuten solas, de forma repetible, en cada cambio.
+- Conviene automatizar lo que se repite, es estable y protege de regresiones; lo exploratorio y lo que cambia mucho sigue siendo humano.
+- Una prueba automática tiene coste de mantenimiento: su valor está en ejecutarse a menudo y fallar solo cuando algo importa.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Automatización de pruebas">
+
+La **automatización de pruebas** usa herramientas para ejecutar pruebas, comparar resultados y reportarlos sin intervención manual, normalmente como parte de la integración continua.
+
+</KnowledgeBlock>
+
+## Qué automatizar primero
+
+| Prioridad | Ejemplo |
+|---|---|
+| Alta | reglas de negocio críticas, regresiones conocidas, flujos que generan dinero o notas |
+| Media | integraciones con base de datos y servicios propios |
+| Baja | pantallas que cambian cada semana, comprobaciones visuales subjetivas |
+| No automatizar | exploración, valoración de usabilidad |
+
+Señales de una automatización sana: se ejecuta en cada cambio, tarda minutos, el equipo confía en el rojo y el verde, y una prueba fallida se arregla el mismo día.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una regresión que vuelve">
+
+Un defecto en el cálculo de asistencia se corrige tres veces en un año porque cada cambio lo reintroduce. Al automatizar una prueba con el caso exacto que falló, la cuarta vez la integración continua lo detiene antes de llegar a producción.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Automatizar pruebas manuales tal cual, paso a paso por la interfaz.
+- Pruebas automáticas que nadie mira cuando fallan.
+
+## Relaciones
+
+- **Dónde corre:** [Integración continua](/theory/metodologias-practicas/practicas-ingenieria/integracion-continua/).
+- **Condiciones de avance:** [Quality gates](/theory/testing-calidad/qa/quality-gates/).
+- **Complementa a:** [Pruebas exploratorias](/theory/testing-calidad/tipos-pruebas/exploratorias/).
+
+## Fuentes
+
+- Dorothy Graham y Mark Fewster, *Experiences of Test Automation*, Addison-Wesley, 2012.
+- [Google Testing Blog](https://testing.googleblog.com/).

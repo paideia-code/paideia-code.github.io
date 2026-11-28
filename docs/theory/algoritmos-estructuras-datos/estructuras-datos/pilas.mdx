@@ -1,0 +1,56 @@
+---
+title: Pilas
+description: Estructuras con política Last In, First Out.
+sidebar_position: 4
+slug: /fundamentos/estructuras-datos/pilas
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Pilas en 30 segundos">
+
+- Una **pila** (*stack*) saca primero lo último que entró: **LIFO**.
+- Sus operaciones son `push` (apilar), `pop` (desapilar) y `peek` (mirar la cima), todas `O(1)`.
+- Aparece en la pila de llamadas, en «deshacer», en el análisis de expresiones y en el recorrido en profundidad.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pilas">
+
+Una **pila** es una colección en la que solo se accede al elemento más reciente. Se implementa con un array dinámico o una lista enlazada.
+
+</KnowledgeBlock>
+
+## Usos típicos
+
+- **Pila de llamadas:** cada llamada a función apila su marco y lo desapila al volver; por eso una recursión demasiado profunda la desborda.
+- **Deshacer:** cada acción se apila; deshacer es desapilar.
+- **Paréntesis balanceados:** se apila cada apertura y se desapila al encontrar su cierre.
+- **DFS iterativo:** la pila sustituye a la recursión.
+
+En Java se recomienda `ArrayDeque` en lugar de la antigua clase `Stack`; en JavaScript basta un array con `push` y `pop`.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Validar una fórmula de notas">
+
+Una fórmula como `(examen * 0.6) + ((tareas + quiz) * 0.4)` debe tener los paréntesis balanceados. Se recorre carácter a carácter: cada `(` se apila y cada `)` desapila. Si la pila está vacía al cerrar, o no lo está al terminar, la fórmula es inválida.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Llamar a `pop` sobre una pila vacía sin comprobarlo.
+- Usar una pila cuando el problema exige orden de llegada (eso es una cola).
+
+## Relaciones
+
+- **Pareja opuesta:** [Colas](/theory/fundamentos/estructuras-datos/colas/).
+- **Sostiene la:** [Recursividad](/theory/fundamentos/algoritmos/recursividad/).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Bags, Queues, and Stacks](https://algs4.cs.princeton.edu/13stacks/).
+- [Java SE — Deque](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html).

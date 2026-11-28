@@ -1,21 +1,23 @@
 ---
-title: Principios de observabilidad
-description: Principios para diseñar sistemas cuyo estado y comportamiento puedan entenderse mediante señales útiles.
-sidebar_position: 4
+title: "Principios de observabilidad"
+description: "Obtener señales que permitan comprender el funcionamiento y actuar."
+sidebar_position: 10
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Principios de observabilidad"
+  description="Obtener señales que permitan comprender el funcionamiento y actuar."
+/>
 
-# Principios de observabilidad
+La [observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/) necesita señales elegidas para comprender el sistema. Estos principios ayudan a formular las preguntas y decidir qué información conservar para responderlas.
 
-La [observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/) es el atributo superior de esta familia. Estos principios incorporan la capacidad de entender el estado y comportamiento del sistema a las decisiones de diseño, en lugar de añadirla únicamente al final.
+| Entrada | Aporte y relaciones |
+|---|---|
+| [Observabilidad por diseño](/theory/diseno-arquitectura/principios/observabilidad/observabilidad-por-diseno/) | Preparar desde el diseño las señales necesarias para comprender y diagnosticar el sistema. |
+| [Instrumentación con propósito](/theory/diseno-arquitectura/principios/observabilidad/instrumentacion-con-proposito/) | Elegir señales a partir de preguntas concretas sobre funcionamiento, fallos y rendimiento. |
 
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Se concretan en las [técnicas de observabilidad](/theory/diseno-arquitectura/tecnicas/observabilidad/) y se complementan con los [patrones de observabilidad](/theory/diseno-arquitectura/patrones/observabilidad/).
+Aplica estos criterios con las [técnicas y patrones de observabilidad](/theory/diseno-arquitectura/observabilidad-operacion/).

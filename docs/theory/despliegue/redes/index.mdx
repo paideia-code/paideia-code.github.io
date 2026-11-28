@@ -1,17 +1,28 @@
 ---
 title: Redes
 description: Conectividad, comunicación y segmentación entre los componentes de un sistema.
-sidebar_position: 3
+sidebar_position: 2
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Redes
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Redes"
+  description="Conectividad, comunicación y segmentación entre los componentes de un sistema."
+/>
 
-Esta sección reunirá los fundamentos de conectividad y las decisiones de red relevantes para el despliegue.
+<ContentMeta area="Despliegue y operación" type="índice" />
 
+En producción, la red decide quién puede hablar con quién y por dónde entra el tráfico. Este grupo aplica los protocolos de [Redes y comunicación](/theory/redes-comunicacion/) al despliegue: **redes privadas** y subredes, **balanceo** de carga, **DNS** de los servicios y **seguridad de red**.
 
-## Contenido
+## Temas
 
-<SidebarCards />
+| Tema | Qué estudia |
+|---|---|
+| [Redes privadas](/theory/despliegue/redes/redes-privadas/) | Segmentación y conectividad interna para limitar la exposición de recursos. |
+| [Balanceo](/theory/despliegue/redes/balanceo/) | Distribución de tráfico entre instancias o destinos disponibles. |
+| [DNS en despliegue](/theory/despliegue/redes/dns/) | Resolución de nombres que conecta clientes con destinos de red. |
+| [Seguridad de red](/theory/despliegue/redes/seguridad-red/) | Controles para proteger el tráfico, los límites y la exposición de una red. |
+

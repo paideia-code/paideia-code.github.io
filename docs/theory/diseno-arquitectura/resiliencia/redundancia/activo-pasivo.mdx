@@ -1,0 +1,112 @@
+---
+sidebar_custom_props:
+  quality_attribute: disponibilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/disponibilidad/activo-pasivo
+title: Activo/pasivo
+description: "Una copia atiende todo el tráfico y otra espera lista para tomar su lugar si la primera falla."
+sidebar_position: 2
+learning_id: design-patrones-disponibilidad-activo-pasivo
+learning_type: patrón
+---
+
+import {briefBank} from './activo-pasivo-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Activo/pasivo en 30 segundos">
+
+- Un nodo **activo** atiende; uno **pasivo** se mantiene sincronizado y espera.
+- Si el activo falla, el pasivo se **promueve** y toma el tráfico.
+- Es sencillo y evita conflictos de escritura, a cambio de recursos ociosos y un tiempo de conmutación.
+
+</KnowledgeBlock>
+
+## El problema
+
+La base de datos de la plataforma es PostgreSQL. Tener dos bases aceptando escrituras a la vez traería conflictos (dos inscripciones al último cupo, una en cada base). Pero si la única base falla, todo se detiene. Hace falta una copia que no escriba mientras todo va bien y que pueda tomar el control cuando la principal caiga.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Activo/pasivo">
+En el esquema **activo/pasivo** (o primario/secundario), solo un nodo procesa las peticiones. El pasivo recibe una copia continua del estado (por ejemplo, por replicación de la base de datos) y está listo para **promoverse** a activo cuando se detecta el fallo del primero.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  C[Aplicación] --> P[(Primaria activa)]
+  P -- replicación --> S[(Secundaria pasiva)]
+  S -. si la primaria falla:<br/>promoción .-> C
+```
+
+Variantes según qué tan lista está la copia:
+
+| Variante | Estado del pasivo | Tiempo de recuperación |
+|---|---|---|
+| **En caliente** (*hot standby*) | Ejecutándose y sincronizado. | Segundos a un minuto. |
+| **En tibio** (*warm*) | Ejecutándose con capacidad reducida o datos algo atrasados. | Minutos. |
+| **En frío** (*cold*) | Apagado; se levanta desde la copia de seguridad. | Horas. |
+
+Dos decisiones clave:
+
+- **Replicación síncrona o asíncrona.** Síncrona: el activo confirma la escritura solo cuando el pasivo la tiene; no se pierden datos, pero cada escritura es más lenta. Asíncrona: más rápida, pero una conmutación puede perder las últimas transacciones (el *RPO* deja de ser cero).
+- **Evitar el *split brain*.** Si el activo no está muerto sino aislado, y el pasivo se promueve, habrá dos activos. Se evita con un árbitro (quórum) y aislando al antiguo activo (*fencing*).
+
+
+
+## Ejemplo: PostgreSQL gestionado
+
+En una base gestionada (Amazon RDS Multi-AZ, Cloud SQL HA, Azure Database), el patrón viene configurado: réplica síncrona en otra zona, detección y promoción automáticas, y un nombre DNS que pasa a apuntar a la nueva primaria.
+
+Lo que queda a cargo de la aplicación:
+
+```yaml
+# Conectarse por el nombre del servicio, nunca por IP.
+spring.datasource.url: jdbc:postgresql://plataforma-db.interno:5432/plataforma
+# Detectar conexiones muertas y reconectar tras la conmutación.
+spring.datasource.hikari.max-lifetime: 300000
+spring.datasource.hikari.keepalive-time: 30000
+spring.datasource.hikari.connection-timeout: 2000
+```
+
+Durante los 30–60 segundos de conmutación las escrituras fallan. La aplicación debe manejarlo con [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/) acotados para operaciones idempotentes y mensajes claros para el resto.
+
+## Cuándo elegirlo
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay estado que no admite escritores simultáneos (una base relacional). | Necesitas cero tiempo de conmutación. |
+| Prefieres simplicidad sobre aprovechar toda la capacidad. | El pasivo ocioso es demasiado caro y la carga se puede repartir. |
+| El proveedor lo ofrece gestionado. | — |
+
+## Errores comunes
+
+- **No probar la conmutación** hasta el día del incidente.
+- **Replicación asíncrona sin saberlo**, con pérdida de datos inesperada.
+- **Split brain** por falta de quórum o *fencing*.
+- **Conectarse por IP** al activo.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Activo/pasivo">
+Ganamos **continuidad sin conflictos** de escritura y un modelo simple. Pagamos con capacidad ociosa, un tiempo de conmutación en que el servicio no está disponible y, con replicación asíncrona, posible pérdida de datos recientes.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Forma de:** [redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/).
+- **Alternativa:** [activo/activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/).
+- **Se activa con:** [conmutación ante fallos](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/).
+- **Base:** [replicación](/theory/diseno-arquitectura/tecnicas/disponibilidad/replicacion/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [PostgreSQL — High Availability, Load Balancing, and Replication](https://www.postgresql.org/docs/current/high-availability.html).
+- [AWS — Amazon RDS Multi-AZ](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html).
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 5.

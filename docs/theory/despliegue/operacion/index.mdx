@@ -1,17 +1,30 @@
 ---
 title: Operación
 description: Prácticas para ejecutar, observar, mantener y recuperar sistemas en producción.
-sidebar_position: 7
+sidebar_position: 6
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Operación
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Operación"
+  description="Prácticas para ejecutar, observar, mantener y recuperar sistemas en producción."
+/>
 
-Esta sección reunirá las prácticas necesarias para mantener sistemas operables durante su ciclo de vida.
+<ContentMeta area="Despliegue y operación" type="índice" />
 
+La **operación** es el trabajo continuo de mantener un sistema funcionando: observarlo, avisar cuando algo va mal, responder a incidentes, revertir cambios problemáticos, hacer copias de seguridad y recuperarse de desastres. Un sistema bien operado no es el que nunca falla, sino el que detecta pronto, limita el daño y se recupera rápido.
 
-## Contenido
+## Temas
 
-<SidebarCards />
+| Tema | Qué estudia |
+|---|---|
+| [Observabilidad operativa](/theory/despliegue/operacion/observabilidad-operativa/) | Señales y prácticas para entender el estado y comportamiento de un sistema. |
+| [Alertas](/theory/despliegue/operacion/alertas/) | Señales accionables que indican una condición operativa relevante. |
+| [Incidentes](/theory/despliegue/operacion/incidentes/) | Gestión coordinada de eventos que degradan o interrumpen un servicio. |
+| [Rollback](/theory/despliegue/operacion/rollback/) | Reversión controlada de un cambio desplegado. |
+| [Copias de seguridad](/theory/despliegue/operacion/backup/) | Copias recuperables de datos y configuraciones importantes. |
+| [Disaster recovery](/theory/despliegue/operacion/disaster-recovery/) | Planificación de la recuperación tras una interrupción grave. |
+

@@ -1,29 +1,107 @@
 ---
 title: Encapsulamiento
-description: Principio que oculta decisiones y estado internos detrás de interfaces controladas y estables.
+description: "Ocultar los datos y decisiones internas de un módulo detrás de operaciones que protegen sus reglas."
 sidebar_position: 3
+learning_id: design-encapsulation
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {encapsulationBank} from './encapsulamiento-questions';
+import {encapsulamientoExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Encapsulamiento en 30 segundos">
+
+- Un objeto **encapsulado** no expone sus datos para que otros los cambien: ofrece **operaciones** que mantienen sus reglas.
+- Así, las reglas se aplican **en un solo lugar** y nadie puede dejar el objeto en un estado inválido.
+- Getters y setters para cada campo **no** son encapsulamiento: es exponer los datos con más pasos.
+
+</KnowledgeBlock>
+
+## El problema
+
+`Curso` tiene `getInscritos()` que devuelve la lista interna y `setCupo(int)`. Tres servicios distintos agregan estudiantes con `curso.getInscritos().add(e)`, cada uno con su propia comprobación de cupo (dos de ellas con errores). Un administrador baja el cupo a 20 con `setCupo` cuando ya hay 25 inscritos. Nadie sabe ya cuál es la regla de verdad.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Encapsulamiento">
+El **encapsulamiento** consiste en agrupar datos con las operaciones que los manipulan y **restringir el acceso directo** a esos datos. Su propósito, en la formulación de David Parnas, es el **ocultamiento de información**: cada módulo esconde una decisión de diseño que puede cambiar, y expone solo lo necesario para usarlo.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Curso {
+    -cupo: int
+    -inscritos: List
+    +inscribir(estudiante) Inscripcion
+    +retirar(estudiante)
+    +cambiarCupo(nuevo)
+    +cuposDisponibles() int
+  }
+  note for Curso "Los datos son privados.\nLas reglas viven en las operaciones."
+```
+
+Prácticas:
+
+- **Operaciones con significado** (`inscribir`, `cambiarCupo`) en lugar de setters (`setInscritos`, `setCupo`). La operación es el lugar natural de la regla.
+- **No devolver colecciones mutables internas**: devolver copias inmutables o vistas de solo lectura.
+- **Validar en el constructor**: que no se pueda crear un objeto inválido.
+- **«Pide, no preguntes»** (*tell, don't ask*): en lugar de preguntar el estado y decidir fuera (`if (curso.getInscritos().size() < curso.getCupo())`), pedir al objeto que haga la operación.
+- **Encapsular también a nivel de módulo**: paquetes con una API pública y el resto interno (`package-private` en Java, `exports` en el `package.json`).
+
+El encapsulamiento es lo que permite cambiar la representación interna (una lista por un contador, una tabla por otra) sin afectar a quien usa el objeto.
 
 
-# Encapsulamiento
 
-## Definición e intención
+## En código
 
-Ocultar la representación y las reglas internas de un componente, exponiendo solo operaciones y datos que formen parte de su contrato.
 
-## Problema
 
-Si cualquier consumidor modifica el estado interno, las invariantes quedan repartidas por el sistema y cada cambio rompe más código.
+<CodeLanguages
+  title="Las reglas dentro del objeto"
+  java={encapsulamientoExample.java}
+  typescript={encapsulamientoExample.typescript}
+/>
 
-## Aplicación
+Los tres servicios ahora llaman a `curso.inscribir(e)`, y la regla de cupo existe una sola vez. El administrador recibe un error claro al intentar dejar el cupo por debajo de los inscritos. Y si mañana la lista se reemplaza por un contador en la base, nadie fuera de `Curso` se entera.
 
-Protege invariantes detrás de operaciones significativas, valida entradas en el límite y evita exponer colecciones mutables o detalles de almacenamiento.
+## Cuándo usarlo y cuándo no
 
-## Beneficios y trade-offs
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Un objeto tiene reglas sobre sus datos (invariantes). | Es un simple contenedor de datos para transportar (un DTO). |
+| Varios lugares modifican los mismos datos. | — |
+| Quieres poder cambiar la representación interna. | — |
 
-Concentra reglas y permite cambiar la implementación sin cambiar consumidores. Puede requerir métodos de consulta o mapeos adicionales; encapsular no debe ocultar comportamiento necesario ni crear objetos anémicos artificiales.
+## Errores comunes
 
-## Relaciones
+- **Getters y setters para todo**, que exponen el estado.
+- **Devolver colecciones internas mutables.**
+- **Reglas fuera del objeto**, repetidas en los servicios («modelo anémico»).
+- **Constructores que permiten objetos inválidos.**
 
-Es base del [bajo acoplamiento](./bajo-acoplamiento), la [inversión de dependencias](./inversion-dependencias) y los límites de un agregado.
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Encapsulamiento">
+Ganamos **reglas en un solo lugar** y libertad para cambiar la representación interna. Pagamos con diseñar operaciones con significado en lugar de exponer datos, y a veces con fricción con frameworks que esperan setters.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Fundamento de:** [entidades y objetos de valor](/theory/diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor/) y [agregados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/).
+- **Reduce el:** [acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/).
+- **Relacionado con:** [ley de Demeter](/theory/diseno-arquitectura/principios/mantenibilidad/ley-demeter/).
+- **En confiabilidad:** [preservar invariantes](/theory/diseno-arquitectura/principios/confiabilidad/preservar-invariantes/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={encapsulationBank} />
+</div>
+
+## Fuentes
+
+- David L. Parnas, «On the Criteria To Be Used in Decomposing Systems into Modules», *Communications of the ACM*, 1972.
+- [Martin Fowler — TellDontAsk](https://martinfowler.com/bliki/TellDontAsk.html).
+- [Martin Fowler — AnemicDomainModel](https://martinfowler.com/bliki/AnemicDomainModel.html).

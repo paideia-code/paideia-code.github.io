@@ -1,0 +1,46 @@
+---
+title: Redes y protocolos
+description: Modelos y protocolos para transportar información entre sistemas.
+sidebar_position: 1
+slug: /datos-comunicacion/redes-protocolos/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Redes y protocolos"
+  description="Modelos y protocolos para transportar información entre sistemas."
+/>
+
+<ContentMeta area="Redes y comunicación" type="índice" />
+
+Los protocolos se apilan en **capas**: cada capa usa los servicios de la de abajo y ofrece algo más a la de arriba. Una petición HTTPS es HTTP dentro de TLS, dentro de TCP, dentro de IP, dentro de una trama Ethernet o Wi-Fi.
+
+```mermaid
+flowchart TB
+  A[Aplicación: HTTP, DNS, SMTP, MQTT, WebSocket] --> S[Seguridad: TLS]
+  S --> T[Transporte: TCP, UDP]
+  T --> R[Red: IP]
+  R --> E[Enlace: Ethernet, Wi-Fi]
+```
+
+Lee las páginas en orden para seguir el recorrido de un mensaje, o entra directamente al protocolo que te interesa.
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Modelo TCP/IP](/theory/datos-comunicacion/redes-protocolos/modelo-tcp-ip/) | Modelo por capas que organiza la comunicación en redes. |
+| [IP y direccionamiento](/theory/datos-comunicacion/redes-protocolos/ip/) | Protocolo que entrega paquetes entre redes mediante direcciones y encaminamiento. |
+| [TCP](/theory/datos-comunicacion/redes-protocolos/tcp/) | Protocolo de transporte orientado a conexión y fiable. |
+| [UDP](/theory/datos-comunicacion/redes-protocolos/udp/) | Protocolo de transporte simple sin conexión. |
+| [DNS](/theory/datos-comunicacion/redes-protocolos/dns/) | Sistema distribuido que traduce nombres a información de red. |
+| [HTTP](/theory/datos-comunicacion/redes-protocolos/http/) | Protocolo de aplicación para transferir recursos web. |
+| [TLS](/theory/datos-comunicacion/redes-protocolos/tls/) | Protocolo criptográfico para proteger comunicaciones. |
+| [HTTPS](/theory/datos-comunicacion/redes-protocolos/https/) | HTTP protegido mediante TLS. |
+| [WebSocket](/theory/datos-comunicacion/redes-protocolos/websocket/) | Canal persistente y bidireccional entre cliente y servidor. |
+| [SMTP](/theory/datos-comunicacion/redes-protocolos/smtp/) | Protocolo para transferir mensajes de correo electrónico. |
+| [MQTT](/theory/datos-comunicacion/redes-protocolos/mqtt/) | Protocolo ligero de mensajería basado en publicación y suscripción. |
+

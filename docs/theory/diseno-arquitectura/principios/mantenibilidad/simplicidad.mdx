@@ -1,29 +1,113 @@
 ---
 title: Simplicidad
-description: Criterio que favorece soluciones pequeñas y comprensibles frente a complejidad accidental o innecesaria.
+description: "Elegir la solución más simple que resuelva el problema actual, y añadir complejidad solo cuando un problema real la justifique."
 sidebar_position: 5
+learning_id: design-simplicity
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {simplicityBank} from './simplicidad-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Simplicidad en 30 segundos">
+
+- La complejidad es el principal costo del software: cada pieza extra hay que **entenderla, probarla y mantenerla**.
+- **KISS** (mantenlo simple) y **YAGNI** (no lo vas a necesitar) piden no construir para necesidades imaginadas.
+- Simple no es «fácil» ni «rápido de escribir»: es **pocas partes entrelazadas**. A veces cuesta más trabajo llegar a lo simple.
+
+</KnowledgeBlock>
+
+## El problema
+
+Para una plataforma con 2 000 estudiantes, el equipo diseña microservicios, un bus de eventos, CQRS con dos bases de datos y una capa genérica de «motor de reglas» configurable por JSON. Un año después, cambiar el texto de un correo exige tocar tres servicios, y los nuevos integrantes tardan un mes en hacer su primer cambio. Ninguna de las necesidades que justificaban esa arquitectura llegó a aparecer.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Simplicidad">
+El principio de **simplicidad** pide resolver el problema con la menor cantidad de conceptos, partes y relaciones posible. Rich Hickey distingue **simple** (no entrelazado, pocas partes) de **fácil** (cercano, conocido): una solución puede ser fácil de escribir con un framework y aun así compleja. **YAGNI**, de la programación extrema, recuerda que la mayoría de las funciones «por si acaso» nunca se usan, pero siempre se mantienen.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  N["Necesidad<br/>real hoy"] --> S["Solución más simple<br/>que la resuelve"]
+  S --> O["¿Apareció un problema<br/>concreto?"]
+  O -- sí --> E["Evolucionar el diseño"]
+  O -- no --> S
+```
+
+Cómo aplicarlo:
+
+- **Resolver el problema de hoy** con el diseño más simple que lo resuelva bien, y dejarlo fácil de cambiar (buenas pruebas, módulos claros). Eso suele ser mejor preparación para el futuro que adivinarlo.
+- **Distinguir complejidad esencial de accidental.** La esencial viene del problema (las reglas de inscripción son complicadas); la accidental la añadimos nosotros (capas, frameworks, abstracciones que no hacen falta). Solo la segunda se puede eliminar.
+- **Medir antes de complicar.** «Va a haber mucha carga» se comprueba con datos; [medir antes de optimizar](/theory/diseno-arquitectura/principios/rendimiento/medir-antes-de-optimizar/).
+- **Preferir lo aburrido**: tecnologías conocidas por el equipo y bien documentadas.
+- **Quitar**: eliminar código, flags y abstracciones que ya no se usan también es diseño.
+
+Las cuatro reglas del diseño simple de Kent Beck, en orden de prioridad: pasa las pruebas, revela la intención, no tiene duplicación, tiene el menor número de elementos.
 
 
-# Simplicidad
 
-## Definición e intención
+## Lo mismo, con y sin complejidad accidental
 
-Elegir la solución más sencilla que satisfaga los requisitos actuales y deje explícitas sus limitaciones.
+Una regla real: «un estudiante con beca no paga».
 
-## Problema
+**Con complejidad accidental** (un motor genérico para una sola regla):
 
-La complejidad accidental —capas, abstracciones y configuraciones sin necesidad— eleva el coste de comprender y cambiar el sistema.
+```json
+{ "regla": "exencion", "condiciones": [{ "campo": "estudiante.beca.vigente", "op": "eq", "valor": true }],
+  "accion": { "tipo": "precio", "valor": 0 } }
+```
 
-## Aplicación
+más un intérprete de reglas, su validador, sus pruebas y su documentación.
 
-Empieza con un flujo directo, mide antes de optimizar y añade una abstracción cuando exista una variación real o un límite claro. Elimina código muerto y decisiones no justificadas.
+**Simple**:
 
-## Beneficios y trade-offs
+```java
+Dinero precio(Curso c, Estudiante e) {
+  return e.tieneBecaVigente() ? Dinero.CERO : c.precioBase();
+}
+```
 
-Reduce el coste cognitivo y los fallos de integración. Una simplificación prematura puede ignorar requisitos futuros o concentrar demasiadas responsabilidades; simplicidad no significa ausencia de diseño.
+Si mañana aparecen diez tipos de descuento que cambian cada mes, el diseño evoluciona hacia [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/) o hacia [abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/). Pero ese día habrá datos para diseñar bien, en lugar de suposiciones.
 
-## Relaciones
+## Cuándo añadir complejidad
 
-Refuerza [alta cohesión](./alta-cohesion), [separación de responsabilidades](./separacion-responsabilidades) y [medir antes de optimizar](/theory/diseno-arquitectura/principios/rendimiento/medir-antes-de-optimizar/).
+| Añádela cuando… | No la añadas cuando… |
+|---|---|
+| Un problema concreto y medido la exige. | Solo «podría» pasar algún día. |
+| El costo de cambiar después sería muy alto (contratos públicos, datos). | Cambiar después es barato. |
+| Reduce la complejidad total (una abstracción que elimina duplicación real). | Solo traslada la complejidad a otra parte. |
+
+## Errores comunes
+
+- **Diseñar para la escala de Google** con la carga de una facultad.
+- **Frameworks genéricos** para un solo caso.
+- **Confundir simple con fácil** o con «sin diseño».
+- **No quitar nunca** código ni abstracciones muertas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Simplicidad">
+Ganamos **código comprensible y barato de cambiar**. Pagamos con la disciplina de no adelantarse y, a veces, con refactorizaciones cuando la necesidad aparece de verdad (que suelen ser más baratas que mantener la complejidad mientras tanto).
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Equilibra a:** [SOLID](/theory/diseno-arquitectura/principios/mantenibilidad/solid/) y [abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/).
+- **En rendimiento:** [medir antes de optimizar](/theory/diseno-arquitectura/principios/rendimiento/medir-antes-de-optimizar/).
+- **Para evolucionar después:** [evolución de una arquitectura](/theory/diseno-arquitectura/arquitectura/decisiones/evolucion-arquitectura/).
+- **Atributo:** [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={simplicityBank} />
+</div>
+
+## Fuentes
+
+- [Rich Hickey — Simple Made Easy (charla, 2011)](https://www.infoq.com/presentations/Simple-Made-Easy/).
+- [Martin Fowler — Yagni](https://martinfowler.com/bliki/Yagni.html).
+- [Martin Fowler — BeckDesignRules](https://martinfowler.com/bliki/BeckDesignRules.html).
+- Frederick P. Brooks, «No Silver Bullet», 1986 (complejidad esencial y accidental).

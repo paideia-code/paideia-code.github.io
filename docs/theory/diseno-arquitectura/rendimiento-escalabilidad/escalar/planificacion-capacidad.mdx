@@ -1,0 +1,105 @@
+---
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/escalabilidad/planificacion-capacidad
+title: "Planificación de capacidad"
+description: "Estimar cuánta carga llegará y cuánta soporta el sistema, para tener los recursos listos antes de que hagan falta."
+sidebar_position: 1
+learning_id: design-tecnicas-escalabilidad-planificacion-capacidad
+learning_type: técnica
+---
+
+import {briefBank} from './planificacion-capacidad-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Planificación de capacidad en 30 segundos">
+
+- Planificar capacidad es responder a tiempo: **¿cuánta carga habrá?** y **¿cuánta aguantamos?**
+- La demanda se estima desde datos (crecimiento, estacionalidad, eventos); la capacidad, desde **pruebas de carga**.
+- El plan incluye **margen** para fallos (N+1) y picos, y se revisa periódicamente.
+
+</KnowledgeBlock>
+
+## El problema
+
+El primer día de inscripciones del semestre la plataforma se cae a las 9:00, justo cuando abren los cupos. El tráfico fue 12 veces el de un día normal. No era imprevisible: pasa cada semestre. Pero nadie había calculado cuánta carga llegaría ni cuánta aguantaba el sistema.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Planificación de capacidad">
+La **planificación de capacidad** es el proceso de prever la demanda futura y asegurar que habrá recursos para atenderla con el nivel de servicio comprometido. Combina un **modelo de demanda** (cuánto llegará), un **modelo de capacidad** (cuánto soporta cada componente) y un **plan** (qué recursos tener y cuándo).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  D["Demanda<br/>historia + eventos"] --> C{"¿Pico × margen<br/>≤ capacidad?"}
+  K["Capacidad<br/>pruebas de carga"] --> C
+  C -- sí --> OK[Listo; revisar el próximo ciclo]
+  C -- no --> A["Actuar<br/>escalar, optimizar, limitar"]
+```
+
+Pasos:
+
+1. **Demanda.** Partir de métricas reales: tráfico en el pico, crecimiento mes a mes, estacionalidad (inscripciones, exámenes) y eventos conocidos (una universidad nueva). Expresarla en la unidad que importa (peticiones/s a `/inscripciones`, no solo «usuarios»).
+2. **Capacidad.** Una [prueba de carga](/theory/diseno-arquitectura/tecnicas/portabilidad/verificacion-entornos/) en un entorno parecido a producción determina cuánto aguanta cada componente cumpliendo el objetivo de latencia. El primer componente en saturarse fija la capacidad del sistema.
+3. **Margen.** Sumar margen para la caída de una instancia o zona (N+1), para errores en la estimación (30–50 %) y para el tiempo que tarda en llegar nueva capacidad.
+4. **Plan.** Recursos a tener listos, autoescalado preconfigurado (los autoescaladores reaccionan en minutos; un pico a las 9:00 en punto llega en segundos), y medidas de contención: [colas](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/), [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/), [rechazo de carga](/theory/diseno-arquitectura/tecnicas/resiliencia/rechazo-carga/).
+
+
+
+## Un cálculo para el día de inscripciones
+
+| Dato | Valor | Fuente |
+|---|---|---|
+| Pico del semestre pasado | 1 400 peticiones/s | Métricas. |
+| Crecimiento de estudiantes | +25 % | Universidades nuevas. |
+| **Pico esperado** | 1 750 peticiones/s | 1 400 × 1,25. |
+| Margen por error de estimación | ×1,4 | Política del equipo. |
+| **Capacidad necesaria** | **2 450 peticiones/s** | |
+| Capacidad por instancia de la API (p99 < 500 ms) | 300 peticiones/s | Prueba de carga. |
+| Instancias necesarias | 9, **+1 por N+1 = 10** | |
+| Capacidad de la base (mismo objetivo) | 2 000 peticiones/s | Prueba de carga. |
+
+La base **no alcanza**: es el cuello. Opciones: escalarla verticalmente antes de la fecha, mover las lecturas del catálogo a una réplica o a una caché, o poner una cola virtual de espera para las inscripciones. Se decide semanas antes, no a las 9:01.
+
+## Con qué frecuencia
+
+| Revisa la capacidad… | Porque… |
+|---|---|
+| Antes de cada evento de carga conocido. | Los picos estacionales son previsibles. |
+| Trimestralmente para el crecimiento orgánico. | La demanda cambia más despacio que la infraestructura. |
+| Tras cambios grandes de arquitectura o de código. | La capacidad por instancia cambia. |
+
+## Errores comunes
+
+- **Planificar con promedios** en vez de picos.
+- **Estimar la capacidad sin pruebas de carga.**
+- **Confiar solo en el autoescalado** para picos instantáneos.
+- **Mirar solo la API** e ignorar la base y los servicios externos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Planificación de capacidad">
+Ganamos **eventos de carga sin sorpresas** y gasto en infraestructura justificado. Pagamos con tiempo para medir, probar y mantener el modelo, y con capacidad reservada que no siempre se usa.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Decide entre:** [escalado vertical](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-vertical/) y [horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/).
+- **Se basa en:** [medición de latencia](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/) y pruebas de carga.
+- **Contención:** [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/) y [rechazo de carga](/theory/diseno-arquitectura/tecnicas/resiliencia/rechazo-carga/).
+- **Objetivos:** [SLO](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulo 18 y anexo de planificación de capacidad.
+- [Google SRE Workbook — Managing Load](https://sre.google/workbook/managing-load/).
+- Neil J. Gunther, *Guerrilla Capacity Planning*, Springer, 2007.

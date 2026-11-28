@@ -1,0 +1,55 @@
+---
+title: SOAP
+description: Mensajes XML estructurados para intercambiar información entre servicios.
+sidebar_position: 5
+slug: /programacion-lenguajes/tipos-aplicaciones/web/web-apis/soap
+---
+
+# SOAP
+
+SOAP es un protocolo para intercambiar información estructurada entre sistemas mediante mensajes XML. Esta página utiliza SOAP 1.2. Su modelo de mensajes puede asociarse a distintos protocolos de transporte; en las APIs web se utiliza su enlace con HTTP.
+
+## Estructura de un mensaje
+
+- **Envelope**: contiene el mensaje y declara la versión de SOAP mediante su espacio de nombres.
+- **Header**: elemento opcional con bloques de información que pueden procesar los participantes del intercambio.
+- **Body**: elemento obligatorio que contiene los datos de la aplicación o un fallo SOAP.
+- **Fault**: estructura para comunicar un fallo dentro del Body. En SOAP 1.2 incluye un código y una explicación del problema.
+
+## Un intercambio sobre HTTP
+
+En SOAP 1.2 sobre HTTP, el mensaje XML utiliza el tipo de contenido `application/soap+xml`. El enlace con HTTP establece cómo intercambiar los mensajes; el contrato de la aplicación define el significado de sus operaciones y datos.
+
+<KnowledgeBlock kind="example" title="Consultar un curso">
+
+Supongamos un servicio que acepta una operación `ObtenerCurso` con un identificador. El siguiente mensaje muestra únicamente el cuerpo XML de una solicitud SOAP 1.2, sin cabeceras HTTP:
+
+```xml
+<env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope">
+  <env:Body>
+    <c:ObtenerCurso xmlns:c="urn:paideia:cursos">
+      <c:id>42</c:id>
+    </c:ObtenerCurso>
+  </env:Body>
+</env:Envelope>
+```
+
+`ObtenerCurso` e `id` pertenecen al contrato de este servicio; SOAP define el sobre y las reglas de procesamiento. El servicio puede responder con datos de la aplicación o con un `env:Fault`.
+
+</KnowledgeBlock>
+
+## Qué revisar al integrar una API SOAP
+
+Comprueba la versión del protocolo, el contrato de las operaciones, los espacios de nombres XML y la representación de los fallos. SOAP 1.1 y SOAP 1.2 tienen diferencias de formato y de enlace con HTTP; sus mensajes no deben tratarse como si fueran intercambiables.
+
+## Relaciones
+
+- [Contratos](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/contratos): operaciones, datos y garantías acordadas con los consumidores.
+- [XML](/theory/datos-comunicacion/representacion-datos/xml): representación utilizada por los mensajes.
+- [HTTP](/theory/datos-comunicacion/redes-protocolos/http): protocolo utilizado por el enlace web.
+- [Errores de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/errores): fallos observables por los consumidores.
+
+## Fuentes
+
+- [W3C — SOAP 1.2, parte 1: modelo de mensajes y procesamiento](https://www.w3.org/TR/soap12-part1/).
+- [W3C — SOAP 1.2, parte 2: enlace con HTTP y tipo de contenido](https://www.w3.org/TR/soap12-part2/).

@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/resiliencia/backpressure
+title: "Backpressure"
+description: "Que un componente lento avise a quien le envía trabajo para que reduzca el ritmo, en lugar de acumular hasta desbordarse."
+sidebar_position: 5
+learning_id: design-tecnicas-resiliencia-backpressure
+learning_type: técnica
+---
+
+import {briefBank} from './backpressure-questions';
+import {backpressureExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Backpressure en 30 segundos">
+
+- Si un productor es más rápido que su consumidor, algo se acumula: memoria, colas, discos.
+- **Backpressure** es la señal que el consumidor envía hacia atrás: «más despacio».
+- Las alternativas a frenar son **almacenar** (con límite), **descartar** o **escalar**; ignorar el problema termina en desbordamiento.
+
+</KnowledgeBlock>
+
+## El problema
+
+La importación del ERP lee un archivo de 2 millones de matrículas y publica un mensaje por fila. Lee 50 000 filas por segundo; el consumidor procesa 2 000. En minutos, la cola tiene millones de mensajes, el broker se queda sin memoria y empieza a bloquear a **todos** los productores, incluidos los eventos de inscripción en vivo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Backpressure">
+**Backpressure** (contrapresión) es el mecanismo por el cual un componente que no puede procesar más trabajo **comunica hacia atrás** su límite, para que el productor reduzca el ritmo. Existe en TCP (ventana de recepción), en los *streams* de Node.js y Java (Reactive Streams), y en colas acotadas que bloquean o rechazan al llenarse.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  P[Productor<br/>50 000/s] -->|"datos"| B["Búfer acotado<br/>(1 000)"] -->|"datos"| C[Consumidor<br/>2 000/s]
+  C -. "pide más cuando puede" .-> B
+  B -. "lleno: espera" .-> P
+```
+
+Ante un productor más rápido que el consumidor hay cuatro estrategias:
+
+| Estrategia | Qué hace | Cuándo |
+|---|---|---|
+| **Frenar al productor** (backpressure) | El productor espera a que haya espacio. | El productor puede esperar: una importación, un lote. |
+| **Almacenar con límite** | Una cola absorbe picos; al llenarse, se aplica otra estrategia. | Picos cortos. |
+| **Descartar** | Se pierde lo que no cabe (o lo más viejo). | Datos reemplazables: métricas, posiciones en vivo. |
+| **Escalar el consumidor** | Más [consumidores](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/). | La diferencia es sostenida y el trabajo es paralelizable. |
+
+Lo que **nunca** funciona es un búfer sin límite: solo pospone el desbordamiento y lo hace más grave. Cuando el productor es un usuario (no se le puede pedir que espere), la backpressure se convierte en [control de admisión](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/) o [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Leer y publicar al ritmo del consumidor"
+  java={backpressureExample.java}
+  typescript={backpressureExample.typescript}
+/>
+
+Con el pipeline, la importación tarda lo que el consumidor necesita (unos 17 minutos para 2 millones), pero el broker nunca acumula más de unos cientos de mensajes y los eventos en vivo no se ven afectados. El `prefetch` es la backpressure del lado del consumidor: sin él, el broker empujaría miles de mensajes a su memoria.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Un productor puede generar más rápido de lo que se consume. | El productor no puede esperar (usuarios): usa control de admisión. |
+| Procesas flujos o archivos grandes. | Los datos son reemplazables y conviene descartar. |
+| Hay búferes o colas intermedias. | — |
+
+## Errores comunes
+
+- **Búferes y colas sin límite.**
+- **Leer todo en memoria** antes de procesar.
+- **Romper la cadena** con un paso que no propaga la señal (un `forEach` asíncrono sin esperar).
+- **Prefetch ilimitado** en los consumidores.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Backpressure">
+Ganamos **estabilidad**: los componentes trabajan a su ritmo sin desbordarse. Pagamos con productores más lentos y con la necesidad de que toda la cadena propague la señal.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **En la entrada de un servicio:** [control de admisión](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/).
+- **Hacia clientes:** [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/).
+- **Escalar el consumidor:** [consumidores competidores](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/).
+- **En la mensajería:** [colas de mensajes](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Reactive Streams — Specification](https://www.reactive-streams.org/).
+- [Node.js — Backpressuring in Streams](https://nodejs.org/en/learn/modules/backpressuring-in-streams).
+- [RabbitMQ — Consumer Prefetch](https://www.rabbitmq.com/docs/consumer-prefetch).

@@ -1,21 +1,23 @@
 ---
-title: Principios de confiabilidad
-description: Principios que hacen previsibles las operaciones y sus efectos ante reintentos, fallos o duplicación.
-sidebar_position: 2
+title: "Principios de confiabilidad"
+description: "Conservar las reglas del negocio y tratar cambios, repeticiones y fallos."
+sidebar_position: 4
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Principios de confiabilidad"
+  description="Conservar las reglas del negocio y tratar cambios, repeticiones y fallos."
+/>
 
-# Principios de confiabilidad
+La [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) requiere conservar las reglas del negocio incluso ante solicitudes simultáneas o repetidas. Los principios siguientes orientan qué resultados debemos proteger.
 
-La [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) es el atributo superior de esta familia. Estos principios ayudan a preservar resultados correctos y observables incluso cuando las operaciones se repiten o una dependencia falla.
+| Entrada | Aporte y relaciones |
+|---|---|
+| [Idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/) | Permitir repetir una intención sin duplicar su efecto; facilita la recuperación ante fallos. |
+| [Preservar las invariantes](/theory/diseno-arquitectura/principios/confiabilidad/preservar-invariantes/) | Identificar las reglas que deben conservarse y quién coordina los cambios que las afectan. |
 
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-La [resiliencia](/theory/diseno-arquitectura/principios/resiliencia/) complementa estas garantías al gestionar fallos y límites de carga; las aplicaciones concretas se describen en las [técnicas de confiabilidad](/theory/diseno-arquitectura/tecnicas/confiabilidad/).
+Aplica estos criterios con las [técnicas y patrones de confiabilidad](/theory/diseno-arquitectura/datos-consistencia/).

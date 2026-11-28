@@ -1,17 +1,43 @@
 ---
 title: Programación y lenguajes
-description: Conceptos para comprender lenguajes, tipos, paradigmas, ejecución y errores.
-sidebar_position: 2
+description: Lenguajes, paradigmas, ejecución y construcción de aplicaciones con sus herramientas y librerías.
+sidebar_position: 4
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Programación de lenguajes
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Programación y lenguajes"
+  description="Lenguajes, paradigmas, ejecución y construcción de aplicaciones con sus herramientas y librerías."
+/>
 
-Esta sección estudia cómo se diseñan y ejecutan los lenguajes de programación, y cómo expresan tipos, paradigmas y estrategias de manejo de errores.
+<ContentMeta area="Programación y lenguajes" type="índice" />
 
+Programar es expresar una solución de forma que una máquina pueda ejecutarla y otras personas puedan entenderla y cambiarla. Esta área estudia las herramientas con que lo hacemos: los **lenguajes** y sus características, los **paradigmas** que guían cómo estructuramos el código, los **sistemas de tipos**, el **manejo de errores**, los **modelos de ejecución** (concurrencia, asincronía, streams) y cómo un programa pasa de texto a ejecución (**compiladores e intérpretes**).
 
-## Contenido
+Cada concepto se explica con independencia del lenguaje y luego se muestra en lenguajes concretos (Java, TypeScript, Python, Go y Rust), cuyas fichas resumen en qué destacan y cuándo elegirlos.
 
-<SidebarCards />
+<KnowledgeBlock kind="check" title="Qué deberías poder hacer al terminar">
+
+- Comparar lenguajes por su tipado, modelo de ejecución y gestión de memoria.
+- Reconocer el paradigma dominante de un fragmento de código y cuándo conviene otro.
+- Decidir entre excepciones y errores como valores, y entre hilos, async o actores.
+
+</KnowledgeBlock>
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Lenguajes →](/theory/programacion-lenguajes/lenguajes/) | Propiedades generales de los lenguajes de programación y estudio de Go, Java, TypeScript, Python y Rust. |
+| [Paradigmas →](/theory/programacion-lenguajes/paradigmas/) | Modelos de pensamiento y organización para expresar programas. |
+| [Sistemas de tipos →](/theory/programacion-lenguajes/sistemas-tipos/) | Reglas que clasifican valores y restringen operaciones en los programas. |
+| [Errores y excepciones →](/theory/programacion-lenguajes/errores-excepciones/) | Formas de representar, propagar y tratar resultados no esperados. |
+| [Modelos de ejecución →](/theory/programacion-lenguajes/modelos-ejecucion/) | Formas de coordinar eventos, tareas, mensajes y flujos durante la ejecución. |
+| [Compiladores e intérpretes →](/theory/fundamentos/compiladores-e-interpretes/) | Procesamiento de lenguajes desde el texto fuente hasta su ejecución. |
+| [Herramientas de desarrollo →](/theory/tecnologias/herramientas-desarrollo/) | Editores y herramientas de construcción para trabajar con programas. |
+| [Librerías de programación →](/theory/tecnologias/librerias/) | Librerías de programación reactiva y generación de código, dentro de Programación y lenguajes. |
+
+La construcción de aplicaciones concretas (web, APIs, móvil, CLI, batch) está en [Desarrollo de aplicaciones](/theory/desarrollo-software/tipos-aplicaciones/). Cómo organizar el código en clases, módulos y capas se estudia en [Diseño y arquitectura](/theory/diseno-arquitectura/).

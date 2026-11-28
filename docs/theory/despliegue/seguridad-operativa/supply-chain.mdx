@@ -1,9 +1,61 @@
 ---
-title: Supply chain
+title: "Cadena de suministro de software"
 description: Seguridad y trazabilidad de dependencias, código y artefactos de entrega.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-La supply chain de software debe controlar procedencia, integridad y exposición de sus componentes.
+<ContentMeta area="Despliegue y operación" level="avanzado" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Cadena de suministro de software en 30 segundos">
+
+- La **cadena de suministro** de software es todo lo que entra en lo que despliegas: dependencias, imágenes base, herramientas de construcción y el propio pipeline.
+- Un ataque puede venir de una dependencia comprometida, de un paquete con nombre parecido o de un pipeline manipulado.
+- Las defensas: dependencias fijadas y revisadas, **SBOM**, firmas y **procedencia** verificable de los artefactos (SLSA).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Cadena de suministro de software">
+
+La **seguridad de la cadena de suministro de software** protege la integridad de los componentes y procesos que producen un artefacto, desde el código fuente y sus dependencias hasta el despliegue.
+
+</KnowledgeBlock>
+
+## Controles
+
+| Control | Protege frente a |
+|---|---|
+| Archivo de bloqueo y versiones fijadas | cambios inesperados de dependencias |
+| Análisis de dependencias (SCA) | vulnerabilidades conocidas |
+| Registro interno o proxy de paquetes | paquetes falsos o desaparecidos |
+| SBOM (SPDX, CycloneDX) | no saber qué componentes hay en producción |
+| Firma de artefactos (cosign) | artefactos modificados |
+| Procedencia (SLSA) | artefactos construidos fuera del pipeline confiable |
+| Pipeline con permisos mínimos | robo de credenciales desde la construcción |
+| Actualizaciones automatizadas (Dependabot, Renovate) | dependencias abandonadas sin parches |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una vulnerabilidad anunciada un viernes">
+
+Se publica una vulnerabilidad crítica en una librería de registros muy usada. Con SBOM de cada imagen desplegada, el equipo sabe en 10 minutos qué servicios la incluyen y en qué versión. Sin inventario, habría tenido que revisar repositorio por repositorio durante días.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Instalar dependencias sin archivo de bloqueo.
+- Pipelines con credenciales de producción disponibles para cualquier rama.
+- Ignorar alertas de dependencias durante meses.
+
+## Relaciones
+
+- **Construcción:** [Herramientas de construcción](/theory/tecnologias/herramientas-desarrollo/build-tools/).
+- **Artefactos:** [Artefactos](/theory/despliegue/entrega-continua/artefactos/).
+- **Pruebas:** [Pruebas de seguridad](/theory/testing-calidad/tipos-pruebas/seguridad/).
+
+## Fuentes
+
+- [SLSA — Supply-chain Levels for Software Artifacts](https://slsa.dev/).
+- [OpenSSF — Concise Guide for Evaluating Open Source Software](https://best.openssf.org/Concise-Guide-for-Evaluating-Open-Source-Software).

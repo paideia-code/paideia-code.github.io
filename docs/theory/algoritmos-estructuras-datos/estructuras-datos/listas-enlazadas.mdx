@@ -1,0 +1,59 @@
+---
+title: Listas enlazadas
+description: Secuencias de nodos conectados mediante referencias.
+sidebar_position: 3
+slug: /fundamentos/estructuras-datos/listas-enlazadas
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Listas enlazadas en 30 segundos">
+
+- Una **lista enlazada** es una cadena de nodos; cada nodo guarda un valor y una referencia al siguiente (y al anterior, si es doble).
+- Insertar o borrar junto a un nodo conocido cuesta `O(1)`; llegar a la posición `i` cuesta `O(n)`.
+- En la práctica suele perder frente a los arrays por su mala localidad de caché; brilla en casos concretos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Listas enlazadas">
+
+Una **lista enlazada** representa una secuencia mediante nodos dispersos en memoria conectados por referencias. No necesita memoria contigua ni desplazar elementos al insertar.
+
+</KnowledgeBlock>
+
+## Cuándo conviene
+
+| Operación | Lista doblemente enlazada | Array dinámico |
+|---|---|---|
+| Acceso por posición | `O(n)` | `O(1)` |
+| Insertar o borrar al principio | `O(1)` | `O(n)` |
+| Insertar o borrar junto a un nodo conocido | `O(1)` | `O(n)` |
+| Memoria por elemento | valor + 1 o 2 referencias | valor |
+
+Usos donde encaja: implementar colas y pilas, cachés LRU (lista doble más tabla hash) y listas en las que se mueven elementos constantemente teniendo ya la referencia al nodo.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Caché de las últimas lecciones vistas">
+
+Para mostrar las 10 lecciones vistas más recientemente, cada visita mueve la lección al frente. Con una lista doble y una tabla hash que apunta a cada nodo, mover una lección es `O(1)`: se desengancha el nodo y se engancha al principio. Con un array habría que desplazar elementos en cada visita.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar `LinkedList` en Java para acceso por índice (`get(i)` recorre la lista).
+- Perder la referencia al resto de la lista al reenlazar nodos en el orden equivocado.
+- Suponer que es más rápida que un array para recorrer: suele ser lo contrario.
+
+## Relaciones
+
+- **Implementa:** [Pilas](/theory/fundamentos/estructuras-datos/pilas/) y [Colas](/theory/fundamentos/estructuras-datos/colas/).
+- **Se contrasta con:** [Arrays](/theory/fundamentos/estructuras-datos/arrays/).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Bags, Queues, and Stacks](https://algs4.cs.princeton.edu/13stacks/).
+- [Java SE — LinkedList](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html).

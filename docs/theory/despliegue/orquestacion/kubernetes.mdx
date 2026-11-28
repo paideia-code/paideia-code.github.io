@@ -1,0 +1,85 @@
+---
+title: Kubernetes
+description: Plataforma para coordinar cargas de trabajo contenerizadas.
+sidebar_position: 4
+slug: /tecnologias/herramientas-infraestructura/kubernetes
+---
+
+<ContentMeta area="Despliegue y operación" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Kubernetes en 30 segundos">
+
+- **Kubernetes** es el orquestador de contenedores estándar: mantiene el **estado deseado** declarado en manifiestos (cuántas réplicas, qué imagen, qué recursos).
+- Sus objetos básicos: **Pod** (uno o varios contenedores), **Deployment** (réplicas y actualizaciones), **Service** (nombre y balanceo) e **Ingress** o Gateway (entrada HTTP).
+- Es potente y complejo: para pocos servicios, un servicio de contenedores gestionado puede bastar.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Kubernetes">
+
+**Kubernetes** (K8s) es una plataforma de código abierto, de la CNCF, que automatiza el despliegue, escalado y gestión de aplicaciones en contenedores mediante bucles de control que comparan el estado deseado con el real y lo corrigen.
+
+</KnowledgeBlock>
+
+## Manifiesto mínimo
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: inscripciones }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: inscripciones } }
+  template:
+    metadata: { labels: { app: inscripciones } }
+    spec:
+      containers:
+        - name: api
+          image: registry.example/inscripciones:1.4.0
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 768Mi }
+          readinessProbe: { httpGet: { path: /salud/lista, port: 8080 } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: inscripciones }
+spec:
+  selector: { app: inscripciones }
+  ports: [{ port: 80, targetPort: 8080 }]
+```
+
+| Objeto | Para qué |
+|---|---|
+| ConfigMap / Secret | configuración y secretos |
+| Probes (liveness, readiness, startup) | salud y entrada en servicio |
+| HorizontalPodAutoscaler | escalar réplicas |
+| Namespace | separar equipos o entornos |
+| Job / CronJob | tareas puntuales y programadas |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un liveness que reinicia en bucle">
+
+La sonda de *liveness* comprueba también la base de datos. Durante una lentitud de la base, Kubernetes reinicia todos los pods a la vez, empeorando el problema. Liveness debe comprobar solo que el proceso responde; la dependencia va en *readiness*, que solo retira el pod del tráfico.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Sondas de liveness que dependen de servicios externos.
+- No declarar recursos.
+- Usar Kubernetes para dos servicios pequeños sin equipo para operarlo.
+
+## Relaciones
+
+- **Funciones:** [Planificación de cargas](/theory/despliegue/orquestacion/scheduling/), [Descubrimiento de servicios](/theory/despliegue/orquestacion/service-discovery/) y [Escalado automático](/theory/despliegue/orquestacion/escalado/).
+- **En AWS:** [Amazon EKS](/theory/nube/aws/06-aplicaciones/04-eks/).
+- **Salud:** [Health check](/theory/diseno-arquitectura/patrones/observabilidad/health-check/).
+
+## Fuentes
+
+- [Kubernetes — Documentation](https://kubernetes.io/docs/home/).
+- [Kubernetes — Configure Liveness, Readiness and Startup Probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/).

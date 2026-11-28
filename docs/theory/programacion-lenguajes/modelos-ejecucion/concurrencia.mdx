@@ -3,9 +3,57 @@ title: Concurrencia
 description: Modelo para coordinar varias tareas en progreso.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Concurrencia
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Un modelo concurrente permite que varias tareas progresen de forma intercalada y define cómo coordinan sus estados y recursos.
+<KnowledgeBlock kind="summary" title="Concurrencia en 30 segundos">
 
+- **Concurrencia** es estructurar un programa como varias tareas que progresan de forma solapada en el tiempo.
+- Los lenguajes ofrecen distintos modelos: hilos con memoria compartida, async/await sobre un bucle de eventos, corrutinas, actores y canales.
+- El reto no es lanzar tareas, sino **coordinarlas**: compartir estado, cancelar, limitar y manejar sus errores.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Concurrencia">
+
+La **concurrencia** es la composición de cálculos que se ejecutan de forma independiente. Como dijo Rob Pike, la concurrencia trata de **manejar** muchas cosas a la vez; el paralelismo, de **hacer** muchas cosas a la vez.
+
+</KnowledgeBlock>
+
+## Modelos de concurrencia
+
+| Modelo | Coordinación | Lenguajes | Riesgo principal |
+|---|---|---|---|
+| Hilos + memoria compartida | locks, atómicos | Java, C++, C# | condiciones de carrera, interbloqueos |
+| Bucle de eventos + async | un solo hilo, `await` | JavaScript, Python asyncio | bloquear el bucle |
+| Corrutinas / hilos ligeros | estructurada, canales | Kotlin, Go, Java 21 | fugas de tareas sin cancelar |
+| Actores | mensajes a buzones | Erlang, Akka | buzones saturados |
+
+La **concurrencia estructurada** propone que toda tarea hija pertenezca a un ámbito: si el ámbito termina o falla, sus tareas se cancelan. Evita tareas «huérfanas» que siguen consumiendo recursos.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Consultar tres servicios con plazo">
+
+Para mostrar el perfil del estudiante se consultan notas, pagos y asistencia. Lanzarlos concurrentemente con un plazo total de 800 ms, y cancelar lo pendiente si se agota, mantiene la página rápida. Si pagos no responde a tiempo, se muestra el perfil sin esa sección en lugar de esperar.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Lanzar tareas sin límite ni cancelación.
+- Compartir estado mutable entre tareas sin protección.
+- Ignorar los errores de las tareas en segundo plano.
+
+## Relaciones
+
+- **Mecanismos del SO:** [Concurrencia y sincronización](/theory/fundamentos/sistemas/concurrencia/).
+- **Diferencia con:** [Paralelismo](/theory/programacion-lenguajes/modelos-ejecucion/paralelismo/).
+- **Modelos sin memoria compartida:** [Actors](/theory/programacion-lenguajes/modelos-ejecucion/actors/) y [Message Passing](/theory/programacion-lenguajes/modelos-ejecucion/message-passing/).
+
+## Fuentes
+
+- Rob Pike, [«Concurrency is not Parallelism»](https://go.dev/blog/waza-talk), 2012.
+- [JEP 480 — Structured Concurrency](https://openjdk.org/jeps/480).

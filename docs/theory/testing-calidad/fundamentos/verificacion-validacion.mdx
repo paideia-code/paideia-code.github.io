@@ -3,9 +3,53 @@ title: Verificación y validación
 description: Comprobación de construcción correcta y de utilidad del producto.
 sidebar_position: 1
 ---
-<UnderConstruction />
 
-# Verificación y validación
+<ContentMeta area="Testing y calidad" level="básico" type="concepto" />
 
-Verificación pregunta si construimos el producto correctamente; validación, si construimos el producto adecuado.
+<KnowledgeBlock kind="summary" title="Verificación y validación en 30 segundos">
 
+- **Verificar** es comprobar que el software cumple su especificación: «¿lo construimos bien?».
+- **Validar** es comprobar que resuelve la necesidad real del usuario: «¿construimos lo correcto?».
+- Un sistema puede pasar todas las verificaciones y fallar la validación si la especificación estaba equivocada.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Verificación y validación">
+
+La **verificación** evalúa si un producto se ajusta a sus requisitos y diseño; la **validación** evalúa si satisface el uso previsto en su contexto real. Juntas se conocen como V&V.
+
+</KnowledgeBlock>
+
+## Comparación
+
+| | Verificación | Validación |
+|---|---|---|
+| Pregunta | ¿cumple lo especificado? | ¿sirve para lo que se necesita? |
+| Referencia | requisitos, contrato, diseño | usuarios, objetivos de negocio |
+| Técnicas | revisiones, análisis estático, pruebas automatizadas | demostraciones, pruebas con usuarios, métricas de uso |
+| Cuándo | continuamente durante el desarrollo | pronto y a menudo, con versiones reales |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un certificado correcto que nadie usa">
+
+El generador de certificados cumple la especificación: PDF con nombre, curso y fecha. Todas las pruebas pasan. Al publicarlo, las empresas rechazan los certificados porque no tienen forma de comprobar su autenticidad. La verificación fue impecable; faltó validar con quienes reciben el certificado, que habrían pedido un código de verificación.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Tratar «pasan todas las pruebas» como «el producto funciona para los usuarios».
+- Validar solo al final, cuando cambiar es caro.
+
+## Relaciones
+
+- **Comprobables:** [Criterios de aceptación](/theory/testing-calidad/fundamentos/criterios-aceptacion/).
+- **Proceso:** [Calidad en el ciclo de vida](/theory/testing-calidad/qa/calidad-ciclo-vida/).
+
+## Fuentes
+
+- [IEEE 1012-2016 — Standard for System, Software, and Hardware Verification and Validation](https://standards.ieee.org/ieee/1012/5609/).
+- Barry W. Boehm, *Software Engineering Economics*, Prentice Hall, 1981.

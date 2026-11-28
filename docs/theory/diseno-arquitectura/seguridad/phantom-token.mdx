@@ -1,0 +1,111 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/seguridad/phantom-token
+title: "Phantom Token"
+description: "Entregar a los clientes tokens opacos y convertirlos en el gateway en tokens con datos, para no exponer información ni perder la revocación."
+sidebar_position: 9
+learning_id: design-patrones-seguridad-phantom-token
+learning_type: patrón
+---
+
+import {briefBank} from './phantom-token-questions';
+import {phantomTokenExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Phantom Token en 30 segundos">
+
+- Los clientes externos reciben un **token opaco** (una referencia sin datos); los servicios internos reciben un **JWT** con la información.
+- El **gateway** intercambia uno por otro en cada petición, consultando al servidor de autorización (introspección) y cacheando el resultado.
+- Así no se filtran datos en el token público, se puede **revocar** al instante y los servicios internos validan localmente.
+
+</KnowledgeBlock>
+
+## El problema
+
+La app móvil recibe un JWT con el RUT, el correo, los roles y la universidad de la estudiante. Cualquiera puede decodificarlo y leerlo; viaja por redes y se guarda en dispositivos. Además, si se roba, vale hasta su expiración: no hay forma de revocarlo. Pero los servicios internos sí necesitan esos datos para decidir permisos sin consultar a nadie.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Phantom Token">
+El patrón **Phantom Token** (descrito por Curity) combina **tokens por referencia** hacia fuera y **tokens por valor** hacia dentro. El cliente recibe un token opaco. El [API Gateway](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/) lo envía al endpoint de **introspección** del servidor de autorización (RFC 7662), obtiene un JWT firmado con los datos necesarios, y reenvía la petición a los servicios con ese JWT.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant GW as Gateway
+  participant AS as Servidor de autorización
+  participant S as Servicio interno
+  App->>GW: GET /entregas (Bearer opaco)
+  GW->>AS: introspección (o caché)
+  AS-->>GW: activo + JWT con claims
+  GW->>S: GET /entregas (Bearer JWT)
+  S->>S: valida firma localmente
+```
+
+Ventajas frente a las alternativas:
+
+| Enfoque | Privacidad del token | Revocación | Validación interna |
+|---|---|---|---|
+| JWT para todos | Mala: los datos viajan al cliente. | Solo al expirar. | Local, rápida. |
+| Opaco para todos | Buena. | Inmediata. | Cada servicio consulta al servidor: lenta. |
+| **Phantom Token** | Buena. | Casi inmediata (según la caché del gateway). | Local, rápida. |
+
+Detalles: el gateway **cachea** la introspección unos segundos o minutos (equilibrio entre carga y velocidad de revocación); el JWT interno tiene **vida corta** y una **audiencia** interna; y los servicios siguen validando firma, expiración y audiencia, porque el gateway no es la única defensa. Una variante relacionada es el **Split Token**, que reduce las llamadas de introspección.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Intercambio en el gateway y validación en el servicio"
+  java={phantomTokenExample.java}
+  typescript={phantomTokenExample.typescript}
+/>
+
+La caché es de 60 segundos: un token revocado deja de funcionar, como mucho, un minuto después. Si eso es demasiado para alguna operación, el gateway puede consultar sin caché en las rutas sensibles.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Clientes externos (apps, socios) y varios servicios internos. | Una aplicación web simple con sesión por cookie. |
+| Quieres revocación rápida y no exponer datos en los tokens. | No hay gateway y cada servicio es público. |
+| Ya hay un gateway en la entrada. | — |
+
+## Errores comunes
+
+- **Reenviar el token opaco** a los servicios internos, que deben introspeccionar cada uno.
+- **Caché demasiado larga**, que anula la revocación.
+- **Servicios que no validan** el JWT porque «ya lo hizo el gateway».
+- **JWT interno sin audiencia**, reutilizable en otros sistemas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Phantom Token">
+Ganamos **privacidad, revocación y validación local** a la vez. Pagamos con dependencia del gateway y del servidor de autorización en cada petición no cacheada, y con una pieza más que operar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Vive en el:** [API Gateway](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/).
+- **Alternativa para web:** [sesiones con cookie](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-sesiones/).
+- **Alimenta el:** [control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/).
+- **Se transporta con:** [TLS](/theory/diseno-arquitectura/tecnicas/seguridad/tls/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Curity — The Phantom Token Pattern](https://curity.io/resources/learn/phantom-token-pattern/).
+- [RFC 7662 — OAuth 2.0 Token Introspection](https://www.rfc-editor.org/rfc/rfc7662).
+- [RFC 9701 — JWT Response for OAuth Token Introspection](https://www.rfc-editor.org/rfc/rfc9701).

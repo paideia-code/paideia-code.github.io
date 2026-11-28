@@ -1,0 +1,117 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/seguridad/gestion-sesiones
+title: "Gestión segura de sesiones"
+description: "Crear, proteger, renovar y terminar las sesiones de los usuarios para que nadie pueda robarlas ni reutilizarlas."
+sidebar_position: 7
+learning_id: design-tecnicas-seguridad-gestion-sesiones
+learning_type: técnica
+---
+
+import {briefBank} from './gestion-sesiones-questions';
+import {sesionesExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Gestión segura de sesiones en 30 segundos">
+
+- Tras iniciar sesión, la **sesión** es la credencial: quien tiene su identificador actúa como el usuario.
+- Se protege con cookies `Secure`, `HttpOnly` y `SameSite`, identificadores aleatorios largos y **regeneración** al iniciar sesión.
+- Las sesiones **expiran** por inactividad y por tiempo total, y se pueden **revocar** en el servidor.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma guarda la sesión en una cookie sin `HttpOnly`, con una duración de 90 días y sin forma de cerrarla desde el servidor. Una estudiante inicia sesión en un computador del laboratorio y se va sin cerrar. Al día siguiente, otra persona abre el navegador y entra a su cuenta. Y un script inyectado en el foro podría leer la cookie de cualquiera.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Gestión segura de sesiones">
+La **gestión de sesiones** es el conjunto de mecanismos que mantienen el estado autenticado entre peticiones: la creación del identificador de sesión, su transporte (normalmente una cookie), su almacenamiento en el servidor, su renovación y su terminación. OWASP la trata como una de las áreas críticas de la seguridad web.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant N as Navegador
+  participant S as Servidor
+  participant R as Almacén de sesiones
+  N->>S: POST /login (credenciales)
+  S->>R: crear sesión nueva (id aleatorio)
+  S-->>N: Set-Cookie sid (Secure, HttpOnly, SameSite=Lax)
+  N->>S: GET /cursos (Cookie: sid)
+  S->>R: ¿sesión válida y vigente?
+  N->>S: POST /logout
+  S->>R: eliminar sesión
+```
+
+Lista de comprobación:
+
+| Aspecto | Práctica |
+|---|---|
+| **Identificador** | Aleatorio criptográfico, de al menos 128 bits; generado por el framework. |
+| **Cookie** | `Secure` (solo HTTPS), `HttpOnly` (no legible desde JavaScript), `SameSite=Lax` o `Strict` (mitiga CSRF), prefijo `__Host-`. |
+| **Fijación de sesión** | Regenerar el identificador al iniciar sesión y al cambiar privilegios. |
+| **Expiración** | Por inactividad (por ejemplo, 30 minutos) y absoluta (por ejemplo, 12 horas). |
+| **Cierre** | Eliminar la sesión **en el servidor**, no solo la cookie. |
+| **Revocación** | Al cambiar la contraseña, cerrar todas las sesiones del usuario. |
+| **CSRF** | `SameSite` y, para formularios, tokens anti-CSRF del framework. |
+
+Las sesiones en el servidor (con un almacén como Redis) se pueden revocar al instante. Los JWT autocontenidos en el navegador no: por eso, para aplicaciones web, la sesión con cookie suele ser la opción más segura, y los tokens se dejan para la comunicación entre servicios ([Phantom Token](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/)).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Configuración de sesión segura"
+  java={sesionesExample.java}
+  typescript={sesionesExample.typescript}
+/>
+
+Con la sesión en Redis, cerrar sesión la elimina en el servidor: aunque alguien haya copiado la cookie, deja de servir. La expiración absoluta (`creadaEn`) se comprueba en un middleware, para que una sesión activa no dure indefinidamente.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Aplicaciones web con usuarios que inician sesión. | APIs entre servicios (usa tokens con alcance acotado). |
+| Necesitas poder cerrar sesiones desde el servidor. | — |
+| — | Clientes móviles nativos, donde suelen usarse tokens OAuth con renovación. |
+
+## Errores comunes
+
+- **Cookies sin `HttpOnly` o `Secure`.**
+- **No regenerar el identificador** al iniciar sesión.
+- **Cerrar sesión solo en el navegador.**
+- **Sesiones eternas** sin expiración absoluta.
+- **JWT en `localStorage`** para la sesión de una aplicación web.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Gestión segura de sesiones">
+Ganamos **sesiones difíciles de robar y fáciles de revocar**. Pagamos con un almacén de sesiones compartido y con usuarios que deben volver a iniciar sesión más a menudo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Protegida por:** [codificación de salida](/theory/diseno-arquitectura/tecnicas/seguridad/codificacion-salida/) (contra XSS) y [TLS](/theory/diseno-arquitectura/tecnicas/seguridad/tls/).
+- **Se inicia con:** [autenticación multifactor](/theory/diseno-arquitectura/tecnicas/seguridad/autenticacion-multifactor/).
+- **Entre servicios:** [Phantom Token](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/).
+- **Alimenta el:** [control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [OWASP — Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+- [OWASP — Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+- [MDN — Cookies: Set-Cookie](https://developer.mozilla.org/es/docs/Web/HTTP/Headers/Set-Cookie).

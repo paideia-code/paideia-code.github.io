@@ -1,0 +1,114 @@
+---
+title: Published Language
+description: "Un lenguaje de intercambio documentado y compartido para comunicar contextos, independiente del modelo interno de cada uno."
+sidebar_position: 3
+learning_id: design-tecnicas-patrones-interoperabilidad-published-language
+learning_type: patrón
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language
+---
+
+import {briefBank} from './published-language-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Published Language en 30 segundos">
+
+- Un **Published Language** es un formato de intercambio **bien documentado** que los contextos usan para comunicarse.
+- Es distinto del modelo interno: está pensado para **traducirse** hacia y desde él, y para cambiar despacio.
+- Puede ser un estándar del sector (como iCalendar o los estándares educativos) o un esquema propio publicado.
+
+</KnowledgeBlock>
+
+## El problema
+
+Los eventos que publica el contexto académico son la serialización directa de sus entidades JPA: incluyen campos internos, nombres en inglés técnico de la primera versión, y cambian cada vez que se refactoriza una clase. Los consumidores se rompen con cada despliegue del contexto académico, y cada uno interpreta los campos a su manera.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Published Language">
+El **Published Language** (Evans) es una relación del mapa de contextos en la que la comunicación entre contextos usa un lenguaje común, bien documentado, que expresa la información necesaria para el intercambio. Cada contexto traduce entre ese lenguaje y su modelo interno. Suele acompañar a un [Open Host Service](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/open-host-service/).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  MA["Modelo interno<br/>académico"] -- traduce --> PL["Published Language<br/>esquemas versionados"]
+  PL -- traduce --> MF["Modelo interno<br/>finanzas"]
+  PL -- traduce --> MC["Modelo interno<br/>contenidos"]
+```
+
+Características:
+
+- **Documentado y versionado**: JSON Schema, Avro, Protobuf, OpenAPI o AsyncAPI, en un registro de esquemas o un repositorio compartido.
+- **Estable**: cambia por razones de intercambio, no por refactorizaciones internas. Sigue las reglas de [evolución compatible](/theory/diseno-arquitectura/principios/interoperabilidad/evolucion-compatible/).
+- **Expresado en términos del negocio** que entienden todos los participantes, con significado documentado ([contratos explícitos](/theory/diseno-arquitectura/principios/interoperabilidad/contratos-explicitos/)).
+- **Traducido en los bordes**: el productor convierte su modelo al lenguaje publicado; el consumidor, del lenguaje publicado a su modelo.
+
+Cuando existe un **estándar del sector**, conviene adoptarlo: en educación, por ejemplo, **1EdTech** (antes IMS Global) define estándares como OneRoster (matrículas y listas de clase) y LTI (integración de herramientas). Usarlos permite integrarse con sistemas de terceros sin traducciones a medida.
+
+
+
+## Un evento en el lenguaje publicado
+
+```json
+{
+  "specversion": "1.0",
+  "type": "cl.plataforma.academico.notas-publicadas.v1",
+  "source": "/academico",
+  "id": "0b6c1f0e-8a2e-4f7c-9a55-3f1c2d9e7a10",
+  "time": "2026-12-15T18:00:00Z",
+  "dataschema": "https://esquemas.plataforma.cl/academico/notas-publicadas/v1.json",
+  "data": {
+    "seccionId": "INF-101-2026-2-S3",
+    "periodo": "2026-2",
+    "notasFinales": [
+      { "estudianteId": "e-81234", "nota": 5.8, "situacion": "APROBADO" },
+      { "estudianteId": "e-90211", "nota": 3.6, "situacion": "REPROBADO" }
+    ]
+  }
+}
+```
+
+El sobre sigue **CloudEvents** (estándar); el contenido sigue un esquema publicado y versionado (`v1`). El modelo interno del contexto académico puede cambiar por completo sin que este mensaje cambie.
+
+## ¿Propio o estándar?
+
+| Usa un estándar si… | Define uno propio si… |
+|---|---|
+| Existe uno adoptado en el sector para ese intercambio. | Ningún estándar cubre el caso. |
+| Integras con sistemas de terceros. | El intercambio es solo entre contextos internos. |
+| — | El estándar es tan amplio que complicaría más que ayudar. |
+
+## Errores comunes
+
+- **Serializar las entidades internas** como mensajes.
+- **Esquemas sin versión** ni registro.
+- **Lenguaje técnico** en lugar de términos del negocio.
+- **Cada consumidor con su interpretación**, por falta de documentación.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Published Language">
+Ganamos **intercambios estables y comprensibles**, y contextos libres de refactorizar su modelo. Pagamos con traducción en cada borde y con la gobernanza de los esquemas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Va con:** [Open Host Service](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/open-host-service/).
+- **Relación del:** [mapa de contextos](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/).
+- **Principios:** [estándares compartidos](/theory/diseno-arquitectura/principios/interoperabilidad/estandares-compartidos/) y [contratos explícitos](/theory/diseno-arquitectura/principios/interoperabilidad/contratos-explicitos/).
+- **Técnica:** [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design: Tackling Complexity in the Heart of Software*, Addison-Wesley, 2003, capítulo 14.
+- [CloudEvents](https://cloudevents.io/).
+- [1EdTech — OneRoster](https://www.1edtech.org/standards/oneroster).

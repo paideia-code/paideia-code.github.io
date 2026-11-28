@@ -1,0 +1,102 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: patron
+title: "Correlation Identifier"
+description: "Incluir en cada mensaje un identificador que permita relacionar respuestas, eventos y registros con la operación que los originó."
+sidebar_position: 5
+slug: /diseno-arquitectura/patrones/observabilidad/correlation-identifier
+learning_id: design-patrones-confiabilidad-consistencia-correlation-identifier
+learning_type: patrón
+---
+
+import {briefBank} from './correlation-identifier-questions';
+import {correlationIdExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Correlation Identifier en 30 segundos">
+
+- Cada operación recibe un **identificador de correlación** que viaja en todos los mensajes, llamadas y registros que provoca.
+- Permite asociar una respuesta asíncrona con su petición, y reconstruir el recorrido completo de una operación.
+- Se propaga en cabeceras (`X-Correlation-Id`, `traceparent`) y en los metadatos de los mensajes.
+
+</KnowledgeBlock>
+
+## El problema
+
+Ana reporta que se inscribió pero nunca recibió el correo de bienvenida. La inscripción pasó por la API, el servicio de inscripciones, el broker, el servicio de correo y el proveedor externo. Cada uno tiene sus registros, con miles de líneas por minuto. Sin algo que una esas líneas, encontrar dónde se perdió el correo es buscar una aguja en cinco pajares.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Correlation Identifier">
+Un **Correlation Identifier** es un valor único que se asigna a una operación (o a una petición) y que se copia en cada mensaje, respuesta y registro relacionados. En mensajería permite asociar una respuesta con su petición; en observabilidad, seguir una operación a través de varios componentes.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  W["Web<br/>id = 7f3a"] --> API["API<br/>log: 7f3a"]
+  API --> I["Inscripciones<br/>log: 7f3a"]
+  I -->|"mensaje<br/>correlationId: 7f3a"| B[(Broker)]
+  B --> C["Correo<br/>log: 7f3a"]
+```
+
+Dos usos relacionados:
+
+- **Petición-respuesta asíncrona:** el emisor pone un id en la petición y el receptor lo copia en la respuesta. Así el emisor sabe a qué petición corresponde cada respuesta que llega a su cola.
+- **Trazabilidad:** el id se genera en la entrada del sistema y se propaga a todo lo que la operación toca. Buscar ese id en los registros muestra el recorrido completo.
+
+Hoy el estándar para el segundo uso es **W3C Trace Context** (cabecera `traceparent`), que OpenTelemetry propaga automáticamente por HTTP y por muchos brokers. Ver [correlación y propagación de contexto](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Recibir o generar el id, registrarlo y propagarlo"
+  java={correlationIdExample.java}
+  typescript={correlationIdExample.typescript}
+/>
+
+Con el id en cada línea de registro, la búsqueda `correlationId:7f3a` en la herramienta de logs muestra la inscripción de Ana en todos los servicios, incluido el error del proveedor de correo. Si ya usas OpenTelemetry, el `trace_id` cumple esta función y además conecta con las trazas.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una operación cruza varios servicios, colas o hilos. | Todo ocurre en un solo proceso y una sola petición. |
+| Hay respuestas asíncronas que deben asociarse a su petición. | Ya usas trazas distribuidas que propagan el contexto: usa su `trace_id`. |
+| Necesitas diagnosticar incidentes en producción. | — |
+
+## Errores comunes
+
+- **Generar un id nuevo en cada servicio** en lugar de propagar el recibido.
+- **Perder el id al cruzar una cola** o un hilo en segundo plano.
+- **Usar datos personales como id** (el correo del estudiante).
+- **Ids que no aparecen en los logs**, de modo que no sirven para buscar.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Correlation Identifier">
+Ganamos **trazabilidad** de punta a punta por un coste muy bajo. Pagamos con disciplina: cada punto de entrada, cliente HTTP y consumidor de mensajes debe propagarlo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se generaliza en:** [correlación y propagación de contexto](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/).
+- **Base de la:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/).
+- **Se usa en:** [mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/) y [request-response](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/request-response/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Enterprise Integration Patterns — Correlation Identifier](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CorrelationIdentifier.html).
+- [W3C — Trace Context](https://www.w3.org/TR/trace-context/).
+- [OpenTelemetry — Context propagation](https://opentelemetry.io/docs/concepts/context-propagation/).

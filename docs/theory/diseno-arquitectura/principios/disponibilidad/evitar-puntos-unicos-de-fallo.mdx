@@ -1,0 +1,107 @@
+---
+title: Evitar puntos únicos de fallo
+description: "Identificar los componentes cuya caída detiene todo el sistema y eliminarlos o reducir su impacto."
+sidebar_position: 1
+learning_id: design-no-single-failure
+learning_type: lección
+---
+
+import {singleFailureBank} from './evitar-puntos-unicos-de-fallo-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Evitar puntos únicos de fallo en 30 segundos">
+
+- Un **punto único de fallo** es un componente sin el cual todo el sistema deja de funcionar.
+- Se encuentran **recorriendo el camino de una petición** y preguntando en cada paso «¿y si esto cae?».
+- Se eliminan con **redundancia**, o se reduce su impacto haciendo que su función sea **opcional** para lo esencial.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma tiene dos instancias de la API y una base con réplica. Parece redundante. Pero un viernes vence el certificado TLS del único balanceador, que se renovaba a mano, y nada funciona. Otro día cae el servidor de configuración del que leen todas las instancias al arrancar. Los puntos únicos de fallo no siempre son los servidores obvios.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Evitar puntos únicos de fallo">
+Un **punto único de fallo** (*single point of failure*, SPOF) es cualquier componente, proceso o persona cuya falla impide que el sistema cumpla su función. Evitarlos es la base del diseño para la [disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  U[Usuarios] --> DNS["DNS ✓ redundante"] --> LB["Balanceador ⚠ único"]
+  LB --> A1[API 1] & A2[API 2]
+  A1 & A2 --> CFG["Servidor de configuración ⚠ único"]
+  A1 & A2 --> DB[(BD primaria + réplica ✓)]
+```
+
+Dónde buscarlos (los menos obvios son los más peligrosos):
+
+| Tipo | Ejemplos |
+|---|---|
+| **Infraestructura** | Un balanceador, una zona, un NAT, una base sin réplica. |
+| **Servicios compartidos** | DNS, servidor de configuración, proveedor de identidad, registro de contenedores. |
+| **Datos y secretos** | Un certificado que se renueva a mano, una clave sin respaldo. |
+| **Procesos** | Un despliegue que solo una persona sabe hacer. |
+| **Personas** | El único que conoce el sistema de pagos. |
+
+Para cada uno, tres opciones: **duplicarlo** ([redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/)), **hacerlo opcional** para lo esencial (las instancias arrancan con la última configuración conocida si el servidor no responde; [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/)), o **aceptarlo** explícitamente si su probabilidad o su costo de eliminarlo no lo justifican. Las dependencias que todos comparten merecen especial cuidado: cuando fallan, fallan todos a la vez.
+
+
+
+## Un recorrido por la plataforma
+
+Recorrer la petición «entregar un trabajo» y anotar, para cada paso, si es único y qué pasa si falla:
+
+| Paso | ¿Único? | Si falla… | Acción |
+|---|---|---|---|
+| DNS del dominio | No (proveedor con anycast) | — | Ninguna. |
+| Balanceador | **Sí** | Nada funciona. | Balanceador gestionado multizona. |
+| Certificado TLS | **Sí, renovación manual** | Nada funciona. | Renovación automática y alerta 30 días antes. |
+| API | No (3 instancias) | — | Ninguna. |
+| Servidor de configuración | **Sí** | Las instancias no arrancan. | Arrancar con la última configuración en caché. |
+| Base de datos | No (réplica en otra zona) | Conmutación de ~1 min. | Simulacro trimestral. |
+| Almacenamiento de archivos | No (servicio gestionado) | — | Ninguna. |
+| Antivirus de archivos | **Sí** | Las entregas fallan. | Aceptar la entrega y escanear después (opcional para lo esencial). |
+
+Cuatro puntos únicos de fallo detectados en una hora de revisión.
+
+## Qué hacer con cada uno
+
+| Si el componente… | Entonces… |
+|---|---|
+| Es esencial y puede caer con frecuencia razonable. | Hazlo redundante. |
+| Es secundario para la operación principal. | Hazlo opcional (degradar). |
+| Es muy improbable que falle y caro de duplicar. | Acéptalo y documéntalo. |
+
+## Errores comunes
+
+- **Mirar solo los servidores** e ignorar certificados, DNS, configuración y personas.
+- **Redundancia con un punto común** (dos instancias, un mismo disco).
+- **Dependencias compartidas** que nadie considera críticas.
+- **No revisar** tras cambios de arquitectura.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Evitar puntos únicos de fallo">
+Ganamos **disponibilidad** y menos incidentes que lo detienen todo. Pagamos con redundancia, automatización y revisiones periódicas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/), [activo/activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/) y [activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/).
+- **Alternativa:** [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Complementa:** [preparar la recuperación](/theory/diseno-arquitectura/principios/disponibilidad/preparar-recuperacion/).
+- **Atributo:** [disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={singleFailureBank} />
+</div>
+
+## Fuentes
+
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016.
+- [AWS — Reliability Pillar](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html).

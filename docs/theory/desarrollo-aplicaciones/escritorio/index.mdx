@@ -1,0 +1,70 @@
+---
+title: "Escritorio"
+description: Aplicaciones que se ejecutan directamente en equipos de escritorio.
+sidebar_position: 2
+slug: /desarrollo-software/tipos-aplicaciones/escritorio/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Escritorio"
+  description="Aplicaciones que se ejecutan directamente en equipos de escritorio."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Escritorio en 30 segundos">
+
+- Una **aplicación de escritorio** se instala y ejecuta en un equipo (Windows, macOS, Linux) con acceso directo a archivos, hardware y recursos locales.
+- Tecnologías: nativas (WinUI, SwiftUI), multiplataforma (Qt, JavaFX) y web empaquetada (Electron, Tauri).
+- Debe resolver instalación, **actualizaciones**, firmas de código y diferencias entre sistemas operativos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Escritorio">
+
+El **desarrollo de escritorio** construye aplicaciones con interfaz gráfica que corren localmente, a menudo con capacidad de funcionar sin conexión y de integrarse con el sistema (menús, archivos, notificaciones).
+
+</KnowledgeBlock>
+
+## Opciones
+
+| Tecnología | Lenguaje | Rasgo |
+|---|---|---|
+| WinUI / WPF | C# | integración profunda con Windows |
+| SwiftUI / AppKit | Swift | integración profunda con macOS |
+| Qt | C++, Python | multiplataforma nativa |
+| JavaFX | Java | multiplataforma sobre la JVM |
+| Electron | JavaScript/TypeScript | web empaquetada con Chromium; pesada |
+| Tauri | Rust + web | usa la vista web del sistema; ligera |
+
+La aplicación debe **firmarse** para que el sistema la ejecute sin advertencias y necesita un mecanismo de actualización automática, porque los usuarios rara vez actualizan a mano.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Corrección de exámenes sin conexión">
+
+Los docentes corrigen exámenes escaneados en salas sin buena red. Una app de escritorio guarda las correcciones en una base local (SQLite) y las sincroniza con el servidor al volver la conexión, resolviendo conflictos si dos docentes corrigieron el mismo examen.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- No planificar las actualizaciones desde la primera versión.
+- Guardar credenciales en texto plano en el disco.
+- Electron para utilidades mínimas donde pesa más el runtime que la app.
+
+## Relaciones
+
+- **Presentación:** [MVVM](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/) y [MVP](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvp/).
+- **Portabilidad:** [Portabilidad](/theory/diseno-arquitectura/atributos-calidad/portabilidad/).
+
+## Fuentes
+
+- [Electron — Documentation](https://www.electronjs.org/docs/latest/) y [Tauri — Documentation](https://v2.tauri.app/).
+- [Qt — Documentation](https://doc.qt.io/).

@@ -1,0 +1,129 @@
+---
+title: Bounded contexts
+description: "Dividir un dominio grande en contextos con límites explícitos, dentro de los cuales cada término y cada modelo tiene un único significado."
+sidebar_position: 2
+learning_id: design-architecture-modelado-dominio-bounded-contexts
+learning_type: lección
+slug: /diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: dominio
+  design_label: Concepto
+---
+
+import {briefBank} from './bounded-contexts-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Bounded contexts en 30 segundos">
+
+- Un **contexto delimitado** es una frontera dentro de la cual un modelo y su lenguaje son **coherentes**.
+- Una misma palabra puede significar cosas distintas en contextos distintos, y **está bien**: lo malo es mezclarlas en un solo modelo.
+- Los contextos suelen alinearse con **equipos** y con **módulos o servicios**; se integran mediante relaciones explícitas.
+
+</KnowledgeBlock>
+
+## El problema
+
+En la plataforma, `Curso` tiene 60 campos: los que usa académico (prerrequisitos, créditos, sección), los de contenidos (lecciones, recursos, orden), los de finanzas (precio, descuentos, centro de costo) y los de marketing (descripción corta, imagen, etiquetas). Cada cambio de un área arriesga romper a las otras, y nadie se pone de acuerdo en qué significa «curso publicado».
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Bounded contexts">
+Un **bounded context** (contexto delimitado) es el patrón central del DDD estratégico. Define explícitamente el límite dentro del cual se aplica un modelo particular, con su propio lenguaje ubicuo. Fuera de ese límite, los mismos términos pueden tener otros significados y otros modelos. Evans lo propone como la respuesta a la imposibilidad práctica de un modelo unificado para toda una organización grande.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph AC["Académico"]
+    C1["Curso<br/>créditos · prerrequisitos · secciones"]
+  end
+  subgraph CO["Contenidos"]
+    C2["Curso<br/>módulos · lecciones · recursos"]
+  end
+  subgraph FI["Finanzas"]
+    C3["Producto<br/>precio · descuentos · centro de costo"]
+  end
+  AC -- "CursoPublicado" --> CO
+  AC -- "SeccionAbierta" --> FI
+```
+
+Cómo encontrar los límites:
+
+- **Escuchar el lenguaje.** Cuando una palabra cambia de significado según quién habla («curso publicado» para académico es «aprobado por el comité»; para contenidos, «visible para estudiantes»), hay dos contextos.
+- **Mirar los equipos y las capacidades del negocio**: inscripción, contenidos, evaluación, facturación.
+- **Buscar reglas que cambian juntas** y datos que se escriben juntos (alta cohesión) y fronteras donde la comunicación puede ser más débil (bajo acoplamiento).
+- **Event Storming**: los eventos del negocio, ordenados en el tiempo, suelen agruparse en zonas que revelan los contextos.
+
+Dentro de cada contexto, el modelo es **pequeño y coherente**. Entre contextos, la integración es explícita: eventos, APIs y traducción ([relaciones entre contextos](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/)). Un contexto se implementa como un módulo en un [monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/) o como uno o varios servicios; el límite lógico es lo importante, no la forma de desplegarlo.
+
+
+
+## Un término, dos modelos
+
+```java
+// contexto académico
+package plataforma.academico;
+public class Curso {
+  private CodigoCurso codigo;            // "INF-101"
+  private int creditos;
+  private Set<CodigoCurso> prerrequisitos;
+  private EstadoAcademico estado;        // PROPUESTO, APROBADO_COMITE, VIGENTE, CERRADO
+  public void aprobarEnComite(Acta acta) { … }
+}
+
+// contexto de contenidos
+package plataforma.contenidos;
+public class Curso {
+  private CursoId id;                    // referencia al académico, no su modelo
+  private List<Modulo> modulos;
+  private EstadoPublicacion estado;      // BORRADOR, VISIBLE, ARCHIVADO
+  public void publicar() {               // "publicar" aquí = visible para estudiantes
+    if (modulos.isEmpty()) throw new CursoSinContenido();
+    estado = EstadoPublicacion.VISIBLE;
+  }
+}
+```
+
+Las dos clases se llaman `Curso`, pero viven en paquetes distintos y no se importan entre sí. Contenidos reacciona al evento `CursoAprobado` de académico para crear su propio `Curso` en borrador.
+
+## ¿Cuántos contextos?
+
+| Separa en contextos si… | Mantén uno solo si… |
+|---|---|
+| Un término tiene significados distintos para distintas áreas. | El dominio es pequeño y el lenguaje es uniforme. |
+| Distintos equipos son dueños de distintas partes. | Un solo equipo pequeño lo trabaja todo. |
+| Las reglas de una parte cambian sin relación con las de otra. | Todo cambia junto. |
+
+## Errores comunes
+
+- **Un modelo único** con todos los campos de todas las áreas.
+- **Contextos por capa técnica** (frontend, backend) en lugar de por dominio.
+- **Compartir tablas** entre contextos.
+- **Demasiados contextos** diminutos que siempre cambian juntos.
+- **Confundir contexto con microservicio.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Bounded contexts">
+Ganamos **modelos pequeños, coherentes y que evolucionan por separado**. Pagamos con integración explícita entre contextos y con datos que se repiten (cada uno con su forma).
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Parte de:** [DDD](/theory/diseno-arquitectura/arquitectura/modelado-dominio/ddd/).
+- **Se relacionan mediante:** [relaciones entre contextos](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/) y [capas anticorrupción](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/).
+- **Se implementan como:** [módulos](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/) o [servicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/).
+- **Principio:** [respetar los límites de los modelos](/theory/diseno-arquitectura/principios/interoperabilidad/limites-modelos/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design: Tackling Complexity in the Heart of Software*, Addison-Wesley, 2003, capítulo 14.
+- [Martin Fowler — BoundedContext](https://martinfowler.com/bliki/BoundedContext.html).
+- Vlad Khononov, *Learning Domain-Driven Design*, O'Reilly, 2021, capítulo 3.

@@ -1,11 +1,65 @@
 ---
 title: Tipado estático y dinámico
 description: Momento en que se comprueban las relaciones entre valores y tipos.
-sidebar_position: 4
+sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Tipado estático y dinámico
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-El tipado estático comprueba relaciones de tipos antes de ejecutar; el dinámico las comprueba durante la ejecución.
+<KnowledgeBlock kind="summary" title="Tipado estático y dinámico en 30 segundos">
 
+- Con **tipado estático**, los tipos se comprueban **antes de ejecutar** (al compilar); con **tipado dinámico**, se comprueban **durante la ejecución**.
+- El estático detecta antes una clase entera de errores y mejora el autocompletado y la refactorización; el dinámico permite prototipar con menos ceremonia.
+- Es independiente de si el tipado es fuerte o débil.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Tipado estático y dinámico">
+
+Un lenguaje tiene **tipado estático** si asigna tipos a las expresiones del programa y rechaza los programas mal tipados antes de ejecutarlos (Java, Go, Rust, TypeScript). Tiene **tipado dinámico** si los tipos pertenecen a los valores en tiempo de ejecución y los errores aparecen al ejecutar la operación (Python, JavaScript, Ruby).
+
+</KnowledgeBlock>
+
+## Comparación
+
+| | Estático | Dinámico |
+|---|---|---|
+| Cuándo falla un error de tipos | al compilar | al ejecutar esa línea |
+| Herramientas (autocompletar, renombrar) | muy precisas | aproximadas |
+| Código de prototipo | más declaraciones | más directo |
+| Refactorizaciones grandes | seguras | requieren más pruebas |
+
+La **inferencia de tipos** reduce la ceremonia del tipado estático: en TypeScript, Kotlin, Rust o con `var` en Java, el compilador deduce el tipo sin que lo escribas.
+
+```ts
+function promedio(notas: number[]): number {
+  return notas.reduce((a, b) => a + b, 0) / notas.length;
+}
+promedio(['7', '6']); // error de compilación: string no es number
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un campo renombrado">
+
+El equipo renombra `nota` a `calificacion` en el modelo de evaluación. En TypeScript, el compilador señala los 37 lugares que usan el nombre viejo antes de desplegar. En JavaScript sin tipos, los lugares no cubiertos por pruebas fallarán en producción con `undefined`.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Pensar que el tipado estático sustituye a las pruebas: comprueba tipos, no reglas de negocio.
+- Escapar del sistema de tipos con `any` o casts y perder sus garantías.
+
+## Relaciones
+
+- **Dimensión distinta:** [Tipado fuerte y débil](/theory/programacion-lenguajes/lenguajes/tipado-fuerte-debil/).
+- **Punto intermedio:** [Tipado gradual](/theory/programacion-lenguajes/lenguajes/tipado-gradual/).
+- **En profundidad:** [Sistemas de tipos](/theory/programacion-lenguajes/sistemas-tipos/).
+
+## Fuentes
+
+- Benjamin C. Pierce, *Types and Programming Languages*, MIT Press, 2002, capítulo 1.
+- [TypeScript Handbook — The Basics](https://www.typescriptlang.org/docs/handbook/2/basic-types.html).

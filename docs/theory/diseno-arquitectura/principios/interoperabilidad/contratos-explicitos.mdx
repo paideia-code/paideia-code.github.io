@@ -1,0 +1,118 @@
+---
+title: Contratos explícitos y significado compartido
+description: "Escribir qué ofrece y qué espera cada interfaz entre sistemas, incluido el significado de cada dato, en lugar de dejarlo implícito."
+sidebar_position: 1
+learning_id: design-principios-interoperabilidad-contratos-explicitos
+learning_type: principio
+---
+
+import {briefBank} from './contratos-explicitos-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Contratos explícitos y significado compartido en 30 segundos">
+
+- Toda integración tiene un **contrato**; la cuestión es si está **escrito y verificado** o solo en la cabeza de alguien.
+- Un contrato explícito define **forma** (campos, tipos), **significado** (qué representa cada dato) y **comportamiento** (errores, límites, garantías).
+- Se publica en un formato que las máquinas entiendan (OpenAPI, AsyncAPI, JSON Schema) y se **verifica automáticamente**.
+
+</KnowledgeBlock>
+
+## El problema
+
+El ERP de la universidad envía `"estado": "A"` en cada matrícula. La plataforma lo interpreta como «activa». Para el ERP significa «anulada». Durante un semestre, estudiantes con matrícula anulada siguen accediendo a sus cursos. La forma del dato coincidía perfectamente; su significado, no.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Contratos explícitos y significado compartido">
+Un **contrato explícito** es la descripción escrita, versionada y verificable de una interfaz entre sistemas o equipos: qué operaciones existen, qué datos se intercambian, qué significa cada uno y qué garantías ofrece el proveedor. Es la base de la [interoperabilidad](/theory/diseno-arquitectura/atributos-calidad/interoperabilidad/): sistemas distintos colaborando sin conocer sus detalles internos.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  P[Proveedor] -- publica --> C["Contrato<br/>OpenAPI / AsyncAPI<br/>forma + significado + garantías"]
+  C -- consume --> Cl[Consumidores]
+  C -- verifica --> T["Pruebas de contrato<br/>en el CI de ambos"]
+```
+
+Tres capas de un contrato completo:
+
+| Capa | Incluye | Ejemplo |
+|---|---|---|
+| **Forma** | Campos, tipos, obligatoriedad, formatos. | `estado`: enum, obligatorio. |
+| **Significado** | Qué representa cada dato, unidades, zona horaria, valores posibles y su sentido. | `ANULADA`: la matrícula fue revocada; el acceso debe cesar. Fechas en UTC. Montos en pesos, sin decimales. |
+| **Comportamiento** | Errores, idempotencia, límites de uso, latencia, versionado, deprecación. | `409` si ya existe; 100 peticiones/min; avisos de retiro con 6 meses. |
+
+La forma se describe bien con esquemas. El significado necesita **descripciones** en el mismo contrato y, sobre todo, **valores autoexplicativos** (`ANULADA` en vez de `A`). El comportamiento se verifica con [pruebas de contrato](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/).
+
+Un contrato es un **producto** del proveedor: tiene dueño, versión y un proceso para [evolucionar](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/) sin romper a nadie.
+
+
+
+## Un fragmento de contrato con significado
+
+```yaml
+# openapi.yaml (fragmento)
+components:
+  schemas:
+    Matricula:
+      type: object
+      required: [rut, cursoCodigo, periodo, estado, actualizadaEn]
+      properties:
+        rut:
+          type: string
+          pattern: '^[0-9]{7,8}-[0-9K]$'
+          description: RUT sin puntos y con guion. El dígito verificador K va en mayúscula.
+        estado:
+          type: string
+          enum: [VIGENTE, SUSPENDIDA, ANULADA]
+          description: |
+            VIGENTE: la persona puede cursar.
+            SUSPENDIDA: acceso temporalmente bloqueado (deuda); puede volver a VIGENTE.
+            ANULADA: matrícula revocada de forma definitiva; el acceso debe cesar.
+        actualizadaEn:
+          type: string
+          format: date-time
+          description: Momento del último cambio, en UTC (ISO 8601 con Z).
+```
+
+Con este contrato, el error del semestre habría sido imposible: no existe el valor `A`, y el significado de `ANULADA` está escrito.
+
+## Qué tan formal debe ser
+
+| Si la interfaz… | Necesita… |
+|---|---|
+| La usan otros equipos u organizaciones. | Contrato publicado, versionado y con pruebas. |
+| Es interna de un módulo. | Tipos del lenguaje y nombres claros bastan. |
+| Intercambia datos con semántica de negocio delicada. | Descripciones explícitas del significado. |
+
+## Errores comunes
+
+- **Códigos crípticos** (`A`, `1`, `X`) sin significado documentado.
+- **Contrato solo de forma**, sin significado ni comportamiento.
+- **Documentación aparte** que no coincide con lo que la API hace.
+- **Sin dueño** del contrato.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Contratos explícitos y significado compartido">
+Ganamos **integraciones que funcionan a la primera** y discusiones resueltas leyendo el contrato. Pagamos con el esfuerzo de escribirlo, versionarlo y verificarlo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [contratos y evolución](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/) y [consumer-driven contracts](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/).
+- **Complementa:** [estándares compartidos](/theory/diseno-arquitectura/principios/interoperabilidad/estandares-compartidos/).
+- **Entre modelos:** [respetar los límites de los modelos](/theory/diseno-arquitectura/principios/interoperabilidad/limites-modelos/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [OpenAPI Specification](https://spec.openapis.org/oas/latest.html).
+- [AsyncAPI Specification](https://www.asyncapi.com/docs/reference/specification/latest).
+- [Google — API Design Guide](https://cloud.google.com/apis/design).

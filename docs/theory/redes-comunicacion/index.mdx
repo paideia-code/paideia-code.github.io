@@ -1,0 +1,36 @@
+---
+title: Redes y comunicación
+description: Redes y protocolos para conectar sistemas e intercambiar información.
+sidebar_position: 3
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Redes y comunicación"
+  description="Redes y protocolos para conectar sistemas e intercambiar información."
+/>
+
+<ContentMeta area="Redes y comunicación" type="índice" />
+
+Una red permite que programas en máquinas distintas intercambien datos. Para que funcione hacen falta acuerdos en varios niveles: cómo viajan los bits, cómo se encuentran las máquinas, cómo se garantiza que llegue todo y en orden, y qué significan los mensajes. Cada acuerdo es un **protocolo**.
+
+Esta área recorre esos niveles desde abajo: el modelo por capas, IP, el transporte (TCP y UDP) y los protocolos de aplicación más usados en software (DNS, HTTP, TLS, WebSocket, SMTP y MQTT). Saber en qué capa ocurre un problema es la mitad del diagnóstico: un `connection refused`, un certificado caducado y un `404` fallan en lugares muy distintos.
+
+<KnowledgeBlock kind="check" title="Qué deberías poder hacer al terminar">
+
+- Explicar qué ocurre, capa por capa, cuando un navegador abre `https://paideia.example/cursos`.
+- Elegir entre TCP y UDP, y entre HTTP, WebSocket o MQTT, según el tipo de comunicación.
+- Diagnosticar si un fallo es de nombres, de conexión, de seguridad o de aplicación.
+
+</KnowledgeBlock>
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Redes y protocolos →](/theory/datos-comunicacion/redes-protocolos/) | Modelos y protocolos para transportar información entre sistemas. |
+
+Cómo se diseñan los contratos y estilos de comunicación entre servicios se estudia en [Comunicación e integración](/theory/diseno-arquitectura/comunicacion-integracion/). Las Web APIs (REST, GraphQL, gRPC) están en [Desarrollo de aplicaciones](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/).

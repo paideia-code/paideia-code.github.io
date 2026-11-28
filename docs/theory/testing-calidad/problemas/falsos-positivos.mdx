@@ -3,9 +3,55 @@ title: Falsos positivos
 description: Resultados que indican un problema cuando el comportamiento es correcto.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Falsos positivos
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Un falso positivo genera ruido y puede hacer que se ignore una señal válida.
+<KnowledgeBlock kind="summary" title="Falsos positivos en 30 segundos">
 
+- Un **falso positivo** es una prueba (o alerta, o análisis) que **señala un problema que no existe**: falla aunque el comportamiento sea correcto.
+- Causas: pruebas acopladas a detalles de implementación, datos de prueba frágiles, entornos mal configurados, reglas de análisis demasiado estrictas.
+- Su coste es la confianza: cuando hay muchos, el equipo deja de mirar los fallos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Falsos positivos">
+
+En pruebas, un **falso positivo** es un resultado de fallo que no corresponde a un defecto real del producto. (En algunos textos la convención es la inversa; aquí «positivo» significa «se informa un problema».)
+
+</KnowledgeBlock>
+
+## Fuentes habituales
+
+| Fuente | Ejemplo | Corrección |
+|---|---|---|
+| Acoplamiento a la implementación | verificar llamadas internas | comprobar resultados observables |
+| Comparaciones demasiado exactas | texto completo de un mensaje, orden de un JSON | comparar lo relevante |
+| Datos frágiles | depender de un registro que otro borró | datos propios por prueba |
+| Entorno | puerto ocupado, zona horaria distinta | entorno reproducible |
+| Análisis estático | regla que no aplica al contexto | ajustar o suprimir con justificación |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un cambio de texto rompe 40 pruebas">
+
+Se cambia «Inscripción exitosa» por «Inscripción confirmada» y fallan 40 pruebas que comparaban el mensaje exacto. El comportamiento es correcto. Comprobar el estado de la inscripción, y el mensaje solo en una prueba de la interfaz, evita la cascada.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- «Arreglar» un falso positivo actualizando la expectativa sin entender por qué falló.
+- Desactivar reglas de análisis completas por un caso.
+
+## Relaciones
+
+- **Opuesto:** [Falsos negativos](/theory/testing-calidad/problemas/falsos-negativos/).
+- **Mocks rígidos:** [Mocks, stubs y spies](/theory/testing-calidad/practicas/mocks-stubs-spies/).
+- **En alertas:** [Señales accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/).
+
+## Fuentes
+
+- Vladimir Khorikov, *Unit Testing Principles, Practices, and Patterns*, Manning, 2020, capítulo 4.
+- [ISTQB — Glossary («false positive result»)](https://glossary.istqb.org/).

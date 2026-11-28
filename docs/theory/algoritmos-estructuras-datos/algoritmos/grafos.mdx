@@ -1,0 +1,70 @@
+---
+title: Algoritmos sobre grafos
+description: Recorridos y análisis de relaciones representadas como grafos.
+sidebar_position: 10
+slug: /fundamentos/algoritmos/grafos
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Algoritmos sobre grafos en 30 segundos">
+
+- **BFS** recorre por niveles con una cola y encuentra caminos con menos aristas; **DFS** recorre en profundidad con una pila o recursión.
+- **Dijkstra** calcula caminos mínimos con pesos no negativos; **orden topológico** ordena tareas con dependencias en un grafo sin ciclos.
+- Con listas de adyacencia, BFS y DFS cuestan `O(V + E)`.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Algoritmos sobre grafos">
+
+Los **algoritmos sobre grafos** recorren o analizan una red de nodos y aristas para responder preguntas como «¿están conectados?», «¿cuál es el camino más corto?», «¿hay ciclos?» o «¿en qué orden hago estas tareas?».
+
+</KnowledgeBlock>
+
+## Algoritmos esenciales
+
+| Pregunta | Algoritmo | Coste |
+|---|---|---|
+| ¿Qué nodos alcanzo? ¿Camino con menos saltos? | BFS | `O(V + E)` |
+| ¿Hay ciclos? ¿Componentes conexas? | DFS | `O(V + E)` |
+| ¿En qué orden hago tareas dependientes? | Orden topológico (DFS o Kahn) | `O(V + E)` |
+| ¿Camino más barato con pesos ≥ 0? | Dijkstra con heap | `O((V + E) log V)` |
+| ¿Camino más barato con pesos negativos? | Bellman-Ford | `O(V·E)` |
+| ¿Conectar todo al menor coste? | Kruskal o Prim | `O(E log V)` |
+
+```mermaid
+flowchart LR
+  F[Fundamentos] --> P[Programación]
+  F --> E[Estructuras]
+  P --> D[Diseño]
+  E --> D
+```
+
+El orden topológico de este grafo de prerrequisitos es, por ejemplo, Fundamentos, Programación, Estructuras, Diseño.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Detectar prerrequisitos circulares">
+
+Al cargar un plan de estudios, si «Diseño» requiere «Estructuras», «Estructuras» requiere «Programación» y alguien añade que «Programación» requiere «Diseño», ningún estudiante podría empezar. Un DFS que marca los nodos «en curso» detecta el ciclo al volver a encontrar uno de ellos, y permite rechazar el plan con un mensaje que nombra el ciclo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar BFS para caminos mínimos **con pesos**: solo cuenta saltos.
+- Aplicar Dijkstra con pesos negativos.
+- No marcar nodos visitados y entrar en bucles infinitos en grafos con ciclos.
+
+## Relaciones
+
+- **Representación:** [Grafos](/theory/fundamentos/estructuras-datos/grafos/).
+- **Estructuras auxiliares:** [Colas](/theory/fundamentos/estructuras-datos/colas/), [Pilas](/theory/fundamentos/estructuras-datos/pilas/) y [Heaps](/theory/fundamentos/estructuras-datos/heaps/).
+- **Técnica:** Dijkstra, Prim y Kruskal son [voraces](/theory/fundamentos/algoritmos/greedy/).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Graphs](https://algs4.cs.princeton.edu/40graphs/).
+- Cormen et al., *Introduction to Algorithms*, 4.ª ed., capítulos 20 a 22.

@@ -1,0 +1,70 @@
+---
+title: RxJS
+description: Librería para programación reactiva con observables en JavaScript y TypeScript.
+sidebar_position: 4
+slug: /tecnologias/librerias/rxjs
+---
+
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="RxJS en 30 segundos">
+
+- **RxJS** es la implementación de ReactiveX para JavaScript: trabaja con **observables**, flujos de valores asíncronos a los que uno se suscribe.
+- Ofrece más de cien operadores (`map`, `filter`, `debounceTime`, `switchMap`, `combineLatest`, `retry`).
+- Es parte central de Angular (HTTP, formularios, router); en otros entornos conviene valorar si las promesas bastan.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="RxJS">
+
+**RxJS** (Reactive Extensions for JavaScript) es una librería para componer programas asíncronos y basados en eventos usando secuencias observables y operadores funcionales.
+
+</KnowledgeBlock>
+
+## Conceptos clave
+
+| Concepto | Qué es |
+|---|---|
+| `Observable` | fuente de valores en el tiempo; perezosa hasta que alguien se suscribe |
+| `Observer` | quien recibe `next`, `error` y `complete` |
+| `Subscription` | la conexión; se cancela con `unsubscribe()` |
+| Operadores | funciones que transforman observables dentro de `pipe(...)` |
+| `Subject` | observable al que también se le pueden enviar valores |
+
+| Operador de aplanado | Comportamiento ante un valor nuevo |
+|---|---|
+| `switchMap` | cancela el anterior (búsquedas) |
+| `mergeMap` | ejecuta en paralelo |
+| `concatMap` | encola en orden |
+| `exhaustMap` | ignora mientras hay uno en curso (doble clic en «Enviar») |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Evitar dobles envíos">
+
+```ts
+fromEvent(botonEnviar, 'click').pipe(
+  exhaustMap(() => this.http.post('/api/respuestas', this.form.value)),
+).subscribe({ next: mostrarExito, error: mostrarError });
+```
+Si el estudiante pulsa «Enviar» tres veces seguidas, `exhaustMap` ignora los clics mientras la primera petición está en curso: se envía una sola respuesta.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- No cancelar suscripciones de larga vida (usa `takeUntilDestroyed` en Angular o `async` pipe).
+- Usar `mergeMap` donde el orden o la cancelación importan.
+- `subscribe` anidados.
+
+## Relaciones
+
+- **Paradigma:** [Programación reactiva](/theory/programacion-lenguajes/modelos-ejecucion/reactive-programming/).
+- **Framework:** [Angular](/theory/tecnologias/frameworks/angular/).
+
+## Fuentes
+
+- [RxJS — Documentation](https://rxjs.dev/guide/overview).
+- [RxJS — Operators](https://rxjs.dev/guide/operators).

@@ -1,0 +1,65 @@
+---
+title: Backtracking
+description: Exploración sistemática de alternativas con retroceso ante decisiones inviables.
+sidebar_position: 7
+slug: /fundamentos/algoritmos/backtracking
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Backtracking en 30 segundos">
+
+- **Backtracking** construye una solución paso a paso y **retrocede** en cuanto una elección parcial no puede llevar a una solución válida.
+- Explora un árbol de decisiones; su fuerza está en **podar** ramas pronto.
+- Su peor caso sigue siendo exponencial, por eso conviene para problemas pequeños o con restricciones que poden mucho.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Backtracking">
+
+El **backtracking** es una búsqueda exhaustiva y sistemática sobre el espacio de soluciones: en cada nivel elige una alternativa, comprueba las restricciones y, si se violan, deshace la elección y prueba la siguiente.
+
+</KnowledgeBlock>
+
+## Esquema general
+
+```ts
+function resolver(parcial: Eleccion[]): boolean {
+  if (esCompleta(parcial)) return registrar(parcial);
+  for (const opcion of opciones(parcial)) {
+    if (!esValida(parcial, opcion)) continue; // poda
+    parcial.push(opcion);
+    if (resolver(parcial)) return true;
+    parcial.pop();                             // retroceso
+  }
+  return false;
+}
+```
+
+Problemas típicos: N reinas, sudoku, generar permutaciones o subconjuntos, colorear grafos y problemas de satisfacción de restricciones. Ordenar las opciones (probar primero la más restringida) y detectar pronto las inviables reduce mucho el árbol explorado.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Armar un horario sin choques">
+
+Un estudiante quiere inscribir 5 asignaturas, cada una con 2 o 3 secciones posibles. Hay hasta 3⁵ = 243 combinaciones. El backtracking asigna una sección por asignatura y, en cuanto una choca con las ya elegidas, descarta todas las combinaciones que la contienen. En la práctica revisa solo una fracción de las 243.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- No podar: entonces es fuerza bruta pura.
+- Olvidar deshacer el estado al retroceder (el `pop`), lo que contamina las ramas siguientes.
+- Usarlo cuando hay estructura que permite programación dinámica o un algoritmo voraz demostrado.
+
+## Relaciones
+
+- **Se basa en:** [Recursividad](/theory/fundamentos/algoritmos/recursividad/).
+- **Recorre implícitamente:** un árbol en profundidad, como el DFS de [grafos](/theory/fundamentos/algoritmos/grafos/).
+
+## Fuentes
+
+- Steven S. Skiena, *The Algorithm Design Manual*, 3.ª ed., Springer, 2020, capítulo 9.
+- Donald E. Knuth, *The Art of Computer Programming*, vol. 4B, sección 7.2.2.

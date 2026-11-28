@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/mantenibilidad/service-layer
+title: "Service Layer"
+description: "Una capa que define las operaciones que ofrece la aplicación y coordina transacciones, seguridad y dominio, sin contener las reglas del negocio."
+sidebar_position: 1
+learning_id: design-patrones-mantenibilidad-service-layer
+learning_type: patrón
+---
+
+import {briefBank} from './service-layer-questions';
+import {serviceLayerExample} from '@site/src/data/examples/aplicacion';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Service Layer en 30 segundos">
+
+- La **capa de servicios** define el **conjunto de operaciones** de la aplicación: inscribir, publicar notas, emitir certificado.
+- Cada operación **coordina**: abre la transacción, comprueba permisos, carga agregados, les pide que actúen, guarda y publica eventos.
+- Las **reglas** del negocio viven en el **dominio**; un servicio que las contiene todas deja un modelo anémico.
+
+</KnowledgeBlock>
+
+## El problema
+
+La lógica de inscripción está en el controlador web. La app móvil, que usa otra API, la copió con pequeñas diferencias. La importación masiva la copió otra vez. Cuando cambia la regla de prerrequisitos, se actualiza en dos de los tres lugares, y las inscripciones importadas ignoran los prerrequisitos durante un mes.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Service Layer">
+La **Service Layer** (Fowler, *PoEAA*, a partir de Randy Stafford) define el límite de la aplicación con una capa de servicios que establece el conjunto de operaciones disponibles y coordina la respuesta de la aplicación en cada una. En DDD y Clean, estos servicios se llaman **servicios de aplicación** o **casos de uso**.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  W[Web] & M[App móvil] & I[Importación] --> S["InscripcionServicio.inscribir()"]
+  S --> T[Transacción + permisos]
+  S --> A["Seccion.inscribir()<br/>(regla en el dominio)"]
+  S --> R[Repositorio]
+  S --> E[Eventos]
+```
+
+Qué hace un servicio de aplicación, y qué no:
+
+| Sí | No |
+|---|---|
+| Definir la operación y su entrada/salida. | Contener las reglas de negocio (van en el dominio). |
+| Abrir y cerrar la transacción. | Saber de HTTP, JSON o colas. |
+| Comprobar autorización. | Exponer entidades del dominio a los clientes. |
+| Cargar agregados y llamar a sus métodos. | Llamar a otro servicio de aplicación en cascada. |
+| Guardar y publicar eventos. | — |
+
+Fowler distingue dos variantes: **fachada de dominio** (servicio delgado sobre un dominio rico; recomendable) y **script de operación** (el servicio contiene la lógica; aceptable si el dominio es simple). El riesgo de la segunda es el **modelo anémico**: entidades que solo tienen getters y setters y servicios de miles de líneas.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un servicio delgado que coordina"
+  java={serviceLayerExample.java}
+  typescript={serviceLayerExample.typescript}
+/>
+
+El servicio no decide nada del negocio: pregunta a la regla de elegibilidad y pide a la sección que inscriba. Por eso es corto y se lee como una receta. Los tres canales lo usan, y la regla vive en un solo lugar.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varios canales usan las mismas operaciones. | Una aplicación trivial donde el controlador basta. |
+| Las operaciones necesitan transacción, permisos y eventos. | — |
+| Quieres un límite claro de lo que ofrece la aplicación. | — |
+
+## Errores comunes
+
+- **Servicios gordos** con toda la lógica y entidades anémicas.
+- **Servicios que llaman a otros servicios** en cascada, con transacciones anidadas.
+- **Lógica en los controladores** que se duplica por canal.
+- **Servicios que devuelven entidades** a la capa de presentación.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Service Layer">
+Ganamos **un único punto de entrada por operación**, coherente para todos los canales. Pagamos con una capa más y con la tentación de convertirla en el lugar de toda la lógica.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Delega en:** [agregados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/) y [servicios de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/).
+- **Usa:** [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/) y [DTO](/theory/diseno-arquitectura/patrones/mantenibilidad/dto/).
+- **En arquitecturas:** [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) (puerto de entrada) y [clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/) (casos de uso).
+- **Composición:** [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Fowler, *Patterns of Enterprise Application Architecture*, Addison-Wesley, 2002, «Service Layer».
+- [Martin Fowler — Service Layer](https://martinfowler.com/eaaCatalog/serviceLayer.html).
+- [Martin Fowler — AnemicDomainModel](https://martinfowler.com/bliki/AnemicDomainModel.html).

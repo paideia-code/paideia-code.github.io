@@ -1,0 +1,105 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/seguridad/validacion-en-limites
+title: "Validación de entradas en límites de confianza"
+description: "Comprobar tipo, forma y rango de todo lo que entra desde fuera, en el punto donde entra, antes de usarlo."
+sidebar_position: 2
+learning_id: design-tecnicas-seguridad-validacion-en-limites
+learning_type: técnica
+---
+
+import {briefBank} from './validacion-en-limites-questions';
+import {validacionLimitesExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Validación de entradas en límites de confianza en 30 segundos">
+
+- Todo lo que llega de fuera (peticiones, archivos, mensajes, respuestas de terceros) es **no confiable** hasta validarlo.
+- Se valida **en el límite**, al entrar, con una **lista de lo permitido** (no de lo prohibido).
+- Validar no reemplaza a las defensas específicas: consultas parametrizadas, codificación de salida, control de acceso.
+
+</KnowledgeBlock>
+
+## El problema
+
+La API de entregas recibe `{ "cursoId": "42", "comentario": "...", "nota": 7 }`. Nadie valida: un cliente envía `nota: 70`, otro `cursoId: "42; DROP"`, otro un comentario de 50 MB. Cada servicio interno hace sus propias suposiciones, y cada uno se rompe de una forma distinta.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Validación de entradas en límites de confianza">
+Un **límite de confianza** es el punto en que los datos pasan de una zona menos confiable a otra más confiable: del navegador a la API, de un socio a nuestro sistema, de un archivo subido al procesador. **Validar** en ese límite es comprobar que los datos tienen el tipo, el formato, la longitud y el rango esperados, y rechazarlos si no.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  X[Entrada externa] --> V{"Validación en el límite<br/>esquema permitido"}
+  V -- inválida --> R["400 con detalle"]
+  V -- válida --> T["Objeto tipado"] --> D[Dominio y servicios internos]
+```
+
+Buenas prácticas:
+
+- **Lista de permitidos.** Definir lo válido (un id es un entero positivo; un correo cumple un formato; una nota está entre 1,0 y 7,0) en lugar de intentar listar lo malicioso.
+- **Validar sintaxis y semántica.** Sintaxis: el formato. Semántica: tiene sentido en el dominio (la fecha de término es posterior a la de inicio), lo que suele hacer el modelo de dominio.
+- **Límites de tamaño** en todo: cuerpos, cadenas, listas, archivos. Son la primera defensa contra la denegación de servicio.
+- **Rechazar campos desconocidos** cuando el contrato lo permita, para evitar la asignación masiva (*mass assignment*: un `"rol": "ADMIN"` que el ORM copia sin querer).
+- **Parsear, no solo validar**: convertir la entrada en un objeto tipado; el resto del código ya no ve texto sin validar.
+- **También en mensajes y respuestas de terceros**: un socio puede enviar datos inesperados.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Esquema de entrada en el límite de la API"
+  java={validacionLimitesExample.java}
+  typescript={validacionLimitesExample.typescript}
+/>
+
+La validación no hace segura la cadena para cualquier uso: un comentario válido de 2 000 caracteres puede contener `<script>`. Eso lo resuelve la [codificación de salida](/theory/diseno-arquitectura/tecnicas/seguridad/codificacion-salida/) al mostrarlo, y las [consultas parametrizadas](/theory/diseno-arquitectura/tecnicas/seguridad/consultas-parametrizadas/) al guardarlo.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Siempre que datos crucen un límite de confianza. | — |
+| Recibes archivos, mensajes de socios o respuestas de terceros. | — |
+| Expones una API pública. | — |
+
+## Errores comunes
+
+- **Validar solo en el frontend.**
+- **Listas de prohibidos** («quitar `<script>`»), que siempre se pueden evadir.
+- **Sin límites de tamaño.**
+- **Aceptar campos extra** y copiarlos al modelo.
+- **Confiar en la validación** como única defensa contra inyección.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Validación de entradas en límites de confianza">
+Ganamos **datos con forma garantizada** en todo el sistema y una primera barrera contra muchos ataques. Pagamos con esquemas que hay que mantener alineados con el contrato.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se complementa con:** [consultas parametrizadas](/theory/diseno-arquitectura/tecnicas/seguridad/consultas-parametrizadas/) y [codificación de salida](/theory/diseno-arquitectura/tecnicas/seguridad/codificacion-salida/).
+- **Identificada por:** [modelado de amenazas](/theory/diseno-arquitectura/tecnicas/seguridad/modelado-amenazas/).
+- **Principio:** [defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/).
+- **Para contratos:** [Tolerant Reader](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/) (el equilibrio con la evolución).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [OWASP — Input Validation Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html).
+- [OWASP — Mass Assignment Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html).
+- [Alexis King — Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/).

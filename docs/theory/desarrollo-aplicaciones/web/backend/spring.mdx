@@ -1,0 +1,62 @@
+---
+title: Spring
+description: Framework y ecosistema para construir aplicaciones sobre la plataforma Java.
+sidebar_position: 9
+slug: /tecnologias/frameworks/spring
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Spring en 30 segundos">
+
+- **Spring** es el ecosistema principal para aplicaciones Java: inyección de dependencias, web, datos, seguridad, mensajería y más.
+- **Spring Boot** lo configura automáticamente con valores razonables y genera aplicaciones ejecutables con servidor embebido.
+- Su potencia viene de las convenciones y la configuración automática; conviene entender qué configura para no depender de la «magia».
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Spring">
+
+**Spring Framework** es un framework de aplicaciones para la JVM basado en un **contenedor de inversión de control** que crea y conecta los componentes (*beans*). Spring Boot añade arranque rápido, autoconfiguración, *starters* de dependencias y soporte de operación (Actuator).
+
+</KnowledgeBlock>
+
+## Módulos más usados
+
+| Módulo | Para qué |
+|---|---|
+| Spring MVC / WebFlux | APIs y web (bloqueante / reactivo) |
+| Spring Data JPA | repositorios sobre JPA/Hibernate |
+| Spring Security | autenticación y autorización |
+| Spring Boot Actuator | salud, métricas, información operativa |
+| Spring for Apache Kafka / AMQP | mensajería |
+| Spring Batch | procesos por lotes |
+
+```java
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una transacción que no se aplica">
+
+Un método `@Transactional` se llama desde otro método de la misma clase y los cambios no se revierten ante un error. Spring aplica la transacción mediante un proxy, y las llamadas internas no pasan por él. Mover el método a otro bean, o definir la transacción en el método de entrada, lo corrige.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Llamadas internas a métodos `@Transactional` o `@Async`.
+- Inyección por campo en lugar de por constructor.
+- Exponer todos los endpoints de Actuator sin protección.
+
+## Relaciones
+
+- **Lenguaje:** [Java](/theory/tecnologias/lenguajes/java/).
+- **Conceptos:** [Inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/) y [AOP](/theory/programacion-lenguajes/paradigmas/aspect-oriented-programming/).
+- **Alternativa en TypeScript:** [NestJS](/theory/tecnologias/frameworks/nestjs/).
+
+## Fuentes
+
+- [Spring Framework — Reference](https://docs.spring.io/spring-framework/reference/).
+- [Spring Boot — Reference](https://docs.spring.io/spring-boot/index.html).

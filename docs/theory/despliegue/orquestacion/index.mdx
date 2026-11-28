@@ -1,15 +1,28 @@
 ---
 title: Orquestación
 description: Coordinación automatizada de cargas de trabajo y recursos en ejecución.
-sidebar_position: 5
+sidebar_position: 4
+hide_title: true
 ---
-<UnderConstruction />
 
-La orquestación coordina ciclo de vida, ubicación, conectividad y capacidad de múltiples cargas de trabajo.
+import SectionHero from '@site/src/components/SectionHero';
 
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Orquestación"
+  description="Coordinación automatizada de cargas de trabajo y recursos en ejecución."
+/>
 
-import SidebarCards from '@site/src/components/SidebarCards';
+<ContentMeta area="Despliegue y operación" type="índice" />
 
-## Contenido
+Cuando hay decenas o cientos de contenedores, alguien tiene que decidir dónde se ejecuta cada uno, reiniciarlos si fallan, repartir el tráfico, escalar con la carga y desplegar versiones nuevas sin cortes. Ese alguien es el **orquestador**. Las páginas cubren sus funciones generales (planificación, descubrimiento de servicios, escalado) y la herramienta dominante, Kubernetes.
 
-<SidebarCards />
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Planificación de cargas](/theory/despliegue/orquestacion/scheduling/) | Asignación de cargas de trabajo a recursos disponibles. |
+| [Descubrimiento de servicios](/theory/despliegue/orquestacion/service-discovery/) | Localización dinámica de servicios disponibles dentro de un sistema. |
+| [Escalado automático](/theory/despliegue/orquestacion/escalado/) | Ajuste de réplicas o recursos para responder a demanda y objetivos operativos. |
+| [Kubernetes](/theory/tecnologias/herramientas-infraestructura/kubernetes/) | Plataforma para coordinar cargas de trabajo contenerizadas. |
+

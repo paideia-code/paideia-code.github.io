@@ -1,0 +1,107 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Patrón de presentación
+title: "Passive View, Supervising Controller y Presentation Model"
+description: "Las tres variantes que describe Martin Fowler para repartir la lógica entre la vista y el resto de la presentación."
+sidebar_position: 3
+learning_id: design-presentacion-variantes
+learning_type: lección
+---
+
+import {briefBank} from './variantes-presentacion-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="arquitectura" />
+
+<KnowledgeBlock kind="summary" title="Passive View, Supervising Controller y Presentation Model en 30 segundos">
+
+- Todas separan la lógica de presentación de la vista; se diferencian en **cuánto hace la vista**.
+- **Passive View**: la vista no hace nada; el presentador lo controla todo.
+- **Supervising Controller**: la vista se enlaza a datos simples y el controlador maneja lo complejo. **Presentation Model**: la vista observa un modelo de la pantalla (el origen de MVVM).
+
+</KnowledgeBlock>
+
+## El problema
+
+«Usamos MVP» puede significar cosas muy distintas. En un equipo, la vista copia sola los datos del curso y el presentador solo interviene al inscribirse. En otro, la vista no sabe ni escribir el título si el presentador no se lo dice. Ambos llaman a su diseño igual, pero prueban, reparten y mantienen el código de forma diferente.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Passive View, Supervising Controller y Presentation Model">
+Martin Fowler describió en *GUI Architectures* (2006) tres variantes para organizar la lógica de presentación. Las tres mantienen la vista separada del modelo de dominio; cambian en qué parte de la sincronización hace la vista y qué parte hace otro objeto.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph PV[Passive View]
+    V1[Vista pasiva] <-->|"órdenes y eventos"| P1[Presentador]
+  end
+  subgraph SC[Supervising Controller]
+    V2[Vista] -->|binding simple| M2[Modelo]
+    V2 <-->|"casos complejos"| C2[Controlador]
+  end
+  subgraph PM[Presentation Model]
+    V3[Vista] -->|observa| PM3[Modelo de presentación]
+  end
+```
+
+| | Passive View | Supervising Controller | Presentation Model |
+|---|---|---|---|
+| **Qué hace la vista** | Nada: muestra lo que le dicen y reenvía eventos. | Se enlaza sola a datos simples del modelo. | Observa el modelo de presentación y se sincroniza con él. |
+| **Qué hace el otro objeto** | El presentador decide y escribe cada valor. | El controlador maneja la lógica compleja (validaciones, habilitar o deshabilitar). | El modelo de presentación tiene todo el estado de la pantalla; no conoce la vista. |
+| **Facilidad para probar** | Máxima: todo está en el presentador. | Media: lo que hace el binding no se prueba sin vista. | Alta: se prueba leyendo estado. |
+| **Código de sincronización** | Mucho, escrito a mano. | Poco. | Lo hace el binding o un observador. |
+| **Hoy lo ves en** | MVP en Android clásico, formularios de escritorio. | Formularios con binding parcial (WinForms, JavaFX). | MVVM (WPF, Jetpack, Vue, Angular, SwiftUI). |
+
+Una forma de recordarlo: en **Passive View** el presentador **empuja** todo a la vista; en **Supervising Controller** la vista **tira** de lo simple y el controlador empuja lo difícil; en **Presentation Model** la vista **observa** un objeto que no sabe que existe.
+
+
+
+## La misma pantalla en las tres variantes
+
+Para la pantalla de inscripción (título, cupos, botón y mensaje):
+
+- **Passive View:** el presentador llama a `vista.mostrarTitulo(...)`, `vista.mostrarCupos(...)`, `vista.habilitarBoton(...)`. Una prueba verifica esas llamadas con una vista falsa. Es el ejemplo de la página de [MVP](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvp/).
+- **Supervising Controller:** la plantilla muestra `curso.titulo` y `curso.cuposLibres` directamente con binding. El controlador solo interviene al pulsar «Inscribirme» para mostrar el indicador de carga y el mensaje de error.
+- **Presentation Model:** un objeto `PantallaInscripcion` tiene `titulo`, `cupos`, `puedeInscribirse` y `mensaje`. La vista se enlaza a esas propiedades. Es el ejemplo de la página de [MVVM](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/).
+
+## Cómo elegir
+
+| Elige… | Cuando… |
+|---|---|
+| Passive View | Necesitas probar toda la presentación y la tecnología de vista es difícil de probar. |
+| Supervising Controller | El binding resuelve la mayoría de los casos y solo unos pocos necesitan lógica. |
+| Presentation Model / MVVM | Tu framework tiene binding o estado reactivo, lo que es lo habitual hoy. |
+
+## Errores comunes
+
+- **Llamar MVP a cualquier cosa** sin acordar qué hace la vista.
+- **Mezclar variantes en la misma pantalla**, de modo que unas partes se enlazan solas y otras se empujan sin criterio.
+- **Elegir Passive View con un framework reactivo**, peleando contra el binding en lugar de aprovecharlo.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Passive View, Supervising Controller y Presentation Model">
+Cuanta más responsabilidad se quita a la vista, más fácil es probar la presentación y más código de sincronización hay que escribir. El binding de los frameworks modernos ha inclinado la balanza hacia Presentation Model y MVVM.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Base común:** [MVC](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvc/).
+- **Passive View y Supervising Controller son formas de:** [MVP](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvp/).
+- **Presentation Model es el origen de:** [MVVM](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/).
+- **Siguiente paso:** el [flujo unidireccional](/theory/diseno-arquitectura/aplicacion/presentacion/flujo-unidireccional/), cuando el estado se comparte entre pantallas.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — GUI Architectures](https://martinfowler.com/eaaDev/uiArchs.html).
+- [Martin Fowler — Passive View](https://martinfowler.com/eaaDev/PassiveScreen.html).
+- [Martin Fowler — Supervising Controller](https://martinfowler.com/eaaDev/SupervisingPresenter.html).
+- [Martin Fowler — Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html).

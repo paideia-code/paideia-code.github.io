@@ -1,9 +1,59 @@
 ---
 title: Contenedores
 description: Empaquetado aislado y portable de aplicaciones y sus dependencias.
-sidebar_position: 3
+sidebar_position: 2
 ---
-<UnderConstruction />
 
-Los contenedores empaquetan una aplicación con su entorno de ejecución sin equivaler a una máquina virtual.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Contenedores en 30 segundos">
+
+- Un **contenedor** empaqueta una aplicación con sus dependencias en una **imagen** que se ejecuta igual en cualquier máquina con un runtime compatible.
+- Comparte el núcleo del sistema operativo anfitrión y se aísla con mecanismos del núcleo (*namespaces* y *cgroups*): es más ligero que una máquina virtual.
+- Las imágenes siguen el estándar **OCI** y se guardan en registros; se construyen una vez y se promueven entre entornos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Contenedores">
+
+Un **contenedor** es un proceso aislado con su propio sistema de archivos (la imagen), red y límites de recursos, creado a partir de una imagen inmutable y por capas.
+
+</KnowledgeBlock>
+
+## Contenedor frente a máquina virtual
+
+| | Contenedor | Máquina virtual |
+|---|---|---|
+| Aísla | procesos, comparte núcleo | sistema operativo completo |
+| Arranque | milisegundos a segundos | decenas de segundos |
+| Tamaño | MB | GB |
+| Aislamiento de seguridad | menor | mayor |
+
+Buenas prácticas de imagen: base mínima, construcción en varias etapas, usuario sin privilegios, una etiqueta inmutable por versión (o el *digest*) y escaneo de vulnerabilidades.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="La misma imagen en todas partes">
+
+La imagen `paideia-api@sha256:…` se construye una vez en el pipeline, se prueba en el entorno de pruebas y se despliega la **misma** en producción. Si algo falla, se sabe exactamente qué se desplegó y se puede volver a la imagen anterior.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar la etiqueta `latest` en producción.
+- Imágenes enormes con herramientas de compilación incluidas.
+- Guardar estado dentro del contenedor.
+
+## Relaciones
+
+- **Herramienta:** [Docker](/theory/tecnologias/herramientas-infraestructura/docker/).
+- **Orquestación:** [Kubernetes](/theory/tecnologias/herramientas-infraestructura/kubernetes/).
+- **Artefacto:** [Artefactos](/theory/despliegue/entrega-continua/artefactos/).
+
+## Fuentes
+
+- [Open Container Initiative — Specifications](https://opencontainers.org/).
+- [Docker — What is a container?](https://www.docker.com/resources/what-container/).

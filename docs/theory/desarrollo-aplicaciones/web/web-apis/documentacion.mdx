@@ -1,0 +1,61 @@
+---
+title: "Documentación de APIs"
+description: Información necesaria para descubrir y usar una API.
+sidebar_position: 11
+slug: /desarrollo-software/tipos-aplicaciones/web/web-apis/documentacion
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Documentación de APIs en 30 segundos">
+
+- La documentación de una API debe permitir a alguien **empezar** (guía rápida), **consultar** (referencia) y **entender** (conceptos y casos de uso).
+- La referencia se genera desde el contrato; las guías y los ejemplos se escriben a mano.
+- Una API mal documentada se usa mal: genera soporte, integraciones frágiles y errores repetidos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Documentación de APIs">
+
+La **documentación de una API** es el conjunto de materiales que explican cómo descubrirla, autenticarse, llamar a sus operaciones, interpretar sus errores y adaptarse a sus cambios.
+
+</KnowledgeBlock>
+
+## Qué incluir
+
+| Sección | Contenido |
+|---|---|
+| Inicio rápido | obtener credenciales y hacer la primera llamada en 5 minutos |
+| Autenticación | cómo obtener y renovar tokens, permisos por operación |
+| Referencia | cada operación con parámetros, ejemplos de petición y respuesta, errores |
+| Conceptos | modelo de recursos, paginación, idempotencia, límites |
+| Errores | catálogo de códigos con causa y solución |
+| Cambios | registro de cambios, obsoletos y fechas de retirada |
+
+Los ejemplos deben ser **ejecutables** y probados: un ejemplo que no funciona destruye la confianza en el resto.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El error 409 sin explicar">
+
+La API devuelve `409` con `codigo: "PRERREQ"` y la documentación no lo menciona. Los integradores abren tickets para preguntar qué significa. Un catálogo de errores con «PRERREQ: el estudiante no ha aprobado un prerrequisito; el campo `asignatura` indica cuál» elimina esas consultas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Documentación escrita una vez y nunca actualizada.
+- Solo referencia generada, sin guías ni ejemplos.
+- Ejemplos con datos o credenciales reales.
+
+## Relaciones
+
+- **Fuente:** [OpenAPI](/theory/datos-comunicacion/apis-contratos/openapi/).
+- **Arquitectura:** [Vistas y documentación](/theory/diseno-arquitectura/arquitectura/decisiones/vistas-documentacion/).
+
+## Fuentes
+
+- [Diátaxis — A systematic approach to technical documentation](https://diataxis.fr/).
+- [Google — Technical Writing](https://developers.google.com/tech-writing).

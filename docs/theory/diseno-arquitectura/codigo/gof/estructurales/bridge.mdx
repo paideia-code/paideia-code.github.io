@@ -1,0 +1,110 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Bridge"
+description: "Separar una abstracción de su implementación para que ambas puedan variar sin multiplicar clases."
+sidebar_position: 2
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/bridge
+learning_id: design-patrones-mantenibilidad-bridge
+learning_type: patrón
+---
+
+import {briefBank} from './bridge-questions';
+import {bridgeExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['Estructural']} />
+
+<KnowledgeBlock kind="summary" title="Bridge en 30 segundos">
+
+- Hay dos dimensiones que cambian por separado, y combinarlas con herencia produce una explosión de clases.
+- Bridge separa ambas: la abstracción contiene una referencia a una implementación y delega en ella.
+- Cada dimensión crece por su lado: N + M clases en lugar de N × M.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma envía avisos: recordatorio de clase, aviso de nota y aviso de pago. Cada uno puede salir por correo, SMS o notificación móvil. Con herencia aparecen `RecordatorioCorreo`, `RecordatorioSms`, `NotaCorreo`, `NotaSms`… Con 3 tipos de aviso y 3 canales ya son 9 clases, y agregar WhatsApp suma 3 más.
+
+Hay dos preguntas independientes: **qué se comunica** y **por dónde se envía**. La herencia las mezcla en un solo árbol.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Bridge">
+**Bridge** desacopla una abstracción de su implementación para que puedan variar de forma independiente. La abstracción mantiene una referencia a un objeto implementador y delega en él la parte que varía en la otra dimensión.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Aviso {
+    <<abstract>>
+    #canal: Canal
+    +enviar(estudiante)
+  }
+  class Recordatorio
+  class AvisoNota
+  Aviso <|-- Recordatorio
+  Aviso <|-- AvisoNota
+  class Canal {
+    <<interface>>
+    +entregar(destino, asunto, cuerpo)
+  }
+  class Correo
+  class Sms
+  Canal <|.. Correo
+  Canal <|.. Sms
+  Aviso o-- Canal : puente
+```
+
+Cada aviso decide **qué** decir (asunto, cuerpo, a quién) y le entrega el mensaje a un `Canal`. Cada canal sabe **cómo** entregarlo. Agregar WhatsApp es una clase de canal; agregar un aviso nuevo es una clase de aviso. Las combinaciones se arman al crear el objeto: `new Recordatorio(new Sms())`.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Dos jerarquías unidas por composición"
+  java={bridgeExample.java}
+  typescript={bridgeExample.typescript}
+/>
+
+El término «implementación» del libro no significa «la clase que implementa una interfaz», sino **la otra dimensión del problema**. Leído así, Bridge es la aplicación directa de [composición sobre herencia](/theory/diseno-arquitectura/principios/mantenibilidad/composicion-sobre-herencia/) a dos ejes de variación.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Dos dimensiones varían de forma independiente y la herencia multiplica las clases. | Solo hay una dimensión que cambia: [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/) o una interfaz simple bastan. |
+| Quieres elegir o cambiar la implementación en tiempo de ejecución. | Las combinaciones válidas son pocas y fijas. |
+| Las dos jerarquías las mantienen equipos o módulos distintos. | Agregas el puente «por si acaso», sin una segunda dimensión real. |
+
+## Errores comunes
+
+- **Diseñarlo antes de que exista la segunda dimensión.** Bridge se justifica cuando ya ves el producto cartesiano de clases.
+- **Filtrar detalles del canal en la abstracción** (por ejemplo, límites de caracteres del SMS dentro del aviso).
+- **Confundirlo con Adapter:** Adapter conecta algo que ya existe; Bridge se diseña desde el principio para separar dimensiones.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Bridge">
+Ganamos **extensibilidad** en dos ejes y evitamos la explosión de subclases. Pagamos con más indirección y con un diseño que exige identificar bien qué pertenece a cada lado del puente.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Principio que aplica:** [Composición sobre herencia](/theory/diseno-arquitectura/principios/mantenibilidad/composicion-sobre-herencia/).
+- **Se parece a:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/): ambos delegan en un objeto intercambiable; Strategy varía un algoritmo, Bridge separa una jerarquía completa.
+- **Se confunde con:** [Adapter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter/), que se aplica a posteriori.
+- **Se combina con:** [Abstract Factory](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/abstract-factory/), que puede crear la pareja abstracción–implementación adecuada.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Bridge](https://refactoring.guru/es/design-patterns/bridge).

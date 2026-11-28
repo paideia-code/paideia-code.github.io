@@ -1,0 +1,60 @@
+---
+title: Jobs y workers
+description: Ejecución de trabajo fuera del ciclo de una solicitud.
+sidebar_position: 5
+slug: /desarrollo-software/tipos-aplicaciones/web/backend/jobs-workers
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Jobs y workers en 30 segundos">
+
+- Un **job** es una unidad de trabajo que se ejecuta fuera de una petición: programado (cada noche) o bajo demanda (encolado).
+- Un **worker** es el proceso que ejecuta jobs; puede haber varios compitiendo por la misma cola.
+- Requisitos básicos: idempotencia, reintentos con límite, control de concurrencia (que un job programado no corra dos veces a la vez) y visibilidad.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Jobs y workers">
+
+Los **jobs y workers** son el mecanismo del backend para ejecutar trabajo diferido o periódico. Se implementan con colas y consumidores, con planificadores (cron, Quartz, `@Scheduled`) o con librerías de colas de tareas (BullMQ, Sidekiq, Celery).
+
+</KnowledgeBlock>
+
+## Tipos de job
+
+| Tipo | Disparo | Ejemplo |
+|---|---|---|
+| Diferido | evento o petición | enviar correo de bienvenida |
+| Programado | horario | recordatorio de pago a las 09:00 |
+| Recurrente con estado | horario + progreso | sincronizar con un sistema externo |
+| Mantenimiento | horario | borrar sesiones caducadas |
+
+Con varias instancias del backend, un job programado se ejecuta en **todas** salvo que se coordine: con un lock distribuido (ShedLock, por ejemplo), con un único planificador o con un `CronJob` del orquestador.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Recordatorios duplicados">
+
+El recordatorio de pago está programado con `@Scheduled` en el servicio, que corre con 3 réplicas. Cada estudiante recibe 3 correos. Un lock en base de datos que solo una réplica obtiene, o mover el job a un `CronJob`, hace que se envíe uno.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Jobs programados que corren en todas las réplicas.
+- Jobs sin registro de su última ejecución ni alerta si no corren.
+- Trabajo largo sin puntos de reanudación.
+
+## Relaciones
+
+- **Contexto:** [Procesamiento asíncrono](/theory/desarrollo-software/tipos-aplicaciones/web/backend/procesamiento-asincrono/).
+- **Tipo de aplicación:** [Event-driven y workers](/theory/desarrollo-software/tipos-aplicaciones/event-driven-workers/) y [Batch](/theory/desarrollo-software/tipos-aplicaciones/batch/).
+- **Escala:** [Consumidores competidores](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/).
+
+## Fuentes
+
+- [Spring Framework — Task Execution and Scheduling](https://docs.spring.io/spring-framework/reference/integration/scheduling.html).
+- [BullMQ — Documentation](https://docs.bullmq.io/).

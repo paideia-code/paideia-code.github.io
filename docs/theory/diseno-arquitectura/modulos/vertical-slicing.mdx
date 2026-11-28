@@ -1,0 +1,114 @@
+---
+title: Vertical slicing
+description: "Agrupar el código por funcionalidad o capacidad de negocio, con todo lo necesario para ella junto y un límite claro hacia el resto."
+sidebar_position: 2
+learning_id: design-architecture-modularizacion-packages-vertical-slicing
+learning_type: lección
+slug: /diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Organización de código
+---
+
+import {briefBank} from './vertical-slicing-questions';
+import {verticalSlicingExample} from '@site/src/data/examples/modulos';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Vertical slicing en 30 segundos">
+
+- El **vertical slicing** agrupa por **funcionalidad o módulo de negocio**: todo lo de inscripciones junto, todo lo de notas junto.
+- Aumenta la **cohesión** (lo que cambia junto está junto) y permite **ocultar** el interior de cada módulo.
+- La estructura del proyecto **cuenta qué hace el sistema**, y cada módulo puede organizarse por dentro como necesite.
+
+</KnowledgeBlock>
+
+## El problema
+
+Para agregar la funcionalidad «congelar inscripción por licencia médica», un desarrollador toca 11 archivos en 5 carpetas técnicas distintas. La revisión es difícil porque los cambios se mezclan con código de otras funcionalidades, y dos personas que trabajan en funcionalidades distintas tienen conflictos de fusión todo el tiempo en `InscripcionService`.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Vertical slicing">
+El **vertical slicing** (*package by feature*, *package by component*) organiza el código por funcionalidades o capacidades de negocio en lugar de por capas técnicas. Cada «rebanada» atraviesa todas las capas que necesita. Una variante popular es la **arquitectura de rebanadas verticales** de Jimmy Bogard, donde cada caso de uso es una rebanada con su propio manejador.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph IN["inscripciones"]
+    I1[api] --> I2[aplicacion] --> I3[dominio] --> I4[datos]
+  end
+  subgraph NO["notas"]
+    N1[api] --> N2[aplicacion] --> N3[dominio] --> N4[datos]
+  end
+  subgraph PA["pagos"]
+    P1[api] --> P2[aplicacion] --> P3[datos]
+  end
+  NO -- "solo API pública" --> IN
+```
+
+Dos niveles de corte:
+
+- **Por módulo de negocio** (inscripciones, notas, pagos): coincide con los [contextos delimitados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/) y es la base de un [monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/).
+- **Por caso de uso dentro del módulo**: cada operación (`inscribir`, `retirar`, `congelar`) en su propia carpeta o clase, con su petición, su manejador y su respuesta. Las funcionalidades nuevas **agregan** archivos en vez de modificar servicios compartidos.
+
+Lo que lo hace efectivo:
+
+1. **Visibilidad restringida**: solo la API del módulo es pública (`package-private` en Java, `index.ts` en TypeScript).
+2. **Organización interna libre**: un módulo con reglas complejas usa dominio rico y capas; uno de solo consultas puede ser un controlador y una consulta SQL.
+3. **Código compartido mínimo**: lo común se extrae solo cuando se repite de verdad, y a un módulo con dueño, no a `utils`.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una funcionalidad, una carpeta"
+  java={verticalSlicingExample.java}
+  typescript={verticalSlicingExample.typescript}
+/>
+
+La funcionalidad nueva es una carpeta nueva más un método en el agregado. La revisión muestra todo junto, y dos personas que trabajan en funcionalidades distintas casi nunca tocan los mismos archivos.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El sistema tiene varias funcionalidades o módulos de negocio. | Es un servicio diminuto con una sola funcionalidad. |
+| Varias personas trabajan en paralelo. | — |
+| Quieres límites que se puedan verificar. | — |
+
+## Errores comunes
+
+- **Rebanadas que se importan entre sí** por dentro, sin pasar por la API.
+- **Mover lo común a `shared/`** sin dueño, recreando el problema.
+- **Duplicar reglas del dominio** en cada rebanada en vez de mantenerlas en el agregado.
+- **Cortar por pantallas** en lugar de por capacidades.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Vertical slicing">
+Ganamos **alta cohesión, cambios localizados** y límites que se pueden ocultar y verificar. Pagamos con decisiones sobre qué es compartido y algo de duplicación aceptada entre rebanadas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa a:** [organización horizontal](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/horizontal-slicing/).
+- **Base del:** [monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/).
+- **Principios:** [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/) y [cohesión de paquetes](/theory/diseno-arquitectura/modulos/cohesion-paquetes/).
+- **Arquitectura:** [clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/) (*screaming architecture*).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Jimmy Bogard — Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/).
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulo 34.
+- [Spring Modulith](https://docs.spring.io/spring-modulith/reference/).

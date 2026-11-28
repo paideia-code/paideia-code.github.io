@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  quality_attribute: rendimiento
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella
+title: Análisis de cuellos de botella
+description: "Encontrar el recurso que limita el rendimiento antes de optimizar, siguiendo un método en lugar de adivinar."
+sidebar_position: 3
+learning_id: design-tecnicas-rendimiento-analisis-cuellos-de-botella
+learning_type: técnica
+---
+
+import {briefBank} from './analisis-cuellos-de-botella-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Análisis de cuellos de botella en 30 segundos">
+
+- En cada momento hay **un recurso que limita** el rendimiento; optimizar cualquier otro no mejora nada.
+- Métodos como **USE** (uso, saturación, errores) por recurso y **RED** (tasa, errores, duración) por servicio guían la búsqueda.
+- Se mide, se cambia **una cosa** y se vuelve a medir.
+
+</KnowledgeBlock>
+
+## El problema
+
+Las exportaciones de notas son lentas. El equipo agrega caché a la API, luego duplica las instancias, luego reescribe la serialización JSON. Nada cambia: el tiempo lo consume una consulta sin índice que recorre millones de filas. Tres semanas de trabajo optimizando lo que no era el problema.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Análisis de cuellos de botella">
+Un **cuello de botella** es el recurso cuya capacidad limita el rendimiento del sistema completo. El **análisis** consiste en localizarlo con datos (no con intuición), eliminarlo y repetir, porque al resolver uno aparece el siguiente. La teoría de restricciones lo resume: mejorar algo que no es la restricción no mejora el sistema.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  S["Síntoma<br/>p99 alto en /exportar"] --> R["RED por servicio<br/>¿dónde se va el tiempo?"]
+  R --> T["Traza distribuida<br/>90 % en la consulta"]
+  T --> U["USE en la BD<br/>CPU 95 %, lecturas de disco"]
+  U --> C["Causa<br/>seq scan sin índice"]
+  C --> F[Cambiar una cosa] --> M[Medir de nuevo]
+```
+
+Dos métodos complementarios:
+
+**RED** (Tom Wilkie), para cada servicio: **R**ate (peticiones por segundo), **E**rrors (fallos), **D**uration (latencia). Indica *qué* servicio u operación es lento.
+
+**USE** (Brendan Gregg), para cada recurso (CPU, memoria, disco, red, pool de conexiones, hilos): **U**tilización (cuánto se usa), **S**aturación (cuánto trabajo espera), **E**rrores. Indica *qué recurso* limita.
+
+Recorrido típico: el síntoma aparece en RED → una [traza](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/) muestra en qué paso se va el tiempo → USE en ese componente señala el recurso saturado → un [profiling](/theory/diseno-arquitectura/tecnicas/rendimiento/profiling/) o un `EXPLAIN` da la causa concreta.
+
+Señales frecuentes: CPU al 100 % (cómputo), espera de E/S (disco o red), pool de conexiones agotado (hay hilos esperando una conexión), contención de bloqueos, pausas de recolección de basura, consultas N+1.
+
+
+
+## Una lista de comprobación USE para la plataforma
+
+| Recurso | Utilización | Saturación | Errores |
+|---|---|---|---|
+| CPU de la API | `process_cpu_usage` | Cola de ejecución, hilos en espera | — |
+| Pool de conexiones | `hikaricp_connections_active / max` | `hikaricp_connections_pending` | `hikaricp_connections_timeout_total` |
+| Base de datos | CPU, IOPS | Consultas esperando bloqueos (`pg_locks`) | Errores de consulta |
+| Memoria de la JVM | Heap usado | Tiempo en GC | `OutOfMemoryError` |
+| Red | Ancho de banda | Retransmisiones TCP | Conexiones rechazadas |
+
+Si `connections_pending` es alto y la CPU de la base es baja, el límite es el **tamaño del pool** (o una consulta que retiene conexiones), no la base. Si la CPU de la base está al 95 %, agrandar el pool lo empeora.
+
+## Por dónde empezar
+
+| Si ves… | Mira primero… |
+|---|---|
+| Un endpoint lento. | La traza de una petición lenta: qué paso consume el tiempo. |
+| Todo lento a la vez. | USE en los recursos compartidos (base, pool, red). |
+| Lentitud que crece con el tiempo. | Memoria, GC, tablas que crecen sin índice, colas que se acumulan. |
+
+## Errores comunes
+
+- **Optimizar por intuición**, sin medir.
+- **Cambiar varias cosas a la vez**, sin saber cuál funcionó.
+- **Escalar instancias** cuando el cuello está en la base compartida.
+- **Mirar solo la CPU** e ignorar pools, bloqueos y E/S.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Análisis de cuellos de botella">
+Ganamos **esfuerzo dirigido** al problema real. Pagamos con la necesidad de buena observabilidad (métricas por recurso, trazas) y la disciplina de medir antes de cambiar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Parte de:** [medición de latencia](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/).
+- **Profundiza con:** [profiling](/theory/diseno-arquitectura/tecnicas/rendimiento/profiling/).
+- **Causa frecuente:** [consultas e índices](/theory/diseno-arquitectura/tecnicas/rendimiento/optimizacion-consultas-indices/).
+- **Necesita:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) y [trazas](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Brendan Gregg — The USE Method](https://www.brendangregg.com/usemethod.html).
+- [Grafana — The RED Method](https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/).
+- Brendan Gregg, *Systems Performance*, 2.ª ed., Addison-Wesley, 2020.

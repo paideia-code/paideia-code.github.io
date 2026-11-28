@@ -1,0 +1,37 @@
+---
+title: Backend
+description: Servicios, datos y operación del lado servidor.
+sidebar_position: 1
+slug: /desarrollo-software/tipos-aplicaciones/web/backend/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Backend"
+  description="Servicios, datos y operación del lado servidor."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" type="índice" />
+
+El **backend** es la parte de la aplicación que corre en servidores: recibe peticiones, aplica las reglas del negocio, guarda y consulta datos, se integra con otros sistemas y ejecuta trabajo en segundo plano. Es la única parte en la que se puede confiar para decisiones de seguridad.
+
+Las páginas siguen el recorrido de una petición: el **controlador** la recibe, los **servicios** aplican el caso de uso, la **persistencia** guarda el resultado y, si hay trabajo lento, se delega a **procesamiento asíncrono** y **workers**. Las fichas de frameworks (Spring, NestJS) muestran cómo se expresa en cada ecosistema.
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Capas de aplicación](/theory/desarrollo-software/tipos-aplicaciones/web/backend/capas-aplicacion/) | Separación de responsabilidades dentro de una aplicación. |
+| [Controladores](/theory/desarrollo-software/tipos-aplicaciones/web/backend/controladores/) | Adaptadores que reciben entradas externas y coordinan respuestas. |
+| [Servicios](/theory/desarrollo-software/tipos-aplicaciones/web/backend/servicios/) | Componentes que implementan operaciones y reglas de aplicación. |
+| [Persistencia](/theory/desarrollo-software/tipos-aplicaciones/web/backend/persistencia/) | Almacenamiento y recuperación duradera de información. |
+| [Jobs y workers](/theory/desarrollo-software/tipos-aplicaciones/web/backend/jobs-workers/) | Ejecución de trabajo fuera del ciclo de una solicitud. |
+| [Procesamiento asíncrono](/theory/desarrollo-software/tipos-aplicaciones/web/backend/procesamiento-asincrono/) | Trabajo cuyo resultado se completa fuera de la llamada inicial. |
+| [Cachés](/theory/desarrollo-software/tipos-aplicaciones/web/backend/caches/) | Almacenamiento temporal para reducir latencia o carga. |
+| [Seguridad de aplicaciones](/theory/desarrollo-software/tipos-aplicaciones/web/backend/seguridad-aplicaciones/) | Protección de datos, operaciones y límites de una aplicación. |
+| [Spring](/theory/tecnologias/frameworks/spring/) | Framework y ecosistema para construir aplicaciones sobre la plataforma Java. |
+| [NestJS](/theory/tecnologias/frameworks/nestjs/) | Framework para aplicaciones de servidor Node.js construido con TypeScript. |
+

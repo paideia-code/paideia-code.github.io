@@ -1,0 +1,115 @@
+---
+sidebar_custom_props:
+  quality_attribute: portabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/portabilidad/configuracion-externa
+title: "Configuración externa"
+description: "Separar del código todo lo que cambia entre entornos, para desplegar el mismo artefacto en desarrollo, pruebas y producción."
+sidebar_position: 1
+learning_id: design-tecnicas-portabilidad-configuracion-externa
+learning_type: técnica
+---
+
+import {briefBank} from './configuracion-externa-questions';
+import {configExternaExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Configuración externa en 30 segundos">
+
+- Lo que cambia entre entornos (URLs, credenciales, límites, *feature flags*) va **fuera del código**.
+- El **mismo artefacto** (la misma imagen) se despliega en todos los entornos; solo cambia la configuración.
+- La configuración se **valida al arrancar**: si falta algo, la aplicación no inicia.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma tiene tres ramas: `desarrollo`, `pruebas` y `produccion`, cada una con la URL de su base en el código. Para pasar a producción se fusiona una rama en otra y se compila de nuevo. Un día la fusión trae la URL de pruebas a producción, y los estudiantes ven cursos de prueba durante una hora. Además, lo que se probó no era exactamente lo que se desplegó.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Configuración externa">
+La **configuración externa** es todo lo que varía entre despliegues (entornos, regiones, clientes) y se entrega a la aplicación desde fuera del código: variables de entorno, archivos montados, un servicio de configuración. El factor III de *The Twelve-Factor App* lo resume: separar estrictamente la configuración del código.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  B["Imagen plataforma-api:1.42<br/>(una sola)"] --> D[Desarrollo]
+  B --> T[Pruebas]
+  B --> P[Producción]
+  CD[Config desarrollo] --> D
+  CT[Config pruebas] --> T
+  CP[Config producción<br/>+ secretos del gestor] --> P
+```
+
+Qué es configuración y qué no:
+
+| Es configuración | No es configuración |
+|---|---|
+| URLs de base de datos, broker, servicios. | La lógica de negocio. |
+| Credenciales (desde el [gestor de secretos](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-secretos/)). | Las rutas internas de la aplicación. |
+| Límites, timeouts, tamaños de pool. | Constantes que no cambian entre entornos. |
+| *Feature flags*. | — |
+
+Buenas prácticas:
+
+- **Valores por defecto seguros** y explícitos solo para lo no crítico; lo crítico (URL de la base) sin valor por defecto: si falta, la aplicación no arranca.
+- **Validar al arrancar** con un esquema tipado. Fallar rápido es mejor que fallar en la primera petición.
+- **Configuración versionada** (en un repositorio aparte o en la infraestructura como código), con revisión de cambios: un cambio de configuración puede romper tanto como uno de código.
+- **Sin lógica por entorno** en el código (`if (entorno === 'produccion')`); el entorno se expresa con valores, no con ramas.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Configuración tipada y validada al arrancar"
+  java={configExternaExample.java}
+  typescript={configExternaExample.typescript}
+/>
+
+Con el esquema, la configuración es un objeto tipado y congelado: el resto del código no lee `process.env` directamente, y un error de escritura en el nombre de una variable se detecta al arrancar en el entorno de pruebas, no en producción.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Despliegas en más de un entorno. | — |
+| Quieres probar exactamente el artefacto que irá a producción. | — |
+| Operaciones ajusta límites sin tocar el código. | — |
+
+## Errores comunes
+
+- **Ramas o compilaciones por entorno.**
+- **Secretos en la configuración versionada** en texto claro.
+- **Valores por defecto peligrosos** (apuntar a producción si falta la variable).
+- **Leer variables de entorno por todo el código**, sin validar.
+- **Lógica condicionada al nombre del entorno.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Configuración externa">
+Ganamos **un único artefacto** para todos los entornos y cambios operativos sin recompilar. Pagamos con la gestión de la configuración por entorno, que también necesita versionado y revisión.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Secretos en:** [gestión de secretos](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-secretos/).
+- **Parte de:** [empaquetado para entornos](/theory/diseno-arquitectura/tecnicas/portabilidad/adaptacion-empaquetado/).
+- **Se comprueba con:** [verificación en entornos](/theory/diseno-arquitectura/tecnicas/portabilidad/verificacion-entornos/).
+- **Atributo:** [portabilidad](/theory/diseno-arquitectura/atributos-calidad/portabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [The Twelve-Factor App — III. Config](https://12factor.net/es/config).
+- [Spring Boot — Externalized Configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html).
+- [Kubernetes — ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/).

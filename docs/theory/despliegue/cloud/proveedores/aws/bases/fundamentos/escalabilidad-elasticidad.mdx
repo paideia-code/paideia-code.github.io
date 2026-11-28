@@ -1,0 +1,282 @@
+---
+slug: /aws/fundamentos/escalabilidad-elasticidad
+title: Escalabilidad y elasticidad
+description: Cómo adaptar la capacidad a la demanda y comprobar que el servicio responde mejor.
+learning_id: aws-scalability-elasticity
+learning_type: lección
+sidebar_position: 3
+pagination_prev: despliegue/cloud/proveedores/aws/bases/fundamentos/infraestructura-global
+pagination_next: despliegue/cloud/proveedores/aws/bases/fundamentos/disponibilidad-tolerancia-fallos
+---
+
+import {awsScaling} from '@site/src/data/learning/aws';
+import {awsScalingBank} from './escalabilidad-elasticidad-questions';
+import styles from './escalabilidad-elasticidad.module.css';
+
+<ContentMeta
+  area={awsScaling.area}
+  level={awsScaling.level}
+  type={awsScaling.kind}
+  topics={awsScaling.topics}
+/>
+
+<div className={styles.reading}>
+
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Elegir cómo aumentar o reducir capacidad y comprobar si el cambio mejora el servicio.
+</KnowledgeBlock>
+
+## 1. Demanda y capacidad {#1-demanda-capacidad-y-resultado}
+
+Un sistema tiene que procesar trabajo: solicitudes, consultas o tareas. La
+**demanda** es el trabajo que llega; la **capacidad** es cuánto puede procesar
+manteniendo un tiempo de respuesta y una tasa de errores aceptables.
+
+Cuando la demanda supera la capacidad, las solicitudes pueden acumularse, tardar
+más o fallar. Escalar consiste en ajustar los recursos para afrontar ese trabajo.
+
+La capacidad depende también del software y de los servicios que utiliza. Contar
+servidores, por sí solo, no permite saber cuántas solicitudes atenderá el sistema.
+Por eso se mide su comportamiento bajo carga antes de decidir cuánto aumentar.
+[Principios de fiabilidad de AWS](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel-dp.html).
+
+## 2. Escalabilidad y elasticidad
+
+<KnowledgeBlock kind="concept" title="Crecer y adaptarse son preguntas distintas">
+
+**Escalabilidad:** ¿puede el sistema atender más trabajo al aumentar sus recursos
+o ajustar su diseño, manteniendo el servicio esperado?
+
+**Elasticidad:** ¿puede ajustar sus recursos a la demanda, incorporándolos cuando
+hacen falta y liberándolos cuando dejan de ser necesarios?
+
+</KnowledgeBlock>
+
+Un sistema puede crecer y después quedarse con toda la capacidad añadida. Habrá
+mostrado que puede escalar, pero todavía falta comprobar cómo se adapta cuando
+la demanda baja. En cloud se busca automatizar ese ajuste en ambos sentidos.
+[Elasticidad en AWS](https://docs.aws.amazon.com/whitepapers/latest/reactive-systems-on-aws/elastic.html).
+
+<span id="9-comparar-demanda-y-capacidad-con-un-modelo-acotado" />
+
+<KnowledgeBlock kind="example" title="De tres réplicas a siete, y de vuelta a tres">
+
+Una **réplica** es otra copia en ejecución de la aplicación. Supongamos que cada
+una puede atender 30 solicitudes por segundo con un tiempo de respuesta aceptable.
+El trabajo se reparte uniformemente y ninguna dependencia limita el procesamiento.
+
+| Momento | Demanda | Réplicas necesarias en este modelo |
+|---|---|---|
+| Inicio | 90 solicitudes/s | 3 |
+| Pico | 210 solicitudes/s | 7 |
+| Descenso | 90 solicitudes/s | 3 |
+
+Dividimos la demanda por la capacidad de una réplica y redondeamos hacia arriba.
+La escalabilidad permite afrontar el pico; la elasticidad permite ajustar la
+cantidad de réplicas durante todo el recorrido.
+
+Si solo se permiten seis réplicas, el modelo no cubre el pico. Estas cifras son
+supuestos del ejercicio: en una aplicación real hay que medir la capacidad y
+comprobar cómo cambia al añadir réplicas.
+
+</KnowledgeBlock>
+
+## 3. Escalado vertical y horizontal
+
+Hay dos formas de cambiar los recursos: **cambiar el tamaño de cada unidad** o
+**cambiar cuántas unidades trabajan**.
+
+| Escalado | Para aumentar capacidad | Para reducir capacidad |
+|---|---|---|
+| Vertical | Más CPU o memoria por unidad · *scale up* | Menos recursos por unidad · *scale down* |
+| Horizontal | Más réplicas · *scale out* | Menos réplicas · *scale in* |
+
+El escalado vertical depende de los tamaños disponibles y del procedimiento de
+cambio. En una instancia EC2 existente respaldada por EBS, cambiar su tipo requiere
+detenerla; hay que considerar esa interrupción y la compatibilidad del nuevo tipo.
+[Cambio de tipo de instancia](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/change-instance-type-of-ebs-backed-instance.html).
+
+El escalado horizontal exige repartir el trabajo entre las réplicas. También
+requiere que puedan añadirse o retirarse sin perder información necesaria.
+
+**La dirección del cambio no determina su automatización.** Añadir réplicas
+manualmente sigue siendo escalado horizontal. Automatizarlo requiere decidir
+cuándo hacerlo y con qué límites.
+
+## 4. Cómo se decide cuándo escalar {#4-automatizar-un-ajuste-necesita-un-ciclo-de-control}
+
+La decisión puede ser **manual**, **programada** para una hora conocida o
+**reactiva**, basada en métricas. Un ajuste programado permite anticiparse a un
+pico previsible; uno reactivo responde a lo que está ocurriendo. Pueden combinarse.
+[Escalado programado](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html).
+
+En todos los casos conviene seguir el mismo ciclo:
+
+```mermaid
+flowchart TB
+  O["Observar la carga"] --> D["Decidir el ajuste"]
+  D --> P["Preparar la nueva capacidad"]
+  P --> V["Comprobar el servicio"]
+  V --> O
+```
+
+### Qué observar {#5-métricas-para-decidir-y-métricas-para-verificar}
+
+Las métricas ayudan a responder tres preguntas:
+
+- **¿Cuánto trabajo llega?** Solicitudes por segundo o tareas entrantes.
+- **¿Qué componente está al límite?** CPU, memoria, entrada/salida y trabajo pendiente.
+- **¿Cómo responde el servicio?** Tiempo de respuesta, errores y operaciones completadas.
+
+Un promedio puede ocultar un reparto desigual: una réplica puede estar saturada
+mientras las demás apenas trabajan. Revisa las métricas de cada réplica y las
+dependencias antes de concluir que faltan servidores.
+
+Si aumenta el tráfico y el sistema sigue respondiendo dentro del objetivo, quizá
+la capacidad actual sea suficiente. La decisión debe considerar también el
+margen disponible y el tiempo necesario para preparar recursos adicionales.
+
+### Pedir capacidad y tenerla lista {#6-objetivo-límites-y-capacidad-útil}
+
+Pedir más réplicas no significa que ya puedan atender solicitudes. Deben iniciarse,
+cargar su configuración y estar preparadas. Un pico previsible exige anticipar
+ese tiempo; un cambio reactivo necesita margen para responder.
+
+También hay que evitar las **oscilaciones**: añadir y retirar recursos una y otra
+vez por variaciones breves. Los períodos de observación y estabilización deben
+dar tiempo a ver el efecto de cada cambio.
+
+<details className={styles.detail}>
+<summary>Detalle de AWS · Auto Scaling, métricas y warmup</summary>
+
+Un **Auto Scaling Group (ASG)** gestiona un grupo de instancias EC2. En un grupo
+de instancias equivalentes, estos valores expresan los límites y el objetivo:
+
+| Configuración | Valor de ejemplo | Qué indica |
+|---|---|---|
+| Mínimo | 2 | Límite inferior de la capacidad deseada |
+| Deseado | 4 | Cantidad que el grupo intenta mantener |
+| Máximo | 8 | Límite superior de la capacidad deseada |
+
+Con esa configuración, el grupo intenta mantener cuatro instancias. El máximo
+no crea ocho ni reserva capacidad. Si una instancia falla y se reemplaza para
+volver a cuatro, se recupera el objetivo; no se está escalando por más demanda.
+Las instancias pueden estar arrancando o retirándose, así que lo deseado puede
+diferir de lo disponible en ese momento.
+[Capacidad y límites](https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-capacity-limits.html).
+
+Un **balanceador** reparte tráfico; el ASG gestiona la cantidad de instancias.
+Son funciones diferentes que pueden trabajar juntas.
+[Integración con balanceadores](https://docs.aws.amazon.com/autoscaling/ec2/userguide/autoscaling-load-balancer.html).
+
+Una política de **seguimiento de objetivo, o target tracking**, busca mantener
+una métrica de utilización cerca de un valor elegido. Necesita una señal que
+responda proporcionalmente al cambio de capacidad. Las solicitudes por destino
+pueden servir si reflejan la carga por réplica. El total de solicitudes del
+balanceador no sirve para ese fin: añadir instancias no reduce el tráfico total.
+La latencia tampoco cambia necesariamente de forma proporcional.
+[Selección de métricas](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html).
+
+El **warmup** es el período de estabilización antes de incorporar las métricas de
+una instancia nueva al conjunto usado para escalar. Ayuda a evitar decisiones
+basadas en el consumo transitorio del arranque. No comprueba por sí solo que la
+aplicación pueda atender tráfico: las comprobaciones de salud y las tareas de
+inicialización cumplen otras funciones.
+[Warmup de instancias](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-default-instance-warmup.html).
+
+</details>
+
+## 5. Por qué añadir recursos puede no ayudar {#7-qué-puede-limitar-el-escalado-horizontal}
+
+El escalado funciona cuando aumenta la capacidad del componente que limita el
+trabajo. Si el límite está en otra parte, añadir réplicas puede no mejorar nada.
+
+<KnowledgeBlock kind="example" title="La espera está en la base de datos">
+
+Una API tiene CPU baja, pero responde lentamente porque espera consultas a una
+base de datos saturada. Se duplican las réplicas de la API y la espera continúa.
+
+Ahora puede haber más solicitudes simultáneas contra la misma base de datos.
+El siguiente paso es investigar esa dependencia y la concurrencia que soporta,
+antes de volver a aumentar las réplicas de la API.
+
+</KnowledgeBlock>
+
+El diseño también debe permitir repartir el trabajo. Si una réplica conserva en
+su memoria la única copia de una sesión, otra réplica podría no tener la información
+necesaria para continuarla.
+
+Una capa **sin estado local imprescindible entre solicitudes** puede añadir o
+reemplazar réplicas con más flexibilidad. Sigue teniendo datos, pero el estado que
+debe compartirse o sobrevivir se conserva fuera de esas réplicas. Ese almacenamiento
+también tiene que soportar la carga.
+[Diseño sin estado](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_mitigate_interaction_failure_stateless.html).
+
+Además, más operaciones simultáneas deben conservar la corrección del sistema.
+Y tener más réplicas no demuestra por sí solo tolerancia a fallos: también importan
+su ubicación y las dependencias que comparten, como vimos en
+[infraestructura global](/theory/aws/fundamentos/infraestructura-global).
+
+## 6. Reducir capacidad y comprobar el resultado {#8-reducir-capacidad-también-forma-parte-del-diseño}
+
+Cuando baja la demanda, reducir recursos evita mantener capacidad ociosa. Pero
+antes de retirar una réplica hay que dejar de asignarle trabajo y decidir qué
+ocurrirá con lo que todavía está procesando.
+
+<KnowledgeBlock kind="example" title="CPU baja, tarea todavía en curso">
+
+Un trabajador está procesando una tarea larga y conserva su progreso solo en
+memoria. Aunque consuma poca CPU, apagarlo puede hacer que ese progreso se pierda.
+
+Antes de retirarlo, el diseño debe permitir terminar la tarea o recuperarla y
+repetirla de forma segura.
+
+</KnowledgeBlock>
+
+En EC2 Auto Scaling, los **lifecycle hooks** permiten coordinar tareas durante el
+arranque o la retirada. El comportamiento de preparación y cierre depende de lo
+que se configure.
+[Ciclo de vida de instancias](https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html).
+
+Después de aumentar o reducir capacidad, vuelve a observar el servicio: cuánto
+trabajo completa, cuánto tarda y cuántas operaciones fallan. **El cambio tiene
+éxito si consigue el resultado esperado para esa carga.**
+
+La **latencia** es el tiempo que tarda una operación. Para detectar solicitudes
+lentas que el promedio puede ocultar, se puede observar el **percentil 95 o p95**.
+Un p95 de 200 ms indica que aproximadamente el 95 % de las observaciones del
+período tarda 200 ms o menos; el resto puede tardar más. No es el promedio ni el
+máximo.
+[Estadísticas de CloudWatch](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Statistics-definitions.html).
+
+Si el ajuste no mejora el resultado, revisa el reparto, las dependencias, los
+límites y la capacidad realmente preparada. Alcanzar el máximo configurado no
+garantiza poder cubrir la demanda.
+
+<span id="10-errores-frecuentes" />
+
+## Antes de pasar al quiz {#11-criterio-para-continuar}
+
+<KnowledgeBlock kind="check" title="Explica una subida y una bajada de demanda">
+
+Elige si cambiarías el tamaño o la cantidad de recursos. Explica qué observarías
+para decidir, cómo esperarías a que el cambio esté listo y cómo retirarías la
+capacidad sobrante sin perder trabajo. Después, indica qué resultado comprobarías.
+
+</KnowledgeBlock>
+
+</div>
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={awsScalingBank} />
+</div>
+
+## Referencias oficiales
+
+- [Elasticidad y adaptación a la demanda](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel-07.html).
+- [Capacidad deseada y límites de Auto Scaling](https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-capacity-limits.html).
+- [Métricas para seguimiento de objetivo](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html).
+
+## Para continuar
+
+[Disponibilidad y tolerancia a fallos](/theory/aws/fundamentos/disponibilidad-tolerancia-fallos).

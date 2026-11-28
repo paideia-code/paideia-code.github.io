@@ -1,15 +1,35 @@
 ---
 title: Problemas de testing
 description: Fallos habituales que reducen la confianza en las pruebas.
-sidebar_position: 5
+sidebar_position: 4
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Problemas de testing
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Problemas de testing"
+  description="Fallos habituales que reducen la confianza en las pruebas."
+/>
 
-Una suite pierde valor cuando es inestable, lenta o produce señales que no representan el comportamiento real.
+<ContentMeta area="Testing y calidad" type="índice" />
 
+Una prueba vale lo que vale la **confianza** que da. Pruebas que fallan sin motivo, que pasan cuando hay un problema o que tardan demasiado enseñan al equipo a ignorarlas, y entonces dejan de proteger. Estas páginas describen los problemas más comunes, cómo reconocerlos y cómo corregirlos.
 
-<SidebarCards />
+| Problema | Síntoma | Consecuencia |
+|---|---|---|
+| [Flaky tests](/theory/testing-calidad/problemas/flaky-tests/) | a veces pasa, a veces falla | se ignoran los fallos |
+| [Falsos positivos](/theory/testing-calidad/problemas/falsos-positivos/) | falla con código correcto | trabajo perdido, desconfianza |
+| [Falsos negativos](/theory/testing-calidad/problemas/falsos-negativos/) | pasa con código incorrecto | defectos en producción |
+| [Pruebas lentas](/theory/testing-calidad/problemas/pruebas-lentas/) | feedback tardío | se ejecutan menos |
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Pruebas inestables (flaky)](/theory/testing-calidad/problemas/flaky-tests/) | Pruebas que cambian de resultado sin cambios relevantes en el código. |
+| [Falsos positivos](/theory/testing-calidad/problemas/falsos-positivos/) | Resultados que indican un problema cuando el comportamiento es correcto. |
+| [Falsos negativos](/theory/testing-calidad/problemas/falsos-negativos/) | Pruebas que pasan aunque exista un problema real. |
+| [Pruebas lentas](/theory/testing-calidad/problemas/pruebas-lentas/) | Pruebas cuyo coste retrasa el feedback del equipo. |
+

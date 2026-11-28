@@ -1,0 +1,113 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Builder"
+description: "Construir un objeto complejo paso a paso, con nombres claros y validación antes de crearlo."
+sidebar_position: 3
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/builder
+learning_id: design-patrones-mantenibilidad-builder
+learning_type: patrón
+---
+
+import {briefBank} from './builder-questions';
+import {builderExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" topics={['Creacional']} />
+
+<KnowledgeBlock kind="summary" title="Builder en 30 segundos">
+
+- Un objeto tiene muchos campos, varios opcionales, y su constructor se vuelve ilegible.
+- Un constructor auxiliar (builder) recibe los valores con métodos con nombre y crea el objeto al final, validándolo una sola vez.
+- El objeto resultante puede ser inmutable y nunca existe a medio construir.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un curso tiene título, profesor, fecha de inicio, cupo máximo, idioma, si emite certificado, precio y nivel. El constructor queda así:
+
+```java
+new Curso("Diseño de software", profesor, inicio, 40, "es", true, null, Nivel.INTERMEDIO);
+```
+
+¿El `40` es el cupo o la duración? ¿Qué significa ese `null`? Añadir un campo cambia todas las llamadas, y crear el objeto vacío para rellenarlo con *setters* deja un curso inválido durante un rato (sin título, sin profesor).
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Builder">
+**Builder** separa la construcción de un objeto complejo de su representación. Un objeto auxiliar acumula los valores mediante métodos con nombre y, al final, valida el conjunto y crea el objeto completo.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Curso {
+    -titulo
+    -profesor
+    -cupo
+    -certificado
+  }
+  class CursoBuilder {
+    +titulo(t) CursoBuilder
+    +profesor(p) CursoBuilder
+    +cupo(n) CursoBuilder
+    +conCertificado() CursoBuilder
+    +build() Curso
+  }
+  CursoBuilder ..> Curso : crea y valida
+```
+
+Cada método del builder devuelve el propio builder, lo que permite encadenar llamadas legibles. `build()` es el único lugar donde se comprueban las reglas («un curso necesita título y profesor; el cupo es positivo») y donde nace el objeto, que puede ser inmutable.
+
+El libro GoF describe además un «director» que conoce la secuencia de pasos para armar representaciones distintas. En el código actual lo más común es la variante fluida que ves aquí; el director aparece cuando la misma secuencia de construcción debe producir resultados diferentes.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Construcción legible y validada en un solo punto"
+  java={builderExample.java}
+  typescript={builderExample.typescript}
+/>
+
+En TypeScript, cuando todos los campos son datos simples, un objeto literal con parámetros nombrados (`new Curso({ titulo, profesor, cupo })`) resuelve gran parte del problema sin builder. El builder sigue aportando cuando la construcción tiene pasos, valores por defecto calculados o validaciones que involucran varios campos.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El objeto tiene muchos parámetros, varios opcionales o del mismo tipo. | Tiene dos o tres campos obligatorios: un constructor normal es más simple. |
+| Quieres un objeto inmutable que nunca exista en un estado inválido. | El lenguaje ya ofrece parámetros con nombre y valores por defecto que resuelven la legibilidad. |
+| La validación involucra varios campos a la vez. | El builder solo copia campos sin validar nada: es código extra sin beneficio. |
+
+## Errores comunes
+
+- **No validar en `build()`.** Sin validación, el builder solo traslada el problema del constructor ilegible.
+- **Dejar el builder reutilizable con estado compartido** entre construcciones distintas, lo que mezcla valores de un objeto en otro.
+- **Exponer *setters* en el objeto final**, que anulan la ventaja de construirlo completo.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Builder">
+Ganamos **legibilidad** en cada creación, valores por defecto explícitos y objetos **siempre válidos**. Pagamos con una clase auxiliar que duplica los campos y debe mantenerse sincronizada con el objeto. Las herramientas de generación de código (Lombok en Java, por ejemplo) reducen ese coste.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se combina con:** [inmutabilidad](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inmutabilidad/): el builder es la forma habitual de crear objetos inmutables con muchos campos.
+- **Se combina con:** [Composite](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/composite/): un builder puede armar estructuras de árbol paso a paso.
+- **Se confunde con:** [Abstract Factory](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/abstract-factory/): la fábrica crea familias de objetos de una vez; el builder arma un objeto en varios pasos.
+- **Principio que aplica:** [Encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/): las reglas de construcción viven en un solo lugar.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- Joshua Bloch, *Effective Java*, 3.ª ed., ítem 2: «Consider a builder when faced with many constructor parameters».
+- [Refactoring.Guru — Builder](https://refactoring.guru/es/design-patterns/builder).

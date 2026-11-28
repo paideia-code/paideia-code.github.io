@@ -1,0 +1,103 @@
+---
+title: "Responsabilidad única (SRP)"
+description: "Que cada módulo tenga un solo motivo de cambio: reunir lo que cambia por la misma razón y separar lo que cambia por razones distintas."
+sidebar_position: 10
+learning_id: design-principles-responsabilidad-unica
+learning_type: principio
+---
+
+import {briefBank} from './responsabilidad-unica-questions';
+import {srpExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Responsabilidad única (SRP) en 30 segundos">
+
+- Un módulo debería responder ante **un solo actor**: la persona o grupo que pide sus cambios.
+- Se reúne lo que cambia **por la misma razón** y se separa lo que cambia **por razones distintas**.
+- No significa «hacer una sola cosa» ni «un método por clase»: se mide por motivos de cambio, no por tamaño.
+
+</KnowledgeBlock>
+
+## El problema
+
+La clase `Certificado` calcula si la estudiante completó el curso (regla académica), decide si corresponde mención honrosa (regla de coordinación académica) y dibuja el PDF con logos y colores (diseño de marketing). Marketing pide cambiar la tipografía; el desarrollador, al tocar la clase, rompe sin querer el cálculo de la mención, que compartía un método auxiliar.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Responsabilidad única (SRP)">
+El **principio de responsabilidad única** (la S de SOLID) dice, en la formulación de Robert C. Martin, que *un módulo debe ser responsable ante uno, y solo un, actor*. Un actor es quien origina los cambios: un área del negocio, un rol, un sistema externo. Si dos actores piden cambios en el mismo módulo, sus cambios pueden interferir.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Antes
+    C["Certificado<br/>elegibilidad + mención + PDF"]
+  end
+  subgraph Después
+    E["ReglaElegibilidad<br/>actor: académico"]
+    M["ReglaMencion<br/>actor: coordinación"]
+    R["RenderCertificadoPdf<br/>actor: marketing"]
+  end
+```
+
+Cómo reconocer las responsabilidades:
+
+1. **Lista los cambios probables** y quién los pediría. «Cambiar la nota mínima» lo pide el área académica; «cambiar los colores», marketing.
+2. **Agrupa por actor.** Lo que siempre cambia junto, por el mismo pedido, va junto.
+3. **Busca código compartido entre actores**: un método auxiliar usado por dos responsabilidades es el lugar donde un cambio rompe al otro.
+
+Dos malentendidos frecuentes: SRP no exige clases diminutas (una clase con diez métodos sobre la misma regla está bien), y no se aplica a funciones sino a **módulos** (para funciones existe la regla de «hacer una sola cosa», que es otra idea). Y como todo principio, se aplica donde hay cambios reales o probables; separar por motivos imaginarios solo añade piezas.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una clase por actor"
+  java={srpExample.java}
+  typescript={srpExample.typescript}
+/>
+
+El pedido de marketing ahora solo toca `RenderCertificadoPdf`, y no hay código compartido con las reglas académicas que pueda romperse. Cada regla se prueba con un `Progreso` en memoria.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Un módulo recibe cambios de actores distintos. | Todo el módulo cambia siempre por el mismo motivo. |
+| Un cambio de un área rompió algo de otra. | Separar crearía clases que siempre cambian juntas. |
+| El módulo es difícil de nombrar sin usar «y». | — |
+
+## Errores comunes
+
+- **Contar métodos o líneas** para decidir si hay «demasiadas responsabilidades».
+- **Clases de un método** que dispersan una misma regla.
+- **Código auxiliar compartido** entre responsabilidades distintas.
+- **Separar por motivos imaginarios.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Responsabilidad única (SRP)">
+Ganamos **cambios de un actor que no afectan a otro**. Pagamos con más clases y con un coordinador que las une; si las separaciones no corresponden a motivos reales, solo queda la fragmentación.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Caso particular de:** [separación de responsabilidades](/theory/diseno-arquitectura/principios/mantenibilidad/separacion-responsabilidades/).
+- **Se evalúa con:** [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/).
+- **Parte de:** [SOLID](/theory/diseno-arquitectura/principios/mantenibilidad/solid/).
+- **A nivel de paquetes:** [cohesión de paquetes](/theory/diseno-arquitectura/modulos/cohesion-paquetes/) (CCP).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Robert C. Martin — The Single Responsibility Principle](https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html).
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulo 7.

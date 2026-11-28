@@ -1,0 +1,77 @@
+---
+title: OpenAPI
+description: Especificación para describir APIs HTTP.
+sidebar_position: 6
+slug: /datos-comunicacion/apis-contratos/openapi
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="especificación" />
+
+<KnowledgeBlock kind="summary" title="OpenAPI en 30 segundos">
+
+- **OpenAPI** es la especificación estándar para describir APIs HTTP en YAML o JSON: rutas, parámetros, cuerpos, respuestas, errores y seguridad.
+- Un documento OpenAPI genera documentación interactiva, clientes tipados, servidores simulados y validaciones.
+- La versión actual es 3.1, alineada con JSON Schema.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="OpenAPI">
+
+La **OpenAPI Specification** (antes Swagger) es un formato independiente del lenguaje para describir interfaces REST de modo que personas y máquinas puedan entender sus capacidades sin acceder al código.
+
+</KnowledgeBlock>
+
+## Fragmento
+
+```yaml
+openapi: 3.1.0
+info: { title: API de inscripciones, version: 1.4.0 }
+paths:
+  /cursos/{cursoId}/inscripciones:
+    post:
+      summary: Inscribir a un estudiante
+      parameters:
+        - { name: cursoId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudInscripcion' }
+      responses:
+        '201': { description: Inscripción creada }
+        '409': { description: Sin cupos, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problema' } } } }
+```
+
+| Uso | Herramientas |
+|---|---|
+| Documentación | Swagger UI, Redoc |
+| Clientes y servidores | OpenAPI Generator |
+| Linter de estilo | Spectral |
+| Pruebas de contrato | Schemathesis, Prism |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Tipos del frontend generados">
+
+El frontend genera sus tipos TypeScript desde el OpenAPI en cada construcción. Cuando el backend renombra un campo en el contrato, la compilación del frontend falla y señala dónde se usa, en lugar de descubrirlo en producción.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Especificación desactualizada respecto del código.
+- Respuestas de error sin describir.
+- Esquemas inline repetidos en lugar de componentes reutilizables.
+
+## Relaciones
+
+- **Enfoque:** [Contract-first](/theory/datos-comunicacion/apis-contratos/contract-first/).
+- **Esquemas:** [Esquemas](/theory/datos-comunicacion/representacion-datos/esquemas/).
+- **Documentación:** [Documentación de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/documentacion/).
+
+## Fuentes
+
+- [OpenAPI Specification](https://spec.openapis.org/oas/latest.html).
+- [OpenAPI Initiative — Learn](https://learn.openapis.org/).

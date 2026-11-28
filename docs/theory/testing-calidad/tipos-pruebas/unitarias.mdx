@@ -3,9 +3,50 @@ title: Pruebas unitarias
 description: Verificación aislada de una unidad pequeña de comportamiento.
 sidebar_position: 1
 ---
-<UnderConstruction />
 
-# Pruebas unitarias
+<ContentMeta area="Testing y calidad" level="básico" type="concepto" />
 
-Las pruebas unitarias verifican una unidad con dependencias controladas y feedback rápido.
+<KnowledgeBlock kind="summary" title="Pruebas unitarias en 30 segundos">
 
+- Una **prueba unitaria** verifica una unidad pequeña de comportamiento (una función, una clase, un agregado) de forma aislada y rápida.
+- Sigue la estructura **Preparar, Actuar, Comprobar** (*Arrange, Act, Assert*) y comprueba un comportamiento por prueba.
+- Debe probar **qué** hace la unidad (resultado observable), no **cómo** lo hace, para no romperse con cada refactorización.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas unitarias">
+
+Una **prueba unitaria** ejercita una unidad de código sin depender de recursos lentos o no deterministas (red, disco, reloj, base de datos), que se sustituyen o se dejan fuera de la unidad.
+
+</KnowledgeBlock>
+
+## Estructura
+
+```java
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una prueba atada a la implementación">
+
+Una prueba verifica que `calcularPromedio` llama tres veces a `sumar` con ciertos argumentos. Al optimizar el cálculo, la prueba falla aunque el promedio siga siendo correcto. Comprobar solo el resultado (`promedio([6, 5, 7]) == 6`) protege el comportamiento sin bloquear cambios internos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Varias comprobaciones no relacionadas en una sola prueba.
+- Verificar detalles internos en lugar de resultados.
+- Pruebas que dependen de la fecha actual o del orden de ejecución.
+
+## Relaciones
+
+- **Aislamiento:** [Test doubles](/theory/testing-calidad/practicas/test-doubles/).
+- **Práctica:** [TDD](/theory/testing-calidad/practicas/tdd/).
+- **Reparto:** [Pirámide de pruebas](/theory/testing-calidad/fundamentos/test-pyramid/).
+
+## Fuentes
+
+- [JUnit 5 — User Guide](https://junit.org/junit5/docs/current/user-guide/).
+- [Martin Fowler — Unit Test](https://martinfowler.com/bliki/UnitTest.html).

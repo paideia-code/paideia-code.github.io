@@ -1,0 +1,108 @@
+---
+title: Mensajería asíncrona
+description: "Comunicar componentes enviando mensajes a un intermediario, sin esperar a que el receptor los procese."
+sidebar_position: 2
+learning_id: design-architecture-comunicacion-integracion-message-queues
+learning_type: técnica
+slug: /diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: tecnica
+---
+
+import {briefBank} from './mensajeria-asincrona-questions';
+import {asyncMessagingExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Mensajería asíncrona en 30 segundos">
+
+- El emisor deja un **mensaje** en un intermediario (cola o *broker*) y sigue con su trabajo.
+- El receptor lo procesa cuando puede: no tienen que estar disponibles al mismo tiempo.
+- Desacopla en el tiempo y absorbe picos, a cambio de entregas duplicadas, desorden y flujos más difíciles de seguir.
+
+</KnowledgeBlock>
+
+## El problema
+
+Al aprobar un curso, la plataforma genera el certificado (3 s), envía un correo (1 s), actualiza el expediente en el ERP de la universidad (a veces 20 s) y notifica al profesor. Hacerlo todo dentro de la petición del profesor que pone la nota final la vuelve lenta y frágil: si el ERP no responde, la nota no se guarda.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Mensajería asíncrona">
+La **mensajería asíncrona** comunica componentes mediante mensajes que pasan por un intermediario (RabbitMQ, Kafka, Amazon SQS, Azure Service Bus). El emisor publica y continúa; el receptor consume cuando está listo. El intermediario guarda los mensajes mientras tanto.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  N[Servicio de notas] -->|"CursoAprobado"| B[(Broker)]
+  B --> C[Certificados]
+  B --> M[Correo]
+  B --> E[Integración ERP]
+```
+
+Al pasar a mensajes cambian las preguntas de diseño:
+
+| Pregunta | Por qué importa |
+|---|---|
+| ¿Qué garantía de entrega hay? | Casi siempre es «al menos una vez»: el receptor debe tolerar duplicados. Ver [garantías de entrega](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/). |
+| ¿Importa el orden? | Muchos brokers solo lo garantizan dentro de una partición o cola. |
+| ¿Qué pasa con un mensaje que siempre falla? | Va a una [Dead Letter Queue](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/) para revisarlo. |
+| ¿Cómo se publica sin perder mensajes? | Con [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/). |
+| ¿Cómo sabe el usuario que terminó? | Estados visibles («Generando certificado…») o una notificación. |
+
+Hay dos tipos de mensaje con intenciones distintas: un **comando** pide algo a un receptor concreto («GenerarCertificado»); un **evento** anuncia algo que ya ocurrió («CursoAprobado») y puede interesar a muchos.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Publicar un evento y consumirlo de forma idempotente"
+  java={asyncMessagingExample.java}
+  typescript={asyncMessagingExample.typescript}
+/>
+
+El profesor recibe la confirmación en milisegundos. Si el ERP está caído, los mensajes esperan en su cola y se procesan cuando vuelva, sin afectar a la nota ni al certificado.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El trabajo puede hacerse después de responder al usuario. | El usuario necesita el resultado para continuar. |
+| Hay que absorber picos o integrar sistemas lentos o poco disponibles. | El flujo es simple y una llamada directa con timeout basta. |
+| Varios componentes deben reaccionar al mismo hecho. | El equipo no puede operar un broker ni manejar duplicados y desorden. |
+
+## Errores comunes
+
+- **Asumir entrega exactamente una vez** y no deduplicar.
+- **Publicar fuera de la transacción**, perdiendo mensajes si el proceso cae entre medio.
+- **Confirmar (*ack*) antes de procesar**, perdiendo el mensaje si falla.
+- **Flujos invisibles**: nadie sabe dónde está un mensaje ni por qué no llegó.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Mensajería asíncrona">
+Ganamos **desacoplamiento temporal**, absorción de picos y tolerancia a fallos del receptor. Pagamos con consistencia eventual, duplicados, posible desorden, un broker que operar y flujos más difíciles de depurar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa a:** [request-response](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/request-response/).
+- **Estilos:** [colas](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/) y [publish-subscribe](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub/).
+- **Garantías:** [garantías de entrega](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/), [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/) y [DLQ](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/).
+- **A escala de sistema:** la [arquitectura dirigida por eventos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003. [Catálogo en línea](https://www.enterpriseintegrationpatterns.com/patterns/messaging/).
+- [RabbitMQ — tutoriales](https://www.rabbitmq.com/tutorials).
+- [Microsoft — Comunicación asíncrona basada en mensajes](https://learn.microsoft.com/es-es/dotnet/architecture/microservices/architect-microservice-container-applications/asynchronous-message-based-communication).

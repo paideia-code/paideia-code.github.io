@@ -1,21 +1,25 @@
 ---
-title: Principios de seguridad
-description: Principios para reducir la superficie de ataque y mantener controles de protección independientes.
+title: "Principios de seguridad"
+description: "Proteger datos y operaciones con controles adecuados a cada riesgo."
 sidebar_position: 5
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-# Principios de seguridad
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Principios de seguridad"
+  description="Proteger datos y operaciones con controles adecuados a cada riesgo."
+/>
 
-La [seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/) es el atributo superior de esta familia. Estos principios limitan el impacto de errores o compromisos y distribuyen la protección entre varias capas.
+Los principios de [seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/) orientan cómo limitar accesos y reducir el impacto de un uso indebido. Ayudan a elegir controles según los datos, las operaciones y las amenazas del sistema.
 
-import SidebarCards from '@site/src/components/SidebarCards';
+| Entrada | Aporte y relaciones |
+|---|---|
+| [Defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/) | Combinar controles complementarios para reducir el impacto del fallo de uno de ellos. |
+| [Mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/) | Conceder únicamente los permisos necesarios para cada responsabilidad. |
+| [Secure by default](/theory/diseno-arquitectura/principios/seguridad/secure-by-default/) | Partir de una configuración que conserve la protección sin exigir ajustes posteriores. |
+| [Reducir la superficie de ataque](/theory/diseno-arquitectura/principios/seguridad/reducir-superficie-ataque/) | Limitar capacidades y accesos expuestos a lo que realmente necesita el sistema. |
 
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-La [separación de responsabilidades](/theory/diseno-arquitectura/principios/mantenibilidad/separacion-responsabilidades/) ayuda a mantener límites de seguridad claros. Las aplicaciones concretas se describen en las [técnicas de seguridad](/theory/diseno-arquitectura/tecnicas/seguridad/).
+Aplica estos criterios con las [técnicas y patrones de seguridad](/theory/diseno-arquitectura/seguridad/).

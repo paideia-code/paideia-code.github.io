@@ -3,9 +3,58 @@ title: Programación imperativa
 description: Paradigma que expresa cambios de estado mediante instrucciones y secuencias.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Programación imperativa
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-La programación imperativa describe cómo obtener un resultado mediante instrucciones que modifican estado y controlan el flujo.
+<KnowledgeBlock kind="summary" title="Programación imperativa en 30 segundos">
 
+- La **programación imperativa** describe **cómo** llegar al resultado: una secuencia de instrucciones que leen y modifican estado.
+- Sus piezas son asignación, secuencia, condicionales y bucles; la **programación estructurada** añade funciones y elimina los saltos arbitrarios.
+- Es el modelo más cercano al hardware y la base de casi todos los lenguajes.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Programación imperativa">
+
+La **programación imperativa** expresa un programa como órdenes que cambian el estado de la memoria paso a paso. La programación **procedural** la organiza en procedimientos reutilizables.
+
+</KnowledgeBlock>
+
+## Cómo se ve
+
+```ts
+let suma = 0;
+let aprobados = 0;
+for (const nota of notas) {
+  suma += nota;
+  if (nota >= 4.0) aprobados++;
+}
+const promedio = suma / notas.length;
+```
+
+El lector sigue el estado (`suma`, `aprobados`) a lo largo del bucle. Es directo y eficiente; el coste aparece cuando el estado es compartido o largo, porque entender una línea exige saber qué pasó antes.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un algoritmo con estado local">
+
+Calcular la racha más larga de asistencias consecutivas de un estudiante es natural en estilo imperativo: un contador actual, un máximo, y un bucle que los actualiza. Todo el estado es local a la función, así que la mutación no se filtra.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Mutar estado global o compartido desde muchas funciones.
+- Funciones largas con muchas variables que cambian, difíciles de seguir.
+
+## Relaciones
+
+- **Contraste:** [Programación declarativa](/theory/programacion-lenguajes/paradigmas/declarativo/) y [funcional](/theory/programacion-lenguajes/paradigmas/funcional/).
+- **Organiza el estado en objetos:** [Orientación a objetos](/theory/programacion-lenguajes/paradigmas/orientacion-objetos/).
+
+## Fuentes
+
+- Edsger W. Dijkstra, «Go To Statement Considered Harmful», *Communications of the ACM*, 1968.
+- Robert W. Sebesta, *Concepts of Programming Languages*, 12.ª ed., capítulos 7 y 8.

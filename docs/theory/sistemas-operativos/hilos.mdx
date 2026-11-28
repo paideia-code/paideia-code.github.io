@@ -1,0 +1,59 @@
+---
+title: Hilos
+description: Flujos de ejecución que comparten recursos dentro de un proceso.
+sidebar_position: 3
+slug: /fundamentos/sistemas/hilos
+---
+
+<ContentMeta area="Sistemas operativos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Hilos en 30 segundos">
+
+- Un **hilo** es un flujo de ejecución dentro de un proceso, con su propia pila y registros.
+- Los hilos de un proceso **comparten** memoria y descriptores: comunicarse es barato, pero el acceso concurrente exige sincronización.
+- Crear y cambiar de hilo es más barato que hacerlo con procesos, aunque no gratis.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Hilos">
+
+Un **hilo** (*thread*) es la unidad que el planificador asigna a la CPU. Todos los hilos de un proceso ven el mismo espacio de direcciones; cada uno conserva su contador de programa, sus registros y su pila.
+
+</KnowledgeBlock>
+
+## Qué comparten y qué no
+
+| Comparten los hilos del proceso | Propio de cada hilo |
+|---|---|
+| Memoria (heap, variables globales) | Pila y variables locales |
+| Archivos y sockets abiertos | Registros y contador de programa |
+| Permisos y entorno | Estado (listo, bloqueado…) |
+
+Los hilos del núcleo los planifica el sistema operativo y pueden correr en paralelo en varios núcleos. Algunos entornos añaden **hilos ligeros** gestionados por el runtime, que se multiplexan sobre pocos hilos del sistema: los *virtual threads* de Java 21 o las *goroutines* de Go permiten miles o millones de tareas bloqueantes con poca memoria.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Atender peticiones con un pool de hilos">
+
+Un servidor Java con un pool de 200 hilos atiende 200 peticiones a la vez. Si cada una espera 300 ms a la base de datos, el servidor está limitado a unas 670 peticiones por segundo aunque la CPU esté ociosa. Con *virtual threads*, cada espera libera el hilo del sistema, y el límite pasa a ser la base de datos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Compartir estructuras mutables entre hilos sin sincronización.
+- Crear un hilo nuevo por tarea sin límite, agotando memoria.
+- Bloquear el único hilo de un bucle de eventos (en Node.js, por ejemplo) con trabajo de CPU.
+
+## Relaciones
+
+- **Contenedor:** [Procesos](/theory/fundamentos/sistemas/procesos/).
+- **Riesgos y herramientas:** [Concurrencia y sincronización](/theory/fundamentos/sistemas/concurrencia/).
+- **Modelos en los lenguajes:** [Concurrencia](/theory/programacion-lenguajes/modelos-ejecucion/concurrencia/).
+
+## Fuentes
+
+- Arpaci-Dusseau, [*Operating Systems: Three Easy Pieces*](https://pages.cs.wisc.edu/~remzi/OSTEP/), capítulos 26 y 27.
+- [JEP 444 — Virtual Threads](https://openjdk.org/jeps/444).

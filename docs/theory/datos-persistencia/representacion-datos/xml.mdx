@@ -1,0 +1,69 @@
+---
+title: XML
+description: Lenguaje de marcado extensible para datos estructurados.
+sidebar_position: 2
+slug: /datos-comunicacion/representacion-datos/xml
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="formato" />
+
+<KnowledgeBlock kind="summary" title="XML en 30 segundos">
+
+- **XML** representa datos como un árbol de **elementos** con atributos y texto, delimitados por etiquetas.
+- Admite **espacios de nombres**, esquemas formales (XSD), firmas y transformaciones (XSLT), por eso sigue presente en integraciones empresariales, documentos y estándares públicos.
+- Es más verboso que JSON; su procesamiento debe protegerse contra ataques como **XXE**.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="XML">
+
+**XML** (Extensible Markup Language) es un lenguaje de marcado del W3C para representar documentos y datos estructurados. Un documento **bien formado** cumple la sintaxis; uno **válido** cumple además un esquema.
+
+</KnowledgeBlock>
+
+## Estructura
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<inscripcion xmlns="https://paideia.example/ns/academico" id="insc-981">
+  <estudiante id="17">Ana Pérez</estudiante>
+  <curso codigo="redes"/>
+  <fecha>2026-03-04</fecha>
+</inscripcion>
+```
+
+| Pieza | Uso |
+|---|---|
+| Elemento | estructura y contenido |
+| Atributo | metadatos simples del elemento |
+| Espacio de nombres | evitar choques entre vocabularios |
+| XSD | esquema con tipos y restricciones |
+| XPath / XSLT / XQuery | seleccionar, transformar y consultar |
+
+Formatos basados en XML: SOAP, SVG, RSS/Atom, documentos de oficina (OOXML, ODF) y facturación electrónica en muchos países.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Recibir un XML externo con seguridad">
+
+Un convenio entrega las matrículas en XML. Si el parser resuelve entidades externas, un archivo malicioso con `<!ENTITY x SYSTEM "file:///etc/passwd">` podría leer archivos del servidor (XXE). Desactivar DTD y entidades externas en el parser cierra la vulnerabilidad.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Parsers con entidades externas habilitadas.
+- Construir XML concatenando texto sin escapar `&` y `<`.
+- Ignorar los espacios de nombres al consultar con XPath.
+
+## Relaciones
+
+- **Consultas:** [XPath](/theory/datos-comunicacion/consulta-transformacion/xpath/) y [XQuery](/theory/datos-comunicacion/consulta-transformacion/xquery/).
+- **Protocolo:** [SOAP](/theory/programacion-lenguajes/tipos-aplicaciones/web/web-apis/soap/).
+
+## Fuentes
+
+- [W3C — Extensible Markup Language (XML) 1.0](https://www.w3.org/TR/xml/).
+- [OWASP — XML External Entity Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html).

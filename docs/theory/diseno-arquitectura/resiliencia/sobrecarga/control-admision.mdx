@@ -1,0 +1,101 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/resiliencia/control-admision
+title: "Control de admisión y límites de concurrencia"
+description: "Limitar cuánto trabajo acepta un servicio a la vez, para que trabaje bien al máximo de su capacidad en lugar de colapsar."
+sidebar_position: 4
+learning_id: design-tecnicas-resiliencia-control-admision
+learning_type: técnica
+---
+
+import {briefBank} from './control-admision-questions';
+import {controlAdmisionExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Control de admisión y límites de concurrencia en 30 segundos">
+
+- Un servicio tiene una **capacidad**; aceptar más trabajo del que puede procesar solo alarga las colas y la latencia de **todos**.
+- El **control de admisión** decide en la entrada si una petición se acepta o se rechaza rápidamente.
+- Un **límite de concurrencia** (cuántas en curso a la vez) es más robusto que un límite de tasa, porque se adapta a la latencia.
+
+</KnowledgeBlock>
+
+## El problema
+
+Al abrir las inscripciones, llegan 3 000 peticiones por segundo a una API que procesa 1 000. Todas se aceptan, se encolan en el servidor y compiten por CPU y conexiones. La latencia pasa de 100 ms a 20 segundos; los clientes abandonan por timeout y reintentan, con lo que llega aún más carga. El servicio procesa trabajo que nadie espera ya, y no completa ninguna inscripción.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Control de admisión y límites de concurrencia">
+El **control de admisión** es la decisión, en la entrada de un servicio, de aceptar o rechazar cada petición según la carga actual. Un **límite de concurrencia** fija cuántas peticiones pueden estar en proceso a la vez; las que superan el límite se rechazan al instante (o esperan poco en una cola corta), en lugar de degradar a todas.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  E[Peticiones] --> G{"¿En curso < límite?"}
+  G -- sí --> S[Procesar]
+  G -- no --> R["Rechazar rápido<br/>503 + Retry-After"]
+```
+
+¿Por qué concurrencia y no tasa? Por la **Ley de Little**: en curso = tasa × latencia. Si el servicio se vuelve lento (la base está cargada), con un límite fijo de tasa seguiría aceptando lo mismo y se saturaría; con un límite de concurrencia, al subir la latencia admite menos tasa automáticamente.
+
+Límites **adaptativos** (como el algoritmo de Netflix *concurrency-limits*, inspirado en el control de congestión de TCP) ajustan el límite solos: lo suben mientras la latencia se mantiene y lo bajan cuando empieza a crecer.
+
+Rechazar rápido es **mejor servicio** que aceptar todo: quien recibe un 503 puede reintentar más tarde o usar una alternativa, en lugar de esperar 20 segundos para obtener un timeout.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Límite de concurrencia en la entrada del servicio"
+  java={controlAdmisionExample.java}
+  typescript={controlAdmisionExample.typescript}
+/>
+
+El límite se calcula a partir de una prueba de carga: el punto en que la latencia empieza a crecer sin que suba el rendimiento. Por encima de ese punto, aceptar más peticiones solo empeora a todas.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El servicio puede recibir picos mayores que su capacidad. | La carga siempre está muy por debajo de la capacidad. |
+| La latencia se dispara bajo carga. | Cada petición rechazada es inaceptable: hace falta encolar (asíncrono) o escalar. |
+| Los clientes pueden reintentar o degradar. | — |
+
+## Errores comunes
+
+- **Aceptar todo y encolar sin límite**, con latencias de decenas de segundos.
+- **Límite fijo de tasa** que no reacciona cuando el servicio se vuelve lento.
+- **Rechazar sin `Retry-After`** ni mensaje claro.
+- **Límite calculado a ojo**, sin prueba de carga.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Control de admisión y límites de concurrencia">
+Ganamos **rendimiento estable** cerca del máximo, incluso con sobrecarga. Pagamos con peticiones rechazadas en los picos, que los clientes deben manejar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Variante centrada en clientes:** [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/).
+- **Decide qué rechazar:** [rechazo de carga](/theory/diseno-arquitectura/tecnicas/resiliencia/rechazo-carga/).
+- **Entre componentes:** [backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/).
+- **Por dependencia:** [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Netflix — Performance Under Load (concurrency-limits)](https://netflixtechblog.medium.com/performance-under-load-3e6fa9a60581).
+- [AWS Builders' Library — Using load shedding to avoid overload](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/).
+- [Google SRE — Handling Overload](https://sre.google/sre-book/handling-overload/).

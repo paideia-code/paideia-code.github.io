@@ -1,11 +1,66 @@
 ---
-title: Paralelismo
+title: "Paralelismo de datos y de tareas"
 description: Modelo de ejecución simultánea sobre varios recursos.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Paralelismo
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-El paralelismo ejecuta partes de un trabajo simultáneamente y requiere dividir tareas, coordinar resultados y controlar recursos compartidos.
+<KnowledgeBlock kind="summary" title="Paralelismo de datos y de tareas en 30 segundos">
 
+- El **paralelismo de datos** aplica la misma operación a muchas partes de los datos a la vez; el **de tareas** ejecuta tareas distintas al mismo tiempo.
+- Los lenguajes lo ofrecen con *fork/join*, streams paralelos, pools de trabajadores, GPU y librerías numéricas vectorizadas.
+- Solo compensa con trabajo de CPU suficiente y poca coordinación; mide antes y después.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Paralelismo de datos y de tareas">
+
+El **paralelismo**, desde el punto de vista del programador, consiste en expresar el trabajo de forma que el runtime pueda repartirlo entre varios núcleos. Las tareas deben ser independientes o combinarse con operaciones asociativas.
+
+</KnowledgeBlock>
+
+## Herramientas habituales
+
+| Herramienta | Tipo | Ejemplo |
+|---|---|---|
+| Fork/join | tareas recursivas | `ForkJoinPool` en Java |
+| Streams paralelos | datos | `lista.parallelStream().map(...)` |
+| Pool de procesos o workers | tareas | `multiprocessing` en Python, Web Workers |
+| Vectorización y GPU | datos | NumPy, CUDA |
+| Paralelismo distribuido | datos a gran escala | Spark, MapReduce |
+
+```java
+double total = notas.parallelStream()
+    .mapToDouble(Nota::valor)
+    .sum();
+```
+
+Sumar es asociativo, así que el orden en que se combinan los resultados parciales no altera el total (salvo diferencias de redondeo en coma flotante).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Paralelizar mal">
+
+Un stream paralelo que añade resultados a un `ArrayList` compartido pierde elementos o lanza excepciones, porque la lista no es segura entre hilos. Usar `collect(Collectors.toList())` deja que el runtime combine resultados parciales sin compartir estado.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Paralelizar colecciones pequeñas: la coordinación cuesta más que el trabajo.
+- Efectos secundarios dentro de operaciones paralelas.
+- Usar el pool común para tareas que bloquean en E/S.
+
+## Relaciones
+
+- **Fundamento:** [Paralelismo](/theory/fundamentos/sistemas/paralelismo/) en Sistemas operativos.
+- **Técnica:** [Divide y vencerás](/theory/fundamentos/algoritmos/divide-and-conquer/).
+- **Datos en flujo:** [Streams](/theory/programacion-lenguajes/modelos-ejecucion/streams/).
+
+## Fuentes
+
+- [Java Tutorials — Parallelism](https://docs.oracle.com/javase/tutorial/collections/streams/parallelism.html).
+- [Python — concurrent.futures](https://docs.python.org/3/library/concurrent.futures.html).

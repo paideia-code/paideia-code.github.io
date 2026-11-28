@@ -1,0 +1,45 @@
+---
+title: Estructuras de datos
+description: Formas de organizar datos para operar sobre ellos de manera eficaz.
+sidebar_position: 2
+slug: /fundamentos/estructuras-datos/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Estructuras de datos"
+  description="Formas de organizar datos para operar sobre ellos de manera eficaz."
+/>
+
+<ContentMeta area="Algoritmos y estructuras de datos" type="índice" />
+
+Una **estructura de datos** organiza la información para que ciertas operaciones sean baratas: acceder por posición, buscar por clave, insertar al principio, obtener el mínimo… Ninguna es la mejor en todo; cada una optimiza unas operaciones a costa de otras.
+
+Para elegir, pregunta primero **qué operaciones domina tu uso** y luego compara su coste en cada estructura. Las páginas de este grupo van de las secuencias (arrays, listas, pilas, colas) a las estructuras de búsqueda (tablas hash, árboles, heaps, índices) y a los grafos.
+
+| Necesito… | Estructura típica | Coste |
+|---|---|---|
+| Acceso por posición | Array | `O(1)` |
+| Buscar por clave | Tabla hash | `O(1)` promedio |
+| Buscar y mantener orden | Árbol balanceado | `O(log n)` |
+| Obtener siempre el mínimo o máximo | Heap | `O(log n)` al extraer |
+| Último en entrar, primero en salir | Pila | `O(1)` |
+| Primero en entrar, primero en salir | Cola | `O(1)` |
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Arrays](/theory/fundamentos/estructuras-datos/arrays/) | Colecciones contiguas de elementos accesibles por posición. |
+| [Listas enlazadas](/theory/fundamentos/estructuras-datos/listas-enlazadas/) | Secuencias de nodos conectados mediante referencias. |
+| [Pilas](/theory/fundamentos/estructuras-datos/pilas/) | Estructuras con política Last In, First Out. |
+| [Colas](/theory/fundamentos/estructuras-datos/colas/) | Estructuras con política First In, First Out. |
+| [Tablas hash](/theory/fundamentos/estructuras-datos/tablas-hash/) | Estructuras que asocian claves con valores mediante una función hash. |
+| [Árboles](/theory/fundamentos/estructuras-datos/arboles/) | Estructuras jerárquicas compuestas por nodos y relaciones padre-hijo. |
+| [Heaps](/theory/fundamentos/estructuras-datos/heaps/) | Árboles parcialmente ordenados para acceder eficientemente a extremos. |
+| [Grafos](/theory/fundamentos/estructuras-datos/grafos/) | Estructuras que representan entidades y sus relaciones. |
+| [Índices](/theory/fundamentos/estructuras-datos/indices/) | Estructuras auxiliares para localizar datos con mayor rapidez. |
+

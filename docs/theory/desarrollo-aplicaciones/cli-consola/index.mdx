@@ -1,0 +1,75 @@
+---
+title: CLI y consola
+description: Aplicaciones operadas mediante líneas de comandos y terminales.
+sidebar_position: 3
+slug: /desarrollo-software/tipos-aplicaciones/cli-consola/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="CLI y consola"
+  description="Aplicaciones operadas mediante líneas de comandos y terminales."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="CLI y consola en 30 segundos">
+
+- Una **CLI** se usa desde la terminal con comandos, opciones y argumentos; es ideal para automatizar y para usuarios técnicos.
+- Una buena CLI sigue convenciones: `--help`, códigos de salida (`0` éxito), salida a `stdout` y errores a `stderr`.
+- Es **componible**: su salida puede ser la entrada de otro programa, por eso conviene ofrecer un formato legible por máquinas (`--json`).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="CLI y consola">
+
+Una **aplicación de línea de comandos** recibe instrucciones como texto en una terminal o desde scripts. Su interfaz son los argumentos, las variables de entorno, la entrada y salida estándar y el código de salida.
+
+</KnowledgeBlock>
+
+## Convenciones
+
+| Elemento | Convención |
+|---|---|
+| Ayuda | `-h` / `--help`, con ejemplos |
+| Opciones | cortas (`-v`) y largas (`--verbose`) |
+| Salida | resultados a `stdout`, mensajes y errores a `stderr` |
+| Código de salida | `0` éxito, distinto de cero error |
+| Formato máquina | `--json` o `--output json` |
+| Peligro | confirmación o `--dry-run` en operaciones destructivas |
+
+```bash
+paideia importar matriculas.csv --semestre 2026-1 --dry-run
+paideia cursos listar --json | jq '.[] | select(.cupos == 0) | .nombre'
+```
+
+Librerías: picocli (Java), Click y Typer (Python), Cobra (Go), clap (Rust), Commander (Node.js).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Importar matrículas con seguridad">
+
+El importador de matrículas con `--dry-run` muestra «Se crearían 1 240 inscripciones, 12 filas con errores (ver errores.csv)» sin tocar la base de datos. Tras revisar, se ejecuta sin la opción. Al terminar, devuelve código `0` solo si todo se importó, para que un script programado detecte los fallos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Devolver `0` aunque haya habido errores.
+- Mezclar mensajes de progreso con la salida de datos.
+- Operaciones destructivas sin confirmación ni modo de prueba.
+
+## Relaciones
+
+- **Procesos:** [Procesos](/theory/fundamentos/sistemas/procesos/).
+- **Automatización:** [Batch y procesamiento de datos](/theory/desarrollo-software/tipos-aplicaciones/batch/).
+
+## Fuentes
+
+- [Command Line Interface Guidelines](https://clig.dev/).
+- [POSIX — Utility Conventions](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap12.html).

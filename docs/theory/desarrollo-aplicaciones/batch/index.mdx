@@ -1,0 +1,71 @@
+---
+title: Batch y procesamiento de datos
+description: Aplicaciones que procesan datos de forma programada o por lotes.
+sidebar_position: 6
+slug: /desarrollo-software/tipos-aplicaciones/batch/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Batch y procesamiento de datos"
+  description="Aplicaciones que procesan datos de forma programada o por lotes."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Batch y procesamiento de datos en 30 segundos">
+
+- Un proceso **batch** procesa un volumen grande de datos de una vez, normalmente programado (cada noche, al cerrar un periodo) y sin interacción.
+- Se mide por **rendimiento total** y por terminar dentro de su **ventana**, no por la latencia de cada registro.
+- Debe ser **reanudable** e **idempotente**: si falla a mitad, se retoma sin duplicar ni perder trabajo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Batch y procesamiento de datos">
+
+El **procesamiento por lotes** agrupa muchos elementos de trabajo y los procesa en bloque. Se estructura en pasos (leer, procesar, escribir) que trabajan por fragmentos (*chunks*) con confirmación periódica de progreso.
+
+</KnowledgeBlock>
+
+## Diseño de un job
+
+| Aspecto | Práctica |
+|---|---|
+| Fragmentos | procesar y confirmar de N en N (por ejemplo, 500) |
+| Reanudación | guardar el último fragmento confirmado |
+| Idempotencia | volver a ejecutar no duplica resultados |
+| Errores por registro | omitir y registrar los inválidos, sin detener todo |
+| Paralelismo | particionar por rango o clave |
+| Observabilidad | registros procesados, fallidos, duración, hora de fin |
+
+Frameworks: Spring Batch, Apache Spark (grandes volúmenes distribuidos), orquestadores como Airflow, y tareas programadas de cron, Kubernetes `CronJob` o servicios cloud.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Cierre de actas del semestre">
+
+Cada noche del cierre, un job calcula las notas finales de 300 000 inscripciones en fragmentos de 1 000. A las 03:10 se cae la base de datos; al reiniciar, el job retoma desde el fragmento 187 en lugar de empezar de cero, y como cada escritura es «guardar nota final de la inscripción X», repetir un fragmento no duplica nada.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Un único commit al final de millones de registros.
+- Jobs que no se pueden repetir sin limpiar a mano.
+- No vigilar si el job terminó: un fallo silencioso se descubre días después.
+
+## Relaciones
+
+- **Técnica:** [Procesamiento por lotes](/theory/diseno-arquitectura/tecnicas/rendimiento/procesamiento-lotes/).
+- **Idempotencia:** [Idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/).
+- **Transformación de datos:** [Transformaciones](/theory/datos-comunicacion/consulta-transformacion/transformaciones/).
+
+## Fuentes
+
+- [Spring Batch — Reference Documentation](https://docs.spring.io/spring-batch/reference/).
+- [Kubernetes — CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/).

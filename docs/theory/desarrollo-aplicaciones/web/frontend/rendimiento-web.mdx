@@ -1,0 +1,61 @@
+---
+title: Rendimiento web
+description: Tiempo y recursos necesarios para mostrar y usar una interfaz.
+sidebar_position: 7
+slug: /desarrollo-software/tipos-aplicaciones/web/frontend/rendimiento-web
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Rendimiento web en 30 segundos">
+
+- El **rendimiento web** se mide como lo percibe el usuario: cuánto tarda en ver el contenido, en poder interactuar y si la página salta mientras carga.
+- Las **Core Web Vitals** lo resumen: **LCP** (carga del contenido principal), **INP** (respuesta a interacciones) y **CLS** (estabilidad visual).
+- Las mayores ganancias suelen venir de enviar **menos JavaScript**, optimizar imágenes y cachear bien.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Rendimiento web">
+
+El **rendimiento web** es el tiempo y los recursos que necesita una página para mostrarse y responder. Depende de la red, del tamaño de los recursos, del trabajo en el hilo principal y de cómo se priorizan las cargas.
+
+</KnowledgeBlock>
+
+## Métricas y palancas
+
+| Métrica | Bueno (percentil 75) | Palancas |
+|---|---|---|
+| LCP | hasta 2,5 s | HTML inicial con contenido, imágenes optimizadas, CDN |
+| INP | hasta 200 ms | menos JavaScript en el hilo principal, dividir tareas largas |
+| CLS | hasta 0,1 | reservar tamaño a imágenes y anuncios, fuentes con `font-display` |
+
+Técnicas: división de código y carga diferida por ruta, formatos de imagen modernos (WebP, AVIF) con tamaños responsivos, compresión (Brotli), caché HTTP con nombres de archivo con hash, y renderizado en el servidor para el contenido inicial.
+
+Medir con datos de laboratorio (Lighthouse) y, sobre todo, con datos de **usuarios reales** en sus dispositivos y redes.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El catálogo pesado">
+
+El catálogo descarga 2,1 MB de JavaScript antes de mostrar nada; en un móvil de gama media tarda 7 segundos. Dividiendo el código por ruta, cargando el editor de evaluaciones solo cuando se abre y sirviendo imágenes en WebP, la primera carga baja a 350 KB y el LCP a 2,2 segundos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Optimizar solo en el portátil de desarrollo con buena conexión.
+- Añadir librerías grandes para funciones pequeñas.
+- Imágenes sin dimensiones que desplazan el contenido.
+
+## Relaciones
+
+- **Atributo:** [Rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/).
+- **Medir:** [Medición de latencia](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/).
+- **Caché:** [Cachés](/theory/desarrollo-software/tipos-aplicaciones/web/backend/caches/).
+
+## Fuentes
+
+- [web.dev — Web Vitals](https://web.dev/articles/vitals).
+- [MDN — Web performance](https://developer.mozilla.org/es/docs/Web/Performance).

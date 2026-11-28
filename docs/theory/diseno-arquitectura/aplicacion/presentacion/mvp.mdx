@@ -1,0 +1,105 @@
+---
+title: MVP — Model-View-Presenter
+description: "Mover la lógica de presentación a un presentador que se prueba sin interfaz y habla con la vista a través de una interfaz."
+sidebar_position: 2
+learning_id: design-architecture-arquitectura-presentacion-mvp
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Patrón de presentación
+slug: /diseno-arquitectura/arquitectura/arquitectura-presentacion/mvp
+---
+
+import {briefBank} from './mvp-questions';
+import {mvpExample} from '@site/src/data/examples/aplicacion';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="arquitectura" />
+
+<KnowledgeBlock kind="summary" title="MVP en 30 segundos">
+
+- El **presentador** recibe los eventos de la vista, consulta el modelo y le dice a la vista qué mostrar.
+- La vista es tonta: implementa una interfaz con métodos como `mostrarCupos(n)` o `deshabilitarBoton()`.
+- Como la vista es una interfaz, el presentador se prueba con una vista falsa, sin navegador ni pantalla.
+
+</KnowledgeBlock>
+
+## El problema
+
+La app móvil de la plataforma tiene una pantalla de inscripción. Las reglas de presentación crecen: deshabilitar el botón si no hay cupos, mostrar «últimos 3 cupos» en naranja, mostrar un indicador mientras se inscribe, y un mensaje distinto según el error.
+
+Si esa lógica vive en la clase de la pantalla (una `Activity` de Android, un componente), solo se puede probar levantando la interfaz, lo que es lento y frágil.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="MVP">
+**MVP (Model-View-Presenter)** saca la lógica de presentación de la vista y la pone en un **presentador**. La vista implementa una interfaz y reenvía los eventos del usuario al presentador; el presentador decide y llama a métodos de la vista. Lo popularizó Taligent en los 90 y luego Dolphin Smalltalk y .NET.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant V as Vista (pantalla)
+  participant P as Presentador
+  participant M as Modelo
+  V->>P: alPulsarInscribirme()
+  P->>V: mostrarCargando()
+  P->>M: inscribir(estudiante, curso)
+  M-->>P: ok / SinCupos
+  P->>V: mostrarExito() o mostrarError("Ya no quedan cupos")
+```
+
+La diferencia con MVC está en quién habla con quién. En MVP, la vista **no lee el modelo**: todo pasa por el presentador. Y el presentador no conoce la tecnología de la vista, solo su interfaz. Eso hace que la lógica de presentación sea código normal, fácil de probar.
+
+Fowler distingue dos formas de MVP según cuánto haga la vista: [Passive View y Supervising Controller](/theory/diseno-arquitectura/aplicacion/presentacion/variantes-presentacion/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un presentador que se prueba sin pantalla"
+  java={mvpExample.java}
+  typescript={mvpExample.typescript}
+/>
+
+La vista real (una pantalla de Android, un formulario de escritorio, un componente web) solo implementa la interfaz y reenvía los clics. Toda decisión sobre qué mostrar queda en el presentador, cubierta por pruebas rápidas.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| La lógica de presentación es rica y quieres probarla sin interfaz. | El framework ya ofrece *data binding*: MVVM aprovecha mejor esa capacidad. |
+| La tecnología de vista es difícil de probar (Android clásico, escritorio, juegos). | La pantalla es casi estática y no tiene lógica que probar. |
+| Quieres reutilizar la lógica en varias vistas (web y móvil). | La interfaz de la vista crece con decenas de métodos minúsculos. |
+
+## Errores comunes
+
+- **Presentadores que conocen la tecnología de la vista** (importan clases de Android o del DOM).
+- **Vistas que deciden cosas** («si el texto está vacío, oculto el botón»), repartiendo la lógica.
+- **Presentadores con reglas de negocio**, que deberían estar en el modelo.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de MVP">
+Ganamos **lógica de presentación probable** y vistas intercambiables. Pagamos con una interfaz de vista que hay que mantener y con más código de conexión que en MVC o MVVM.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Evoluciona de:** [MVC](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvc/).
+- **Variantes:** [Passive View y Supervising Controller](/theory/diseno-arquitectura/aplicacion/presentacion/variantes-presentacion/).
+- **Alternativa:** [MVVM](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/), cuando hay *data binding*.
+- **Principio que aplica:** [Inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/): el presentador depende de una interfaz de vista.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — GUI Architectures](https://martinfowler.com/eaaDev/uiArchs.html).
+- Mike Potel, *MVP: Model-View-Presenter. The Taligent Programming Model for C++ and Java*, Taligent, 1996.

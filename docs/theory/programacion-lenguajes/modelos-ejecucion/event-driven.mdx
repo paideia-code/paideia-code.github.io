@@ -1,11 +1,70 @@
 ---
-title: Event-Driven
+title: "Programación dirigida por eventos"
 description: Modelo en el que eventos disparan manejadores y transiciones de comportamiento.
 sidebar_position: 6
 ---
-<UnderConstruction />
 
-# Event-Driven
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-Un modelo Event-Driven reacciona a eventos mediante manejadores que ejecutan lógica y pueden producir nuevos eventos.
+<KnowledgeBlock kind="summary" title="Programación dirigida por eventos en 30 segundos">
 
+- En la **programación dirigida por eventos**, el código no sigue un guion fijo: **reacciona** a eventos (un clic, un mensaje, una conexión, un temporizador).
+- Un **bucle de eventos** espera eventos y despacha cada uno a su manejador.
+- Es el modelo de las interfaces gráficas, del navegador y de Node.js; exige manejadores rápidos que no bloqueen el bucle.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Programación dirigida por eventos">
+
+La **programación dirigida por eventos** estructura un programa como un conjunto de manejadores asociados a tipos de eventos. El flujo de control lo determina el orden en que ocurren los eventos, no el orden del código.
+
+</KnowledgeBlock>
+
+## Cómo funciona el bucle de eventos
+
+```mermaid
+flowchart LR
+  E[Eventos: clic, red, timer] --> Q[Cola de eventos]
+  Q --> L[Bucle de eventos]
+  L --> H[Manejador]
+  H -->|termina| L
+```
+
+En el navegador y en Node.js hay un único hilo que ejecuta manejadores uno a uno. Mientras un manejador corre, ningún otro evento se atiende: un cálculo de 2 segundos congela la interfaz o el servidor entero durante 2 segundos.
+
+```ts
+boton.addEventListener('click', async () => {
+  boton.disabled = true;
+  await guardarRespuesta();
+  boton.disabled = false;
+});
+```
+
+A escala de sistema, la misma idea da lugar a la [arquitectura dirigida por eventos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/), con servicios que publican y consumen eventos.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un quiz que se congela">
+
+Al pulsar «Enviar», el navegador calcula la corrección de 200 preguntas con expresiones regulares pesadas en el hilo principal: la página no responde durante 3 segundos. Moviendo el cálculo a un Web Worker o al servidor, el hilo principal sigue atendiendo eventos y la interfaz muestra un indicador de progreso.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Trabajo de CPU largo dentro de un manejador.
+- Registrar manejadores repetidamente y provocar ejecuciones duplicadas.
+- Olvidar quitar manejadores de elementos que ya no existen (fugas de memoria).
+
+## Relaciones
+
+- **Base:** [Ejecución síncrona y asíncrona](/theory/programacion-lenguajes/modelos-ejecucion/sincronico-asincronico/).
+- **A nivel de arquitectura:** [Event-Driven](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/).
+- **Patrón GoF:** [Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/).
+
+## Fuentes
+
+- [MDN — The event loop](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop).
+- [Node.js — The Node.js Event Loop](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick).

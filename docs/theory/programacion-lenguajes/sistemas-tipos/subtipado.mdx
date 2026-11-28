@@ -3,9 +3,64 @@ title: Subtipado
 description: Relación que permite usar un valor de un tipo donde se espera otro compatible.
 sidebar_position: 6
 ---
-<UnderConstruction />
 
-# Subtipado
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-El subtipado define cuándo un tipo puede utilizarse en un contexto que espera otro, según una relación de compatibilidad.
+<KnowledgeBlock kind="summary" title="Subtipado en 30 segundos">
 
+- Un tipo `S` es **subtipo** de `T` si un valor de `S` puede usarse donde se espera un `T`.
+- El subtipado puede ser **nominal** (declarado: `class A extends B`, Java) o **estructural** (por forma: si tiene los campos, encaja; TypeScript, Go).
+- Con genéricos aparece la **varianza**: ¿es `List<Gato>` subtipo de `List<Animal>`? En general, no.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Subtipado">
+
+El **subtipado** es una relación entre tipos que permite el polimorfismo: el código escrito para un tipo general funciona con sus subtipos. El principio de sustitución de Liskov exige además que el subtipo respete el comportamiento esperado.
+
+</KnowledgeBlock>
+
+## Nominal frente a estructural
+
+```ts
+interface ConNombre { nombre: string }
+class Curso { constructor(public nombre: string, public cupos: number) {} }
+const x: ConNombre = new Curso('Redes', 30); // válido: tiene `nombre`
+```
+
+En Java el mismo código exigiría que `Curso` declare `implements ConNombre`.
+
+## Varianza
+
+| Varianza | Regla | Ejemplo seguro |
+|---|---|---|
+| Covarianza | si `S ≤ T`, entonces `F<S> ≤ F<T>` | listas de solo lectura |
+| Contravarianza | si `S ≤ T`, entonces `F<T> ≤ F<S>` | parámetros de funciones |
+| Invarianza | sin relación | listas mutables (`List<T>` en Java) |
+
+Si `List<Gato>` fuera subtipo de `List<Animal>`, podríamos añadir un perro a una lista de gatos. Java usa comodines (`? extends`, `? super`) para expresar varianza de forma segura.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un procesador de evaluaciones">
+
+Un método que recibe `List<? extends Evaluacion>` puede leer pruebas, tareas y exámenes; no puede añadir elementos, porque no sabe de qué subtipo concreto es la lista. Uno que recibe `List<? super Examen>` puede añadir exámenes.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Subtipos que cumplen la firma pero rompen el comportamiento esperado.
+- Suponer covarianza en colecciones mutables.
+
+## Relaciones
+
+- **Principio:** [Sustitución de Liskov](/theory/diseno-arquitectura/principios/mantenibilidad/sustitucion-liskov/).
+- **Con parámetros de tipo:** [Genéricos](/theory/programacion-lenguajes/sistemas-tipos/genericos/).
+
+## Fuentes
+
+- Barbara Liskov y Jeannette Wing, «A Behavioral Notion of Subtyping», *ACM TOPLAS*, 1994.
+- [TypeScript Handbook — Type Compatibility](https://www.typescriptlang.org/docs/handbook/type-compatibility.html).

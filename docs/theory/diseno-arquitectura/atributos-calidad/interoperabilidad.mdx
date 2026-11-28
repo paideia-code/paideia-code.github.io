@@ -1,0 +1,67 @@
+---
+title: Interoperabilidad
+description: Intercambiar información y utilizarla con el significado acordado entre sistemas.
+sidebar_position: 3
+learning_id: design-atributos-calidad-interoperabilidad
+learning_type: lección
+---
+
+import {briefBank} from './interoperabilidad-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
+
+## Qué significa
+
+La **interoperabilidad** es la capacidad de sistemas o componentes para intercambiar información y utilizarla con el significado acordado. Poder conectarse es necesario, pero también deben entender qué reciben y qué pueden hacer con ello.
+
+Se suele distinguir entre interoperabilidad **sintáctica**, que permite leer la representación, y **semántica**, que permite interpretarla correctamente. Dos aplicaciones pueden leer el mismo JSON y atribuir significados distintos a sus valores.
+
+## Qué necesitamos acordar
+
+Para diseñar una colaboración conviene revisar cuatro preguntas. Son una guía práctica, no una clasificación universal:
+
+| Pregunta | Qué debe quedar explícito |
+|---|---|
+| ¿Cómo intercambiamos información? | Protocolo, canal, autenticación y operaciones disponibles. |
+| ¿Cómo representamos los datos? | Campos, tipos, identificadores, unidades y fechas. |
+| ¿Qué significan? | Estados del negocio, autoridad sobre los datos y condiciones de cada resultado. |
+| ¿Cómo cambia el acuerdo? | Compatibilidad, consumidores afectados y transición entre versiones. |
+
+La comunicación puede ser síncrona o asíncrona. Elegir mensajería cambia cuándo interactúan los participantes; no elimina estos acuerdos.
+
+<KnowledgeBlock kind="example" title="El mensaje llega, pero la fecha es incorrecta">
+
+Inscripciones confirma la matrícula de Ana en el curso 42 y publica el hecho para Avisos. El contrato expresa `confirmadaEn` como milisegundos desde una referencia temporal acordada.
+
+Avisos interpreta el número como segundos. El mensaje llegó y se pudo leer, pero la fecha resultante es incorrecta: falla la interpretación compartida. Añadir réplicas al broker o más consumidores no corrige esa diferencia.
+
+El acuerdo puede usar una marca temporal con formato y desplazamiento horario explícitos. También debe aclarar que la fecha corresponde a la confirmación de la matrícula, no al envío del aviso.
+
+</KnowledgeBlock>
+
+## Cómo evaluarla
+
+Describe una interacción observable: quién envía, quién recibe, qué dato debe conservarse y qué resultado se espera. Comprueba intercambios válidos, datos inválidos y coexistencia de las versiones que realmente necesitas soportar.
+
+Que un mensaje se entienda no demuestra que sobreviva a una caída, que el receptor esté disponible o que complete su efecto una sola vez. Esas preguntas conectan con **confiabilidad**, **disponibilidad** y **resiliencia**, y requieren garantías adicionales.
+
+## Qué ganas y qué pagas
+
+Un contrato común reduce acuerdos particulares, pero exige mantenerlo. Una traducción permite conservar modelos internos distintos, a cambio de código y diagnóstico adicionales.
+
+Favorecemos **interoperabilidad** y, cuando aislamos cambios, también **mantenibilidad**. Podemos asumir más trabajo de mantenimiento y algo de latencia para conseguirlo. La decisión depende de las diferencias reales entre los participantes; un modelo universal puede introducir más coordinación de la que ahorra.
+
+## Relaciones
+
+Los [principios de interoperabilidad](/theory/diseno-arquitectura/principios/interoperabilidad/) orientan los acuerdos; las [técnicas y patrones](/theory/diseno-arquitectura/comunicacion-integracion/) muestran cómo aplicarlos. El [índice de mensajería](/theory/diseno-arquitectura/comunicacion-integracion/) conecta sus mecanismos con otros atributos.
+
+El libro [Enterprise Integration Patterns](/theory/libros/enterprise-integration-patterns/) profundiza en canales, contratos y traducciones de mensajes.
+
+## Comprobar la comprensión
+
+<QuizWorkbench bank={briefBank} />
+
+## Fuentes
+
+- [SEI — interoperabilidad sintáctica y semántica](https://www.sei.cmu.edu/library/approaches-to-constructive-interoperability/).
+- [arc42 — Interoperability](https://quality.arc42.org/qualities/interoperability).

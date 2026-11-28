@@ -1,0 +1,121 @@
+---
+title: Contratos y evolución
+description: "Cambiar una API o un evento sin romper a quienes ya lo usan: qué cambios son compatibles y cómo introducir los que no lo son."
+sidebar_position: 1
+learning_id: design-architecture-comunicacion-integracion-contratos-evolucion
+learning_type: técnica
+slug: /diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: tecnica
+---
+
+import {briefBank} from './contratos-evolucion-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Contratos y evolución en 30 segundos">
+
+- Un **contrato** es todo lo que un consumidor puede asumir de una API o un evento: campos, tipos, significados, errores.
+- Los cambios **compatibles** (agregar un campo opcional) no rompen a nadie; los **incompatibles** (renombrar, quitar, cambiar el significado) sí.
+- Para los incompatibles: nueva versión, convivencia temporal, migración de consumidores y retiro planificado.
+
+</KnowledgeBlock>
+
+## El problema
+
+El equipo de catálogo renombró el campo `precio` a `precioCLP` en la API de cursos, porque ahora hay precios en varias monedas. El cambio se desplegó un martes. Ese mismo día, la app móvil (con versiones que los usuarios no actualizan) empezó a mostrar «$0» en todos los cursos, y el sistema de becas de una universidad dejó de funcionar.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Contratos y evolución">
+Un **contrato de integración** es el acuerdo entre quien ofrece una interfaz (API, evento, archivo) y quienes la consumen. Incluye la forma de los datos y también su significado, los códigos de error y los comportamientos esperados. Evolucionarlo sin romper consumidores es una de las tareas más delicadas de un sistema distribuido.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  V1["v1: precio"] --> V12["v1 + v2 conviven<br/>precio y precio{moneda}"]
+  V12 --> M["Consumidores migran<br/>(medido con métricas de uso)"]
+  M --> R["Se retira v1<br/>(con aviso y fecha)"]
+```
+
+| Cambio | ¿Compatible? | Por qué |
+|---|---|---|
+| Agregar un campo opcional a la respuesta | Sí | Los consumidores que lo ignoran siguen funcionando (si son [lectores tolerantes](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/)). |
+| Agregar un parámetro opcional a la petición | Sí | Los clientes antiguos no lo envían y se usa el valor por defecto. |
+| Agregar un valor a un enumerado | Depende | Un consumidor con un `switch` exhaustivo puede fallar. |
+| Quitar o renombrar un campo | No | Los consumidores que lo leen fallan o reciben vacío. |
+| Cambiar el tipo o el significado | No | Peor que quitarlo: puede fallar en silencio (`precio` en centavos en vez de pesos). |
+| Hacer obligatorio un campo de la petición | No | Los clientes antiguos no lo envían. |
+
+Para un cambio incompatible: publicar la **nueva versión** junto a la antigua, **medir** quién usa cada una, **avisar** con fecha de retiro (cabeceras `Deprecation` y `Sunset`), y **retirar** solo cuando el uso llega a cero o vence el plazo.
+
+
+
+## Evolucionar el precio sin romper a nadie
+
+En lugar de renombrar, se agrega el campo nuevo y se mantiene el antiguo con el mismo significado:
+
+```json
+{
+  "id": 42,
+  "titulo": "Diseño de software",
+  "precio": 25000,
+  "precios": [
+    { "moneda": "CLP", "monto": 25000 },
+    { "moneda": "USD", "monto": 27 }
+  ]
+}
+```
+
+La respuesta de la versión antigua anuncia su retiro:
+
+```http
+HTTP/1.1 200 OK
+Deprecation: @1767225600
+Sunset: Wed, 30 Jun 2027 00:00:00 GMT
+Link: </docs/migrar-precios>; rel="deprecation"
+```
+
+Y el contrato se describe en un formato verificable (OpenAPI para APIs, AsyncAPI o JSON Schema para eventos). Herramientas como `openapi-diff` o un registro de esquemas detectan en la integración continua si un cambio es incompatible.
+
+## Qué estrategia usar
+
+| Si el cambio… | Haz… |
+|---|---|
+| Es compatible (agregar algo opcional). | Publícalo directamente, documentado. |
+| Es incompatible y hay pocos consumidores conocidos. | Coordinar con ellos, con [contratos dirigidos por el consumidor](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/). |
+| Es incompatible y hay consumidores desconocidos o externos. | Nueva versión, convivencia, avisos y retiro con plazo. |
+
+## Errores comunes
+
+- **Renombrar o quitar campos** «porque nadie los usa» sin medirlo.
+- **Cambiar el significado** de un campo existente.
+- **Versionar todo** por cualquier cambio menor, multiplicando versiones.
+- **No tener el contrato por escrito** (OpenAPI, AsyncAPI), así que nadie sabe qué es compatible.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Contratos y evolución">
+Evolucionar de forma compatible da **independencia**: productor y consumidores se despliegan por separado. El coste es mantener campos y versiones antiguas durante un tiempo y disciplina para retirarlos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Principio:** [evolución compatible](/theory/diseno-arquitectura/principios/interoperabilidad/evolucion-compatible/).
+- **Del lado del consumidor:** [Tolerant Reader](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/).
+- **Se verifica con:** [Consumer-Driven Contracts](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/).
+- **Se publica como:** [Published Language](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [RFC 9745 — Deprecation HTTP Header](https://www.rfc-editor.org/rfc/rfc9745).
+- [RFC 8594 — Sunset HTTP Header](https://www.rfc-editor.org/rfc/rfc8594).
+- [OpenAPI Specification](https://spec.openapis.org/oas/latest.html).
+- [AsyncAPI](https://www.asyncapi.com/docs).

@@ -1,0 +1,68 @@
+---
+title: Capas de aplicación
+description: Separación de responsabilidades dentro de una aplicación.
+sidebar_position: 1
+slug: /desarrollo-software/tipos-aplicaciones/web/backend/capas-aplicacion
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Capas de aplicación en 30 segundos">
+
+- Un backend suele organizarse en **capas**: entrada (controladores), aplicación (casos de uso), dominio (reglas) e infraestructura (base de datos, servicios externos).
+- Cada capa depende solo de las de dentro, de modo que la regla de negocio no cambia si cambia el framework web o la base de datos.
+- Es una guía práctica; las variantes (hexagonal, limpia, cebolla) se estudian en Diseño.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Capas de aplicación">
+
+Las **capas de aplicación** son una división del backend por responsabilidad técnica, de forma que cada parte cambie por un motivo distinto y pueda probarse por separado.
+
+</KnowledgeBlock>
+
+## Una petición atravesando las capas
+
+| Capa | Responsabilidad | Ejemplo |
+|---|---|---|
+| Entrada | HTTP, validación de formato, autenticación | `InscripcionController` |
+| Aplicación | orquestar el caso de uso, transacción | `InscribirEstudiante` |
+| Dominio | reglas e invariantes | `Curso.inscribir()` |
+| Infraestructura | base de datos, colas, APIs externas | `InscripcionRepositoryJpa` |
+
+```text
+src/
+  inscripciones/
+    entrada/       controladores y DTO
+    aplicacion/    casos de uso
+    dominio/       entidades y reglas
+    infraestructura/ repositorios y clientes
+```
+
+Organizar primero por **funcionalidad** (inscripciones, evaluaciones) y luego por capa mantiene juntos los cambios de una misma funcionalidad.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Cambiar de proveedor de correo">
+
+Si el caso de uso de inscripción llama a una interfaz `Notificador` definida en la capa de aplicación, cambiar de proveedor de correo es escribir otra implementación en infraestructura. Si el controlador construía el correo con el SDK del proveedor, el cambio toca el flujo de inscripción.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reglas de negocio en los controladores.
+- Capas que solo reenvían llamadas sin aportar nada.
+- Dependencias de la capa de dominio hacia el framework.
+
+## Relaciones
+
+- **En profundidad:** [Arquitectura en capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/), [Hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) y [Clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+- **Organización:** [Vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/).
+
+## Fuentes
+
+- Martin Fowler, *Patterns of Enterprise Application Architecture*, Addison-Wesley, 2002, capítulo 1.
+- [Spring — Guides](https://spring.io/guides).

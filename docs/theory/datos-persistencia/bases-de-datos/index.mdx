@@ -1,0 +1,40 @@
+---
+title: Bases de datos
+description: Tecnologías para persistir, consultar y gestionar los datos de los sistemas.
+sidebar_position: 4
+slug: /tecnologias/bases-de-datos/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Bases de datos"
+  description="Tecnologías para persistir, consultar y gestionar los datos de los sistemas."
+/>
+
+<ContentMeta area="Datos y persistencia" type="índice" />
+
+Una **base de datos** guarda los datos de forma persistente y ofrece operaciones para consultarlos y modificarlos con ciertas garantías. Las fichas de este grupo describen motores concretos: qué modelo usan, en qué destacan, cuándo elegirlos y qué errores son típicos.
+
+| Motor | Modelo | Elección típica |
+|---|---|---|
+| [PostgreSQL](/theory/tecnologias/bases-de-datos/postgresql/) | relacional | opción por defecto para datos de negocio |
+| [MySQL](/theory/tecnologias/bases-de-datos/mysql/) | relacional | aplicaciones web, amplio soporte de hosting |
+| [MongoDB](/theory/tecnologias/bases-de-datos/mongodb/) | documental | agregados con esquema variable |
+| [DynamoDB](/theory/tecnologias/bases-de-datos/dynamodb/) | clave-valor y documental gestionado | acceso por clave a gran escala en AWS |
+| [Redis](/theory/tecnologias/bases-de-datos/redis/) | clave-valor en memoria | caché, sesiones, contadores, colas ligeras |
+
+Para elegir, empieza por los [modelos de datos](/theory/datos-comunicacion/modelos-datos/) y por tus consultas más frecuentes, no por la tecnología.
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [PostgreSQL](/theory/tecnologias/bases-de-datos/postgresql/) | Sistema gestor de bases de datos relacionales de código abierto. |
+| [MySQL](/theory/tecnologias/bases-de-datos/mysql/) | Sistema gestor de bases de datos relacionales. |
+| [MongoDB](/theory/tecnologias/bases-de-datos/mongodb/) | Sistema gestor de bases de datos documental orientado a documentos BSON. |
+| [DynamoDB](/theory/tecnologias/bases-de-datos/dynamodb/) | Base de datos gestionada de AWS con modelos key-value y documental. |
+| [Redis](/theory/tecnologias/bases-de-datos/redis/) | Almacén de datos en memoria usado como key-value y cache. |
+

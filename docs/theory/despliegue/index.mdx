@@ -1,19 +1,44 @@
 ---
-title: Despliegue
-description: Infraestructura, redes, runtime, entrega continua y operación para llevar sistemas a entornos ejecutables.
-sidebar_position: 8
+title: Despliegue y operación
+description: Infraestructura, runtime, entrega, operación y cloud con sus proveedores y herramientas.
+sidebar_position: 9
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Despliegue y operación"
+  description="Infraestructura, runtime, entrega, operación y cloud con sus proveedores y herramientas."
+/>
 
-# Despliegue
+<ContentMeta area="Despliegue y operación" type="índice" />
 
-El despliegue conecta el diseño de un sistema con su ejecución real. Esta sección es provider-neutral y se organiza alrededor de infraestructura, redes, runtime, entrega continua y operación.
+Un sistema solo aporta valor cuando **se ejecuta** de forma fiable para sus usuarios. Esta área estudia todo lo que ocurre entre el código terminado y el servicio funcionando: la **infraestructura** donde corre, la **red** que lo conecta, el **runtime** que lo ejecuta, la **orquestación** que lo mantiene vivo, la **entrega continua** que lo lleva a producción, la **operación** diaria (alertas, incidentes, copias, recuperación) y la **seguridad operativa**.
 
-[Cloud](/theory/nube/) es una de las formas de desplegar y operar sistemas. Los proveedores concretos se documentan aparte, dentro de [Tecnologías](/theory/tecnologias/); por ejemplo, la [guía de AWS](/theory/nube/aws/), que conserva su URL histórica aunque ahora esté organizada bajo Proveedores cloud.
+| Pregunta | Grupo |
+|---|---|
+| ¿Dónde corre y cómo se describe esa infraestructura? | [Infraestructura](/theory/despliegue/infraestructura/) |
+| ¿Cómo se conecta y protege en la red? | [Redes](/theory/despliegue/redes/) |
+| ¿En qué forma se ejecuta: proceso, contenedor, función? | [Runtime](/theory/despliegue/runtime/) |
+| ¿Quién lo mantiene vivo y lo escala? | [Orquestación](/theory/despliegue/orquestacion/) |
+| ¿Cómo llega un cambio a producción con poco riesgo? | [Entrega continua](/theory/despliegue/entrega-continua/) |
+| ¿Qué hacemos cuando algo falla? | [Operación](/theory/despliegue/operacion/) |
+| ¿Cómo protegemos identidades, secretos y dependencias? | [Seguridad operativa](/theory/despliegue/seguridad-operativa/) |
+| ¿Qué cambia al usar la nube? | [Cloud](/theory/nube/) y la [guía de AWS](/theory/nube/aws/) |
 
-## Contenido
+## Temas
 
-<SidebarCards />
+| Tema | Qué estudia |
+|---|---|
+| [Infraestructura →](/theory/despliegue/infraestructura/) | Recursos y capacidades base que sostienen la ejecución de sistemas. |
+| [Redes →](/theory/despliegue/redes/) | Conectividad, comunicación y segmentación entre los componentes de un sistema. |
+| [Runtime →](/theory/despliegue/runtime/) | Entornos y mecanismos que ejecutan las aplicaciones y sus procesos. |
+| [Orquestación →](/theory/despliegue/orquestacion/) | Coordinación automatizada de cargas de trabajo y recursos en ejecución. |
+| [Entrega continua →](/theory/despliegue/entrega-continua/) | Automatización del camino que lleva los cambios desde el código hasta los entornos ejecutables. |
+| [Operación →](/theory/despliegue/operacion/) | Prácticas para ejecutar, observar, mantener y recuperar sistemas en producción. |
+| [Seguridad operativa →](/theory/despliegue/seguridad-operativa/) | Controles de seguridad aplicados al despliegue y la operación de sistemas. |
+| [Cloud →](/theory/nube/) | Conceptos comunes de computación en la nube y proveedores cloud, incluido el recorrido de AWS. |
+
+Las decisiones de diseño que preparan un sistema para operar (observabilidad, configuración externa, resiliencia) se estudian en [Diseño y arquitectura](/theory/diseno-arquitectura/observabilidad-operacion/).

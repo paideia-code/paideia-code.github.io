@@ -1,0 +1,27 @@
+---
+title: Decidir y evolucionar
+description: "Documentar decisiones, comunicar la arquitectura y cambiarla de forma controlada."
+sidebar_position: 15
+hide_title: true
+sidebar_group: Decidir y evolucionar
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Decidir y evolucionar"
+  description="Documentar decisiones, comunicar la arquitectura y cambiarla de forma controlada."
+/>
+
+Una arquitectura no se decide una vez: se explica, se revisa y se cambia. Esta sección cubre cómo registrar una decisión con su contexto, cómo mostrar la arquitectura a distintos públicos y cómo evolucionarla sin detener el producto.
+
+## Temas
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Registro de decisiones arquitectónicas (ADR)](/theory/diseno-arquitectura/arquitectura/decisiones/adr/) | Diseño y documentación | Escribir cada decisión arquitectónica importante en un documento breve con su contexto, alternativas y consecuencias. |
+| [Vistas y modelo C4](/theory/diseno-arquitectura/arquitectura/decisiones/vistas-documentacion/) | Diseño y documentación | Documentar una arquitectura con varias vistas, cada una para responder una pregunta, usando el modelo C4 como guía. |
+| [Evolución de una arquitectura](/theory/diseno-arquitectura/arquitectura/decisiones/evolucion-arquitectura/) | Diseño y documentación | Cambiar la arquitectura en pasos pequeños y reversibles, manteniendo el sistema funcionando en cada estado intermedio. |
+| [Strangler Fig](/theory/diseno-arquitectura/decisiones/strangler-fig/) | Patrón de migración | Reemplazar un sistema antiguo poco a poco, desviando funcionalidades hacia el nuevo hasta poder retirar el viejo. |
+| [Fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/) | Gobierno de arquitectura | Comprobar automáticamente, en cada cambio, que el sistema mantiene las características de arquitectura que decidimos. |

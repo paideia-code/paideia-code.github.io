@@ -2,14 +2,31 @@
 title: Prácticas de ingeniería
 description: Prácticas técnicas que reducen riesgo y mejoran el flujo de entrega.
 sidebar_position: 4
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Prácticas de ingeniería
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Prácticas de ingeniería"
+  description="Prácticas técnicas que reducen riesgo y mejoran el flujo de entrega."
+/>
 
-Estas prácticas automatizan feedback y reducen el coste de integrar cambios.
+<ContentMeta area="Metodologías y prácticas" type="índice" />
 
+Las prácticas de ingeniería son los hábitos técnicos que hacen posible entregar a menudo sin perder calidad: **integrar** continuamente, mantener el software siempre **listo para entregar**, trabajar sobre una **línea principal** con cambios pequeños, **revisar** el código y **separar el despliegue de la activación** con feature flags.
 
-<SidebarCards />
+Juntas reducen el tamaño de los cambios, y cambios más pequeños son más fáciles de revisar, probar, desplegar y revertir.
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Integración continua](/theory/metodologias-practicas/practicas-ingenieria/integracion-continua/) | Integración frecuente de cambios con validación automatizada. |
+| [Entrega continua](/theory/metodologias-practicas/practicas-ingenieria/entrega-continua/) | Preparación repetible del software para ser liberado. |
+| [Revisión de código](/theory/metodologias-practicas/practicas-ingenieria/code-review/) | Feedback colaborativo sobre cambios de código. |
+| [Trunk-based development](/theory/metodologias-practicas/practicas-ingenieria/trunk-based-development/) | Desarrollo con integración frecuente sobre una línea principal. |
+| [Feature flags](/theory/metodologias-practicas/practicas-ingenieria/feature-flags/) | Mecanismo para activar o desactivar comportamiento sin redeploy. |
+
+Los mecanismos concretos de pipelines y estrategias de despliegue se estudian en [Entrega continua](/theory/despliegue/entrega-continua/) dentro de Despliegue y operación.

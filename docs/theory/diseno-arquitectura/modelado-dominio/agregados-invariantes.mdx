@@ -1,0 +1,124 @@
+---
+title: Agregados e invariantes
+description: "Agrupar entidades y valores que deben mantenerse consistentes juntos, con una raíz que es la única puerta de entrada para modificarlos."
+sidebar_position: 5
+learning_id: design-architecture-modelado-dominio-agregados-invariantes
+learning_type: lección
+slug: /diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: dominio
+  design_label: Concepto
+---
+
+import {briefBank} from './agregados-invariantes-questions';
+import {agregadoExample} from '@site/src/data/examples/dominio';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Agregados e invariantes en 30 segundos">
+
+- Un **agregado** es un grupo de objetos que se trata como **una unidad de consistencia**: se carga, se modifica y se guarda junto.
+- Tiene una **raíz** por la que pasan todas las modificaciones; desde fuera solo se referencia a la raíz, **por id**.
+- Regla de diseño: agregados **pequeños**, una transacción modifica **un** agregado, y la consistencia entre agregados es **eventual**.
+
+</KnowledgeBlock>
+
+## El problema
+
+Una `Seccion` con sus `Inscripciones` debe cumplir «no más inscritos que cupos». Pero el código modifica las inscripciones directamente (`inscripcionRepo.save(nueva)`) desde varios servicios, sin pasar por la sección. Y otro desarrollador, para «mantener la consistencia», hizo que guardar una sección cargue y guarde también el curso, el docente y todos los estudiantes: cada inscripción bloquea medio sistema.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Agregados e invariantes">
+Un **agregado** (Evans) es un conjunto de objetos asociados que se trata como una unidad para los cambios de datos. Tiene una **raíz** (una entidad) que es el único objeto al que se permite referenciar desde fuera, y que garantiza las **invariantes** del conjunto. Vaughn Vernon resumió el diseño en cuatro reglas: proteger las invariantes verdaderas dentro del límite, diseñar agregados pequeños, referenciar otros agregados por identidad y usar consistencia eventual fuera del límite.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Seccion {
+    <<raíz del agregado>>
+    -id: SeccionId
+    -cupo: int
+    -inscripciones: List~Inscripcion~
+    +inscribir(EstudianteId)
+    +retirar(EstudianteId)
+  }
+  class Inscripcion {
+    <<entidad interna>>
+    -estudianteId
+    -estado
+  }
+  class ListaEspera {
+    <<valor>>
+  }
+  Seccion *-- Inscripcion
+  Seccion *-- ListaEspera
+  Seccion ..> EstudianteId : referencia por id
+  Seccion ..> CursoId : referencia por id
+```
+
+Cómo dibujar el límite:
+
+1. **Empieza por las invariantes verdaderas**: reglas que deben cumplirse **al instante**, en cada transacción. «Inscritos ≤ cupo» lo es. «El docente tiene a lo más 5 secciones» quizá admite comprobarse después.
+2. **Incluye solo lo necesario** para proteger esas invariantes. La sección necesita sus inscripciones; no necesita el perfil completo de cada estudiante.
+3. **Referencia otros agregados por id** (`EstudianteId`, `CursoId`), no por objeto. Así cargar una sección no carga el mundo.
+4. **Una transacción, un agregado.** Si una operación debe afectar a otro agregado, se publica un [evento de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/) y el otro reacciona después.
+5. **Concurrencia por agregado**: un número de versión en la raíz (bloqueo optimista) detecta modificaciones simultáneas.
+
+Si una regla requiere consistencia inmediata entre dos agregados muy grandes, es señal de revisar los límites, no de hacer transacciones gigantes.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="La raíz protege la invariante"
+  java={agregadoExample.java}
+  typescript={agregadoExample.typescript}
+/>
+
+Nadie fuera de `Seccion` puede crear una `Inscripcion`: la única puerta es `inscribir`, y ahí está la regla. Cargar una sección trae sus inscripciones (decenas de filas), no los perfiles de los estudiantes. Facturación y notificaciones reaccionan al evento `EstudianteInscrito` en sus propias transacciones.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay invariantes que abarcan varios objetos. | Los objetos no tienen reglas en común. |
+| Varias operaciones concurrentes modifican el mismo conjunto. | Es una lectura o reporte (usa consultas directas). |
+| Quieres límites claros de transacción. | — |
+
+## Errores comunes
+
+- **Agregados gigantes** que cargan medio sistema.
+- **Modificar entidades internas** sin pasar por la raíz.
+- **Referencias a otros agregados por objeto.**
+- **Varias raíces en una transacción** «para asegurar consistencia».
+- **Agregados sin invariantes**, solo por agrupar.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Agregados e invariantes">
+Ganamos **invariantes garantizadas** y límites claros de transacción y concurrencia. Pagamos con consistencia eventual entre agregados y con el trabajo de encontrar límites adecuados.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Contienen:** [entidades y objetos de valor](/theory/diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor/).
+- **Se comunican con:** [eventos de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/).
+- **Se persisten con:** [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/).
+- **Principio:** [preservar las invariantes](/theory/diseno-arquitectura/principios/confiabilidad/preservar-invariantes/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design: Tackling Complexity in the Heart of Software*, Addison-Wesley, 2003, capítulo 6.
+- Vaughn Vernon, [«Effective Aggregate Design» (partes I–III)](https://www.dddcommunity.org/library/vernon_2011/), 2011.
+- Vaughn Vernon, *Implementing Domain-Driven Design*, Addison-Wesley, 2013, capítulo 10.

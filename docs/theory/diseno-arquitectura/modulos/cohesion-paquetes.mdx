@@ -1,0 +1,107 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: concepto
+  design_label: Principio de paquetes
+title: "Cohesión de paquetes: REP, CCP y CRP"
+description: "Tres principios para decidir qué clases van juntas en un mismo paquete o módulo: REP, CCP y CRP."
+sidebar_position: 3
+learning_id: design-modulos-cohesion-paquetes
+learning_type: lección
+---
+
+import {briefBank} from './cohesion-paquetes-questions';
+import {packageCohesionExample} from '@site/src/data/examples/modulos';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Cohesión de paquetes en 30 segundos">
+
+- **REP**: lo que se reutiliza junto se publica junto, con una versión común.
+- **CCP**: agrupa las clases que cambian por los mismos motivos y al mismo tiempo.
+- **CRP**: no obligues a nadie a depender de clases que no usa.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma empezó con un paquete `comun` donde fue a parar todo lo que «podía servir»: validación de RUT, el cliente del proveedor de pagos, las plantillas de correo y utilidades de fechas. Hoy cada cambio en pagos obliga a publicar una versión nueva de `comun`, y los seis módulos que lo usan tienen que actualizarse y volver a probarse, aunque solo usen el validador de RUT.
+
+Elegir qué clases van juntas en un paquete es una decisión de diseño tan importante como elegir qué métodos van en una clase.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Cohesión de paquetes">
+Robert C. Martin propuso tres **principios de cohesión de paquetes**. Un paquete aquí es cualquier unidad que se publica y se versiona por separado: un módulo de Maven o Gradle, un paquete de npm, un *workspace* de un monorepo.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  REP["REP<br/>Reutilización = publicación"] --- CCP["CCP<br/>Cambian juntos"]
+  CCP --- CRP["CRP<br/>Se usan juntos"]
+  CRP --- REP
+  REP -. "paquetes más grandes" .-> X(( ))
+  CCP -. "paquetes más grandes" .-> X
+  CRP -. "paquetes más pequeños" .-> X
+```
+
+| Principio | Qué dice | Pregunta para aplicarlo |
+|---|---|---|
+| **REP**, *Reuse/Release Equivalence* | La unidad de reutilización es la unidad de publicación. Lo que se reutiliza junto debe publicarse junto, con un mismo número de versión. | ¿Tiene sentido que alguien use estas clases sin las otras? |
+| **CCP**, *Common Closure* | Agrupa las clases que cambian por los mismos motivos y al mismo tiempo; separa las que cambian por motivos distintos. Es el [principio de responsabilidad única](/theory/diseno-arquitectura/principios/mantenibilidad/responsabilidad-unica/) aplicado a paquetes. | Si cambia esta regla de negocio, ¿cuántos paquetes tengo que tocar? |
+| **CRP**, *Common Reuse* | Las clases que se usan juntas van juntas. No obligues a un cliente a depender de clases que no usa. Es la [segregación de interfaces](/theory/diseno-arquitectura/principios/mantenibilidad/segregacion-interfaces/) aplicada a paquetes. | ¿Los clientes de este paquete usan casi todo o solo una parte? |
+
+Los tres tiran en direcciones distintas. REP y CCP llevan a paquetes más grandes (todo lo que cambia o se publica junto); CRP lleva a paquetes más pequeños (solo lo que se usa junto). Martin lo representa como un triángulo de tensión: al principio de un proyecto suele convenir CCP, porque importa más poder cambiar rápido; cuando otros equipos empiezan a reutilizar el código, crecen REP y CRP.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Partir un paquete «comun» según motivos de cambio y de uso"
+  java={packageCohesionExample.java}
+  typescript={packageCohesionExample.typescript}
+/>
+
+Partir un paquete no es gratis: hay más versiones que coordinar y más configuración. Por eso el objetivo no es tener muchos paquetes pequeños, sino que cada paquete tenga un motivo claro para existir y para cambiar.
+
+## Cuándo aplicarlos
+
+| Aplícalos cuando… | No hace falta cuando… |
+|---|---|
+| Un cambio pequeño obliga a publicar y actualizar varios módulos. | El sistema es una sola aplicación pequeña con un solo equipo. |
+| Otros equipos o proyectos reutilizan tu código. | Separar produciría paquetes de una o dos clases que siempre cambian juntos. |
+| Hay un paquete «comun» o «utils» del que depende todo. | La organización actual no causa problemas medibles. |
+
+## Errores comunes
+
+- **Paquetes «utils» o «comun»** que agrupan por «puede servir», no por motivo de cambio.
+- **Separar por capa técnica** (`entidades`, `servicios`) cuando una funcionalidad cambia en todas a la vez: incumple CCP. Ver [organización vertical](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/).
+- **Partir demasiado pronto**, con un coste de coordinación mayor que el beneficio.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Cohesión de paquetes">
+Ganamos **cambios localizados** y clientes que no se ven afectados por cambios ajenos. Pagamos con más unidades que versionar y coordinar, y con la necesidad de reequilibrar los paquetes a medida que el proyecto madura.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Versión de paquetes de:** [SRP](/theory/diseno-arquitectura/principios/mantenibilidad/responsabilidad-unica/) (CCP) y [ISP](/theory/diseno-arquitectura/principios/mantenibilidad/segregacion-interfaces/) (CRP).
+- **Se complementa con:** [acoplamiento de paquetes](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/): ADP, SDP y SAP.
+- **Se relaciona con:** [organización vertical](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/), que agrupa por funcionalidad.
+- **A escala de sistema:** los [bounded contexts](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/) aplican CCP al modelo de dominio.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Robert C. Martin, *Agile Software Development: Principles, Patterns, and Practices*, Prentice Hall, 2002, capítulo 20 «Principles of Package Design».
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulos 13 y 14.
+- [Wikipedia — Package principles](https://en.wikipedia.org/wiki/Package_principles).

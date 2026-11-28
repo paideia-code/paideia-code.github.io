@@ -1,0 +1,66 @@
+---
+title: XQuery
+description: Lenguaje para consultar y transformar colecciones XML.
+sidebar_position: 3
+slug: /datos-comunicacion/consulta-transformacion/xquery
+---
+
+<ContentMeta area="Datos y persistencia" level="avanzado" type="lenguaje" />
+
+<KnowledgeBlock kind="summary" title="XQuery en 30 segundos">
+
+- **XQuery** es un lenguaje para **consultar y transformar** colecciones XML, como SQL lo es para tablas.
+- Su construcción central es **FLWOR**: `for`, `let`, `where`, `order by`, `return`.
+- Incluye XPath y permite construir documentos nuevos como resultado.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="XQuery">
+
+**XQuery** es un lenguaje funcional del W3C para consultar datos XML (y, en su versión 3.1, también mapas y arrays de JSON). Lo implementan motores XML como BaseX, eXist-db y Saxon.
+
+</KnowledgeBlock>
+
+## Expresión FLWOR
+
+```xquery
+for $e in doc("acta.xml")/acta/estudiante
+let $nota := xs:decimal($e/@nota)
+where $nota >= 4.0
+order by $nota descending
+return <aprobado id="{$e/@id}" nota="{$nota}">{ $e/text() }</aprobado>
+```
+
+| Cláusula | Equivalente en SQL |
+|---|---|
+| `for` | `FROM` |
+| `let` | variable calculada |
+| `where` | `WHERE` |
+| `order by` | `ORDER BY` |
+| `return` | `SELECT` (y construcción del resultado) |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Generar un informe XML a partir de actas">
+
+A partir de 40 actas XML, una consulta XQuery agrupa por curso, calcula el promedio y construye un documento `<informe>` con un elemento por curso. Hacerlo con código imperativo requeriría parsear, recorrer, agrupar y volver a serializar.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usarlo cuando los datos ya están en una base relacional (ahí SQL es la herramienta).
+- Comparar atributos como texto sin convertirlos al tipo adecuado.
+
+## Relaciones
+
+- **Incluye:** [XPath](/theory/datos-comunicacion/consulta-transformacion/xpath/).
+- **Formato:** [XML](/theory/datos-comunicacion/representacion-datos/xml/).
+- **Paradigma:** [Programación declarativa](/theory/programacion-lenguajes/paradigmas/declarativo/).
+
+## Fuentes
+
+- [W3C — XQuery 3.1](https://www.w3.org/TR/xquery-31/).
+- [BaseX — Documentation](https://docs.basex.org/).

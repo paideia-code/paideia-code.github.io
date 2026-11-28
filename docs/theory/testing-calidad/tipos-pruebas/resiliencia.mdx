@@ -3,9 +3,55 @@ title: Pruebas de resiliencia
 description: Evaluación de recuperación ante fallos y condiciones adversas.
 sidebar_position: 9
 ---
-<UnderConstruction />
 
-# Pruebas de resiliencia
+<ContentMeta area="Testing y calidad" level="avanzado" type="concepto" />
 
-Las pruebas de resiliencia observan cómo el sistema limita daños y se recupera tras fallos.
+<KnowledgeBlock kind="summary" title="Pruebas de resiliencia en 30 segundos">
 
+- Las **pruebas de resiliencia** comprueban cómo se comporta el sistema cuando algo falla: un servicio caído, red lenta, disco lleno, una zona sin servicio.
+- La **ingeniería del caos** las lleva a entornos reales con experimentos controlados: hipótesis, alcance limitado y capacidad de detenerlos.
+- Verifican que timeouts, reintentos, circuit breakers y conmutaciones funcionan de verdad, no solo en el diseño.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas de resiliencia">
+
+Una **prueba de resiliencia** inyecta fallos o condiciones adversas de forma deliberada y observa si el sistema mantiene su servicio, se degrada de forma aceptable y se recupera.
+
+</KnowledgeBlock>
+
+## Cómo plantear un experimento
+
+1. **Estado estable:** definir qué es «funcionar» con una métrica (por ejemplo, tasa de inscripciones exitosas).
+2. **Hipótesis:** «si pagos responde con 3 s de latencia, las inscripciones siguen confirmándose como pendientes de pago».
+3. **Fallo:** inyectar la latencia en una fracción del tráfico o en un entorno de pruebas.
+4. **Observar** y **detener** si el impacto supera el límite.
+5. **Aprender:** corregir y repetir.
+
+Herramientas: Toxiproxy (fallos de red en pruebas), Chaos Mesh y LitmusChaos (Kubernetes), AWS Fault Injection Service.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un timeout que no existía">
+
+Se inyectan 10 segundos de latencia en la base de datos de pagos. La hipótesis era que el circuit breaker se abriría; en realidad el cliente HTTP no tenía timeout y los hilos del servicio se agotan en un minuto. El experimento encuentra el defecto antes de que lo haga una caída real.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Experimentar en producción sin límites de alcance ni forma de detener.
+- Probar solo fallos «limpios» (servicio caído) y no los lentos o parciales, que son más dañinos.
+
+## Relaciones
+
+- **Mecanismos:** [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) y [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/).
+- **Principio:** [Diseñar para el fallo](/theory/diseno-arquitectura/principios/resiliencia/disenar-para-el-fallo/).
+- **Recuperación:** [Disaster recovery](/theory/despliegue/operacion/disaster-recovery/).
+
+## Fuentes
+
+- [Principles of Chaos Engineering](https://principlesofchaos.org/es/).
+- [Toxiproxy](https://github.com/Shopify/toxiproxy).

@@ -1,21 +1,16 @@
 ---
-title: Técnicas de escalabilidad
-description: Prácticas para distribuir carga y aumentar la capacidad de un sistema.
-sidebar_position: 6
+title: "Técnicas y patrones de escalabilidad"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+[Consultar Técnicas y patrones de escalabilidad](/theory/diseno-arquitectura/rendimiento-escalabilidad/).
 
-# Técnicas de escalabilidad
-
-La [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/) es el atributo superior de esta familia. Estas técnicas aplican principios de escalabilidad para repartir trabajo y capacidad sin cambiar el objetivo funcional del sistema.
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Se apoyan en los [principios de escalabilidad](/theory/diseno-arquitectura/principios/escalabilidad/) y se complementan con los [patrones de escalabilidad](/theory/diseno-arquitectura/patrones/escalabilidad/).
+<BrowserOnly>
+  {() => <Redirect to="/theory/diseno-arquitectura/rendimiento-escalabilidad/" />}
+</BrowserOnly>

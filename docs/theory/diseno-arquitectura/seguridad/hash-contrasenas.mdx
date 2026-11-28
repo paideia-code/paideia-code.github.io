@@ -1,0 +1,104 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/seguridad/hash-contrasenas
+title: "Almacenamiento de contraseñas mediante hash"
+description: "Guardar las contraseñas con un algoritmo lento y con sal, para que una filtración de la base no revele las contraseñas."
+sidebar_position: 8
+learning_id: design-tecnicas-seguridad-hash-contrasenas
+learning_type: técnica
+---
+
+import {briefBank} from './hash-contrasenas-questions';
+import {hashContrasenasExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Almacenamiento de contraseñas mediante hash en 30 segundos">
+
+- Las contraseñas **nunca** se guardan en texto ni cifradas: se guarda un **hash lento con sal**.
+- Algoritmos adecuados: **Argon2id**, **scrypt** o **bcrypt**. SHA-256 o MD5 son demasiado rápidos.
+- El parámetro de costo se ajusta para que verificar tarde del orden de cientos de milisegundos, y se sube con el tiempo.
+
+</KnowledgeBlock>
+
+## El problema
+
+Una copia de la base de la plataforma termina filtrada. Las contraseñas están como `SHA-256(contraseña)`. Una tarjeta gráfica calcula miles de millones de SHA-256 por segundo: en una tarde, el atacante recupera el 70 % de las contraseñas, y muchos estudiantes usan la misma en su correo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Almacenamiento de contraseñas mediante hash">
+Una **función de hash de contraseñas** transforma la contraseña en un valor del que no se puede recuperar el original y que es **deliberadamente costoso** de calcular. Cada contraseña lleva una **sal** aleatoria única, para que dos contraseñas iguales tengan hashes distintos y no sirvan tablas precalculadas. OWASP recomienda **Argon2id** como primera opción.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  C[Contraseña] --> H["Argon2id<br/>(sal aleatoria, memoria 19 MiB, 2 iteraciones)"]
+  H --> G["$argon2id$v=19$m=19456,t=2,p=1$sal$hash"]
+  G --> DB[(Base)]
+```
+
+Puntos clave:
+
+- **Lento a propósito.** Verificar tarda unos cientos de milisegundos: imperceptible para quien inicia sesión, enorme para quien prueba miles de millones de combinaciones.
+- **Memoria** (Argon2, scrypt). Exigir memoria encarece los ataques con hardware especializado.
+- **Formato autodescriptivo.** El resultado incluye algoritmo, parámetros y sal; así se pueden **subir los parámetros** con el tiempo y rehacer el hash al siguiente inicio de sesión.
+- **Usar la librería**, no implementar el algoritmo. Y comparar con la función de verificación de la librería (tiempo constante).
+- **Pimienta opcional.** Un secreto adicional, guardado fuera de la base (en el [gestor de secretos](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-secretos/)), protege si solo se filtra la base.
+- **Lo que no es esto**: cifrar contraseñas (quien tenga la clave las recupera todas) o hashes rápidos.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Hash con Argon2id y actualización de parámetros"
+  java={hashContrasenasExample.java}
+  typescript={hashContrasenasExample.typescript}
+/>
+
+El mensaje de error es el mismo si el correo no existe o si la contraseña es incorrecta, y el tiempo de respuesta también: así no se puede usar el inicio de sesión para averiguar qué correos están registrados.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Guardas contraseñas de usuarios. | Puedes delegar la autenticación en un proveedor de identidad (y conviene evaluarlo). |
+| Migras desde un algoritmo débil. | — |
+| — | Para claves de API o tokens aleatorios largos basta un hash rápido (SHA-256): no se pueden adivinar. |
+
+## Errores comunes
+
+- **Hash rápido** (MD5, SHA-1, SHA-256) para contraseñas.
+- **Sin sal**, o con una sal fija para todos.
+- **Cifrar** en lugar de hashear.
+- **Parámetros que nunca se actualizan.**
+- **Mensajes o tiempos distintos** que revelan si existe el usuario.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Almacenamiento de contraseñas mediante hash">
+Ganamos que **una filtración no revele contraseñas** en la práctica. Pagamos con CPU y memoria en cada inicio de sesión (lo que exige [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/) para que no se use como ataque de denegación).
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se complementa con:** [autenticación multifactor](/theory/diseno-arquitectura/tecnicas/seguridad/autenticacion-multifactor/).
+- **La pimienta va en:** [gestión de secretos](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-secretos/).
+- **Protegido con:** [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/) en el inicio de sesión.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [OWASP — Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+- [RFC 9106 — Argon2](https://www.rfc-editor.org/rfc/rfc9106).
+- [NIST SP 800-63B — Digital Identity Guidelines](https://pages.nist.gov/800-63-4/sp800-63b.html).

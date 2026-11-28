@@ -1,0 +1,101 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: patron
+title: "Idempotent Receiver"
+description: "Un consumidor de mensajes que reconoce los mensajes ya procesados y los ignora, para que las entregas duplicadas no repitan efectos."
+sidebar_position: 2
+slug: /diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver
+learning_id: design-patrones-confiabilidad-consistencia-idempotent-receiver
+learning_type: patrón
+---
+
+import {briefBank} from './idempotent-receiver-questions';
+import {idempotentReceiverExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Idempotent Receiver en 30 segundos">
+
+- Los brokers entregan **al menos una vez**: el mismo mensaje puede llegar dos o más veces.
+- Un **receptor idempotente** registra el id de cada mensaje procesado y descarta los repetidos.
+- El registro del id y el efecto deben guardarse en la **misma transacción**.
+
+</KnowledgeBlock>
+
+## El problema
+
+El consumidor que suma puntos de gamificación recibe `LeccionCompletada` y suma 10 puntos. Un reinicio del broker reentrega los mensajes de los últimos minutos. Algunos estudiantes reciben 20 o 30 puntos por la misma lección y aparecen primeros en el ranking del curso.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Idempotent Receiver">
+Un **Idempotent Receiver** (Hohpe y Woolf) es un consumidor que puede recibir el mismo mensaje varias veces sin que eso cambie el resultado. Se logra de dos formas: haciendo que el efecto sea idempotente por naturaleza (asignar en vez de sumar) o registrando los mensajes ya procesados.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  M["Mensaje id=e7"] --> R{"¿e7 ya procesado?"}
+  R -- no --> T["Transacción:<br/>efecto + registrar e7"]
+  R -- sí --> X[Ignorar y confirmar]
+```
+
+Dos estrategias, de más a menos preferible:
+
+1. **Efecto naturalmente idempotente.** En lugar de «sumar 10 puntos», registrar «la lección L de la estudiante E está completada» con una restricción única, y calcular los puntos a partir de eso. Repetirlo no cambia nada.
+2. **Registro de mensajes procesados.** Una tabla con el id del mensaje y una restricción única, escrita en la misma transacción que el efecto. Si la inserción del id falla por duplicado, el mensaje ya se procesó.
+
+En ambos casos, el mensaje necesita un **identificador estable**, asignado por el productor (no por el broker en cada entrega).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Registrar el id del mensaje junto al efecto"
+  java={idempotentReceiverExample.java}
+  typescript={idempotentReceiverExample.typescript}
+/>
+
+La primera estrategia es más robusta porque no depende de que el id del mensaje sea estable: la propia restricción del dominio impide el duplicado. La segunda sirve cuando el efecto no se puede expresar así, como emitir una factura.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Consumes mensajes con entrega «al menos una vez» (casi siempre). | El efecto ya es idempotente por naturaleza (asignar un valor fijo). |
+| El efecto duplicado sería visible o costoso. | Los duplicados son inofensivos (refrescar una caché). |
+| El efecto vive en una base transaccional que puede guardar el id. | El efecto es externo y no transaccional: usa también una [clave de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/) con ese sistema. |
+
+## Errores comunes
+
+- **Registrar el id en una transacción distinta** de la del efecto.
+- **Ids generados por el broker** que cambian en cada reentrega.
+- **Contadores que se incrementan** en lugar de derivarse de hechos únicos.
+- **Tabla de procesados sin limpieza**, que crece para siempre.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Idempotent Receiver">
+Ganamos **efectos exactamente una vez** sobre una entrega al menos una vez. Pagamos con una consulta o inserción extra por mensaje y almacenamiento para los ids.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Completa las:** [garantías de entrega](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/).
+- **Del lado de las APIs:** [claves de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/).
+- **Técnica relacionada:** [deduplicación](/theory/diseno-arquitectura/tecnicas/confiabilidad/deduplicacion/).
+- **Lo necesitan:** [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/) y [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Enterprise Integration Patterns — Idempotent Receiver](https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html).
+- [Chris Richardson — Pattern: Idempotent Consumer](https://microservices.io/patterns/communication-style/idempotent-consumer.html).

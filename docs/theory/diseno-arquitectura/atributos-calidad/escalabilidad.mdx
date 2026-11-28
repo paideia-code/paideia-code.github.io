@@ -1,23 +1,223 @@
 ---
 title: Escalabilidad
-description: Capacidad del sistema para crecer en carga, datos o usuarios sin degradar el servicio.
-sidebar_position: 6
+description: Aumentar la capacidad ante una carga creciente, conservando objetivos de servicio y evaluando recursos, límites y costes.
+sidebar_position: 8
+learning_id: design-scalability
+learning_type: lección
 ---
-<UnderConstruction />
 
+import ScalabilityDemo from '@site/src/components/ScalabilityDemo';
+import {scalabilityBank} from './escalabilidad-questions';
 
-# Escalabilidad
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
 
-La escalabilidad es la capacidad de aumentar carga, datos o usuarios manteniendo objetivos de servicio aceptables. No equivale a añadir máquinas: exige identificar qué recurso se satura y cómo se distribuye el trabajo sin perder corrección.
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Explicar cómo cambia la capacidad al aumentar los recursos, distinguir escalado
+vertical y horizontal, y reconocer cuándo una dependencia compartida limita el
+crecimiento.
+</KnowledgeBlock>
 
-## Aplicación
+## Qué significa escalabilidad
 
-Se mide el crecimiento con escenarios de carga y se decide entre escalar verticalmente, repartir instancias horizontalmente o particionar datos y trabajo. Un diseño stateless, colas y límites explícitos suelen facilitar la distribución; el almacenamiento y las dependencias compartidas deben evaluarse por separado.
+<KnowledgeBlock kind="concept" title="Crecer conservando un servicio aceptable">
+La **escalabilidad** es la capacidad de un sistema para atender una carga mayor
+al aumentar o reorganizar sus recursos, manteniendo objetivos de servicio
+definidos. Importa cuánto trabajo adicional puede completar, con qué recursos
+y a qué coste.
+</KnowledgeBlock>
 
-## Trade-offs y consecuencias
+La carga puede crecer en peticiones, datos o trabajo por operación. El número de
+cuentas registradas no basta para describirla: necesitamos saber qué hacen esas
+personas, con qué frecuencia y sobre qué datos.
 
-El escalado horizontal mejora capacidad y disponibilidad, pero introduce coordinación, consistencia eventual y operación distribuida. El escalado vertical es más simple hasta alcanzar límites físicos o económicos. Cachés y particiones reducen carga, aunque añaden invalidación, reequilibrado y posibles hotspots; toda estrategia tiene un techo y un coste.
+El **rendimiento** describe el comportamiento bajo una carga concreta. La
+**escalabilidad** estudia cómo evoluciona ese comportamiento al crecer la carga y
+cambiar los recursos. La **elasticidad** es la capacidad de ajustar esos recursos
+a la demanda, aumentando y reduciendo capacidad cuando corresponde.
 
-## Relaciones
+## Definir qué necesita crecer
 
-Se relaciona con stateless, modularización, microservicios y event-driven: estas opciones pueden repartir carga y aislar capacidad, pero no eliminan los límites de datos, coordinación o coste.
+<KnowledgeBlock kind="example" title="Una campaña atrae más visitas al catálogo">
+
+La plataforma anuncia nuevos cursos y aumentan las peticiones para consultar sus
+fichas públicas. Aquí estudiamos esa consulta; los vídeos se entregan por otra
+vía y no forman parte de esta carga.
+
+Antes de cambiar la infraestructura definimos un escenario ficticio:
+
+- Pasar de 40 a 100 peticiones por segundo para consultar fichas.
+- Mantener al menos el 95 % de las respuestas en un segundo o menos.
+- Mantener los fallos técnicos por debajo del 1 % durante una carga sostenida de 15 minutos.
+- Registrar también los recursos utilizados y el coste de atender esa demanda.
+
+Las peticiones deben representar cursos y tamaños de respuesta habituales. Los
+números son objetivos de este ejemplo, no recomendaciones universales ni
+resultados medidos.
+
+</KnowledgeBlock>
+
+## Carga, capacidad y saturación
+
+La **carga** expresa el trabajo solicitado y sus características: ritmo, concurrencia y coste por operación. La **capacidad** es el trabajo que podemos sostener bajo objetivos y condiciones declarados. La **saturación** aparece cuando un recurso se aproxima a su límite útil y aumentan esperas o rechazos.
+
+Más peticiones pequeñas y menos peticiones costosas pueden exigir recursos distintos. La [planificación de capacidad](/theory/diseno-arquitectura/tecnicas/escalabilidad/planificacion-capacidad/) relaciona esas condiciones con [escalado vertical](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-vertical/), [horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/) y [balanceo](/theory/diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga/).
+
+## Dos formas de aumentar recursos
+
+| Estrategia | Qué cambia | Qué debemos evaluar |
+|---|---|---|
+| Escalado vertical | Dar más CPU, memoria u otros recursos a una instancia. | Si el trabajo aprovecha esos recursos, el coste y el límite del tamaño disponible. |
+| Escalado horizontal | Añadir instancias y repartir el trabajo entre ellas. | Si las peticiones pueden distribuirse y qué dependencias siguen compartidas. |
+
+Ninguna garantiza por sí sola que la capacidad crezca en la misma proporción.
+Duplicar recursos puede aportar menos del doble de trabajo completado si hay
+esperas o coordinación. Véase la [guía de escalado y particionamiento de Azure](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/scale-partition).
+
+Una **instancia** es una ejecución de la aplicación. En el escalado horizontal,
+un balanceador puede repartir peticiones entre varias de ellas.
+
+## Encontrar el límite compartido
+
+Un **cuello de botella** es la parte que limita el trabajo que puede completar
+el conjunto. Al ampliar una parte, el límite puede pasar a otra.
+
+<KnowledgeBlock kind="example" title="Más instancias consultan la misma base de cursos">
+
+Seguimos con las fichas públicas. Supongamos que cada instancia puede procesar
+hasta 60 peticiones por segundo y que cada petición hace una consulta a una base
+compartida, capaz de completar hasta 150 consultas por segundo.
+
+Con reparto perfecto y sin otros límites, dos instancias elevan el techo de 60
+a 120 peticiones por segundo. Tres podrían procesar 180 por su cuenta, pero la
+base limita el conjunto a 150. Añadir una cuarta no aumenta ese techo.
+
+<ScalabilityDemo />
+
+El modelo muestra un límite de capacidad. Para saber si cumplimos el segundo de
+tiempo de respuesta y el porcentaje de fallos del escenario, necesitamos medir:
+una demanda por debajo del techo teórico no demuestra que el servicio sea
+aceptable. Cerca de la saturación, las esperas también importan.
+
+</KnowledgeBlock>
+
+La [guía de diseño para escalado horizontal](https://learn.microsoft.com/en-us/azure/architecture/guide/design-principles/scale-out)
+destaca este límite: añadir servidores de aplicación no resuelve una base de
+datos que ya es el cuello de botella.
+
+## Repartir peticiones también exige revisar el estado
+
+Un componente **stateless** no depende de datos guardados únicamente en su
+memoria entre peticiones. Puede obtener el contexto necesario desde la petición
+o desde un almacenamiento accesible para las instancias que lo necesitan.
+El sistema sigue teniendo estado; cambia dónde se conserva.
+
+<KnowledgeBlock kind="example" title="Ana llega a una instancia distinta">
+
+La campaña también lleva a Ana a abrir sus lecciones. Si su sesión existe solo
+en la memoria de la instancia A y la siguiente petición llega a la B, esta no
+puede reconocerla de la misma forma.
+
+Diseñar el reconocimiento de sesión para que ambas puedan verificarlo facilita
+repartir las peticiones. Ese mecanismo también tiene límites de capacidad y
+seguridad que debemos evaluar.
+
+Las reglas anteriores se conservan: cada instancia comprueba los permisos de Ana.
+Si aumentamos las instancias que aceptan inscripciones, todas siguen respetando
+los cupos mediante el control de concurrencia. Una copia de la aplicación no
+recibe una copia independiente de los cupos disponibles.
+
+</KnowledgeBlock>
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Más capacidad introduce costes y responsabilidades">
+El escalado horizontal puede favorecer la **escalabilidad** al repartir trabajo.
+A cambio, añade despliegues, reparto de tráfico, observación y coordinación:
+responsabilidades que pueden dificultar la **mantenibilidad** y aumentar el coste.
+Conservar **confiabilidad** y **seguridad** sigue siendo un requisito al distribuir
+la operación.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="example" title="Ampliar la aplicación sin seguir presionando la base">
+
+Para la consulta de fichas del modelo, pasar de una a dos instancias permite
+atender una demanda de 100 peticiones por segundo dentro del techo teórico.
+Todavía debemos comprobar el objetivo de respuesta y los errores.
+
+Si la demanda crece a 200, añadir instancias hasta cinco deja el mismo límite de
+150. Debemos estudiar la base y el trabajo de cada consulta: qué datos se leen,
+qué consultas se repiten y qué cambios permitirían completar más trabajo.
+
+**El compromiso:** con dos instancias favorecemos la **escalabilidad** a cambio
+de mayor coste y más tareas de operación, que afectan a la **mantenibilidad**.
+Al llegar al límite de la base, dejamos de añadir instancias sin beneficio para
+esa consulta. Una estrategia nueva debe justificar qué límite resuelve y qué
+garantías conserva.
+
+</KnowledgeBlock>
+
+## Una cola permite esperar, pero no crea capacidad ilimitada
+
+Una cola puede absorber un pico temporal y permitir procesar tareas después.
+Si el trabajo entra más rápido de lo que sale de forma sostenida, la espera y la
+cola crecen. También hay límites de almacenamiento y de tiempo aceptable.
+[Azure — nivelación de carga mediante colas](https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling).
+
+<KnowledgeBlock kind="example" title="Enviar los avisos de inscripción después">
+
+Como vimos en Confiabilidad, una inscripción confirmada puede dejar un correo
+pendiente. Si llega un pico de 100 avisos por minuto y el proceso de envío
+completa 60, durante ese minuto se acumulan 40 avisos adicionales, suponiendo
+que todos se aceptan y no hay reintentos.
+
+Si luego llegan 20 por minuto, hay margen para vaciar el trabajo pendiente. Si
+siguen llegando 100, la cola continúa creciendo a 40 por minuto. Añadir procesos
+de envío solo ayuda si el servicio de correo admite el ritmo conjunto.
+
+Aceptar el aviso en la cola tampoco significa que el correo ya se haya enviado.
+Seguimos conservando la inscripción y controlando los reintentos del aviso.
+
+</KnowledgeBlock>
+
+## Cómo evaluarla
+
+1. **Concreta la operación y la carga:** peticiones, datos, duración y mezcla de trabajo.
+2. **Define el servicio aceptable:** tiempos de respuesta, errores y corrección del resultado.
+3. **Observa el límite:** recursos, esperas y dependencias compartidas.
+4. **Cambia los recursos o la distribución:** compara capacidad obtenida y coste añadido.
+5. **Repite el escenario con la nueva configuración:** comprueba también que conserva permisos y reglas del negocio.
+
+<KnowledgeBlock kind="caution" title="Más recursos no prueban escalabilidad">
+El número de instancias, el uso de microservicios o una política de escalado
+automático no demuestran cuánto trabajo adicional puede completar el sistema.
+La evidencia debe relacionar carga, recursos, resultados y costes. La capacidad
+nueva también puede tardar en estar disponible y sobrecargar una dependencia.
+</KnowledgeBlock>
+
+## Todo lo que agrupa este atributo
+
+[Ver sus principios, técnicas y patrones en una misma vista](/theory/diseno-arquitectura/#escalabilidad). Los enlaces incluyen las entradas de Libros que se estudian desde este atributo.
+
+## Para profundizar
+
+- [Escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/): repartir trabajo entre más instancias.
+- [Stateless](/theory/diseno-arquitectura/principios/escalabilidad/stateless/): evitar depender de una única memoria local entre peticiones.
+- [Particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/): dividir datos o trabajo para distribuir su carga.
+- [Message Queue](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/): separar la llegada de tareas de su procesamiento.
+- [Rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/): evaluar tiempos, trabajo completado y recursos bajo una carga concreta.
+
+## Comprobar la comprensión
+
+Explica por qué la tercera instancia mejora menos la capacidad que la segunda
+en el modelo. ¿Qué medirías antes de decidir cómo atender 200 consultas de fichas
+por segundo?
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={scalabilityBank} />
+</div>
+
+## Fuentes
+
+- [Microsoft — escalado y particionamiento](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/scale-partition): capacidad, estrategias y límites.
+- [Microsoft — diseñar para el escalado horizontal](https://learn.microsoft.com/en-us/azure/architecture/guide/design-principles/scale-out): dependencias compartidas, estado y distribución del trabajo.
+- [Microsoft — nivelación de carga mediante colas](https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling): picos, ritmo de procesamiento y crecimiento de la espera.

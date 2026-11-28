@@ -3,9 +3,71 @@ title: Orientación a objetos
 description: Paradigma que organiza comportamiento y estado alrededor de objetos.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Orientación a objetos
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-La orientación a objetos organiza el software alrededor de objetos que encapsulan estado y comportamiento, relacionados mediante contratos.
+<KnowledgeBlock kind="summary" title="Orientación a objetos en 30 segundos">
 
+- La **orientación a objetos** organiza el programa en **objetos** que agrupan datos y el comportamiento que los protege.
+- Sus pilares son **encapsulamiento**, **abstracción**, **polimorfismo** y, con más cautela hoy, **herencia**.
+- Brilla al modelar dominios con reglas e invariantes; se degrada cuando los objetos son solo bolsas de datos con getters y setters.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Orientación a objetos">
+
+La **programación orientada a objetos** (POO) modela un sistema como objetos que se envían mensajes. Cada objeto es responsable de su estado y solo lo expone mediante operaciones con significado.
+
+</KnowledgeBlock>
+
+## Pilares
+
+| Pilar | Qué aporta |
+|---|---|
+| Encapsulamiento | el estado solo cambia mediante operaciones que respetan las reglas |
+| Abstracción | se usa un objeto por lo que hace, no por cómo lo hace |
+| Polimorfismo | objetos distintos responden al mismo mensaje a su manera |
+| Herencia | reutilizar y especializar; hoy se prefiere la composición |
+
+```java
+public class Curso {
+  private final int capacidad;
+  private final List<Inscripcion> inscripciones = new ArrayList<>();
+
+  public Curso(int capacidad) { this.capacidad = capacidad; }
+
+  public void inscribir(Estudiante e) {
+    if (inscripciones.size() >= capacidad) throw new CursoLleno();
+    inscripciones.add(new Inscripcion(e));
+  }
+}
+```
+
+Nadie puede añadir una inscripción saltándose la comprobación de capacidad: la regla vive junto a los datos que protege.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Distintas formas de evaluar">
+
+Un curso puede evaluarse con promedio simple, ponderado o por competencias. Con polimorfismo, cada estrategia implementa `calcularNotaFinal()` y el acta las trata igual. Añadir una forma nueva no obliga a tocar el código del acta.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Jerarquías de herencia profundas que acoplan a hijos con detalles del padre.
+- Objetos anémicos: datos públicos y la lógica dispersa en servicios.
+- Modelar todo como objeto, incluso transformaciones de datos que serían más claras como funciones.
+
+## Relaciones
+
+- **Principios:** [Encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/) y [composición sobre herencia](/theory/diseno-arquitectura/principios/mantenibilidad/composicion-sobre-herencia/).
+- **Patrones:** [patrones GoF](/theory/diseno-arquitectura/codigo/).
+- **Subtipos:** [Subtipado](/theory/programacion-lenguajes/sistemas-tipos/subtipado/).
+
+## Fuentes
+
+- Bertrand Meyer, *Object-Oriented Software Construction*, 2.ª ed., Prentice Hall, 1997.
+- [Oracle — Object-Oriented Programming Concepts](https://docs.oracle.com/javase/tutorial/java/concepts/).

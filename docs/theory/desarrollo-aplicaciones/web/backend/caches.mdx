@@ -1,0 +1,60 @@
+---
+title: "Cachés"
+description: Almacenamiento temporal para reducir latencia o carga.
+sidebar_position: 7
+slug: /desarrollo-software/tipos-aplicaciones/web/backend/caches
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Cachés en 30 segundos">
+
+- Una **caché** guarda resultados para reutilizarlos y evitar repetir trabajo caro: consultas, cálculos, llamadas externas.
+- Puede estar en memoria del proceso, en un servicio compartido (Redis) o en HTTP (navegador, CDN).
+- Lo difícil es la **invalidación**: decidir cuánto tiempo vale un dato y cómo se entera la caché de que cambió.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Cachés">
+
+Una **caché** es un almacenamiento rápido y temporal de copias de datos cuya fuente de verdad está en otro lugar. Acelera lecturas a cambio de poder servir datos desactualizados durante un tiempo.
+
+</KnowledgeBlock>
+
+## Dónde cachear
+
+| Nivel | Ejemplo | Ventaja | Cuidado |
+|---|---|---|---|
+| HTTP (navegador/CDN) | `Cache-Control: max-age=60` | ni siquiera llega al servidor | datos privados en cachés compartidas |
+| Proceso | Caffeine, `Map` con límite | sin red | cada instancia tiene su copia |
+| Compartida | Redis | coherente entre instancias | red y otro componente que operar |
+| Base de datos | vistas materializadas | consultas pesadas precalculadas | refresco |
+
+Siempre con **límite de tamaño** y **expiración**. Para datos que cambian por acciones conocidas, borrar la clave al escribir (invalidación explícita) es más preciso que esperar a que expire.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El catálogo de cursos">
+
+El catálogo se consulta miles de veces por minuto y cambia unas pocas veces al día. Una caché en Redis de 10 minutos, invalidada al editar un curso, reduce las consultas a la base de datos de miles a unas pocas por minuto. Los cupos disponibles, que cambian a cada inscripción, se consultan aparte y sin caché.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Cachés sin límite que agotan la memoria.
+- Cachear respuestas con datos de un usuario en una caché compartida sin incluirlo en la clave.
+- Cachear todo sin medir si hacía falta.
+
+## Relaciones
+
+- **En profundidad:** [Caché](/theory/diseno-arquitectura/patrones/escalabilidad/cache/) y [Cache-Aside](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/).
+- **Tecnología:** [Redis](/theory/tecnologias/bases-de-datos/redis/).
+- **HTTP:** [HTTP](/theory/datos-comunicacion/redes-protocolos/http/).
+
+## Fuentes
+
+- [MDN — HTTP caching](https://developer.mozilla.org/es/docs/Web/HTTP/Caching).
+- [Spring Framework — Cache Abstraction](https://docs.spring.io/spring-framework/reference/integration/cache.html).

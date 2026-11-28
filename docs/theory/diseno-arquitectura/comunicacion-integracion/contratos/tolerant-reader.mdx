@@ -1,0 +1,100 @@
+---
+title: Tolerant Reader
+description: "Leer de un mensaje o una respuesta solo lo que se necesita e ignorar lo demás, para no romperse cuando el productor agrega cambios."
+sidebar_position: 3
+learning_id: design-tecnicas-patrones-interoperabilidad-tolerant-reader
+learning_type: patrón
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader
+---
+
+import {briefBank} from './tolerant-reader-questions';
+import {tolerantReaderTsExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Tolerant Reader en 30 segundos">
+
+- El consumidor lee **solo los campos que usa** e ignora el resto.
+- No falla ante campos nuevos, orden distinto o valores de enumerado desconocidos (los trata como «otro»).
+- Es la mitad del consumidor en la [evolución compatible](/theory/diseno-arquitectura/principios/interoperabilidad/evolucion-compatible/): el productor agrega, el lector tolera.
+
+</KnowledgeBlock>
+
+## El problema
+
+El servicio de certificados deserializa los eventos de inscripciones con una clase estricta que rechaza campos desconocidos. Cuando inscripciones agrega el campo `modalidad` a sus eventos, certificados empieza a fallar con cada mensaje, aunque no necesita ese campo para nada. Un cambio compatible se volvió incompatible por culpa del lector.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Tolerant Reader">
+**Tolerant Reader**, descrito por Martin Fowler, propone que un consumidor sea tan tolerante como pueda al leer: extraer solo lo que necesita, ignorar lo desconocido y no depender de la estructura completa del mensaje. Aplica la ley de Postel: «sé liberal en lo que aceptas».
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  M["Mensaje<br/>{id, estudiante, curso,<br/>modalidad, origen, …}"] --> L["Lector tolerante<br/>toma: estudiante, curso"]
+  L --> D["Modelo propio<br/>DatosCertificado"]
+```
+
+Tres hábitos lo hacen funcionar:
+
+1. **Ignorar campos desconocidos** al deserializar.
+2. **Tratar valores desconocidos de enumerados** como un caso «otro» en lugar de fallar.
+3. **Traducir enseguida a un modelo propio**, de modo que el resto del código no dependa del formato externo (es una pequeña [Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/)).
+
+Ser tolerante no significa aceptar cualquier cosa: los campos que **sí** necesitas deben validarse. Si falta el estudiante, el mensaje es inválido y debe rechazarse con claridad.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Deserializar solo lo necesario y validar lo esencial"
+  java={tolerantReaderTsExample.java}
+  typescript={tolerantReaderTsExample.typescript}
+/>
+
+Spring Boot ya configura Jackson para ignorar campos desconocidos, pero conviene hacerlo explícito en los DTO de integración: alguien puede cambiar la configuración global sin saber que los consumidores dependen de ello.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Consumes APIs o eventos de otros equipos o sistemas. | Tú controlas productor y consumidor, y se despliegan juntos siempre. |
+| El productor evoluciona agregando campos y valores. | Necesitas detectar cambios inesperados como errores (por ejemplo, en una validación de contrato). |
+| Quieres desplegar consumidor y productor de forma independiente. | — |
+
+## Errores comunes
+
+- **Deserializar con clases estrictas** que fallan ante campos nuevos.
+- **`switch` exhaustivos sobre enumerados externos** sin caso por defecto.
+- **Ser tolerante con lo esencial** y aceptar mensajes sin los datos que realmente se necesitan.
+- **Propagar el modelo externo** por todo el código en lugar de traducirlo al entrar.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Tolerant Reader">
+Ganamos **independencia del productor**: sus cambios compatibles no nos rompen. Pagamos con la posibilidad de no notar cambios que sí nos afectan (un campo que cambió de significado), por lo que conviene complementarlo con pruebas de contrato.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Mitad de la:** [evolución de contratos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/).
+- **Se verifica con:** [Consumer-Driven Contracts](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/).
+- **Se complementa con:** [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/) y [Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — Tolerant Reader](https://martinfowler.com/bliki/TolerantReader.html).
+- [RFC 9413 — Maintaining Robust Protocols](https://www.rfc-editor.org/rfc/rfc9413), sobre los límites de la ley de Postel.

@@ -1,0 +1,68 @@
+---
+title: Java
+description: Lenguaje de propósito general que se ejecuta habitualmente sobre la máquina virtual de Java.
+sidebar_position: 9
+slug: /tecnologias/lenguajes/java
+---
+
+<ContentMeta area="Programación y lenguajes" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Java en 30 segundos">
+
+- **Java** es un lenguaje orientado a objetos, de tipado estático, que compila a *bytecode* y se ejecuta en la **JVM**.
+- Destaca por su ecosistema maduro (Spring, Maven, Gradle), herramientas, rendimiento sostenido con JIT y compatibilidad hacia atrás.
+- Las versiones LTS recientes (17, 21) añaden records, *pattern matching*, *sealed classes* y *virtual threads*.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Java">
+
+**Java** es un lenguaje de propósito general diseñado para ser portable («escribe una vez, ejecuta en cualquier lugar»). Es dominante en backends empresariales, Android (junto con Kotlin) y procesamiento de datos.
+
+</KnowledgeBlock>
+
+## Características clave
+
+| Rasgo | En Java |
+|---|---|
+| Ejecución | bytecode + JVM con JIT; AOT opcional con GraalVM |
+| Tipos | estáticos, nominales, genéricos con borrado de tipos |
+| Memoria | recolector de basura (G1, ZGC) |
+| Concurrencia | hilos, `java.util.concurrent`, virtual threads |
+| Errores | excepciones verificadas y no verificadas |
+| Herramientas | JDK, Maven, Gradle, JUnit |
+
+```java
+public record Nota(String estudiante, double valor) {
+  public Nota {
+    if (valor < 1.0 || valor > 7.0) throw new IllegalArgumentException("Nota fuera de rango");
+  }
+}
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Elegir Java para el núcleo académico">
+
+El servicio que gestiona inscripciones, evaluaciones y actas tiene muchas reglas, varios equipos y una vida esperada de años. Java aporta tipado fuerte para refactorizar, un ecosistema con soluciones probadas (persistencia, seguridad, mensajería) y estabilidad entre versiones.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar `null` como valor normal en lugar de `Optional` u objetos nulos.
+- Capturar `Exception` y no hacer nada.
+- Seguir en versiones fuera de soporte por miedo a actualizar.
+
+## Relaciones
+
+- **Framework:** [Spring](/theory/tecnologias/frameworks/spring/).
+- **Librería:** [Lombok](/theory/tecnologias/librerias/lombok/).
+- **Errores:** [Error frente a excepción](/theory/programacion-lenguajes/errores-excepciones/error-vs-excepcion/).
+
+## Fuentes
+
+- [Oracle — Java SE Documentation](https://docs.oracle.com/en/java/javase/21/).
+- [Dev.java — Learn Java](https://dev.java/learn/).

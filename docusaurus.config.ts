@@ -33,19 +33,31 @@ const config: Config = {
           sidebarPath: "./sidebarsTheory.ts",
           numberPrefixParser: false,
           sidebarItemsGenerator: async (args) => {
-            const items = await args.defaultSidebarItemsGenerator({
-              ...args,
-              docs: args.docs.filter((doc) =>
-                !doc.frontMatter.unlisted,
-              ),
+            const docs = args.docs.filter((doc) => !doc.frontMatter.unlisted);
+            const items = await args.defaultSidebarItemsGenerator({...args, docs});
+            // Un índice con `sidebar_group` abre un bloque con su etiqueta en la barra lateral.
+            const groups = new Map(
+              docs
+                .filter((doc) => typeof doc.frontMatter.sidebar_group === 'string')
+                .map((doc) => [doc.id, doc.frontMatter.sidebar_group as string]),
+            );
+            const withGroups = (list: typeof items): typeof items => list.flatMap((item): typeof items => {
+              if (item.type !== 'category') return [item];
+              const category = {...item, items: withGroups(item.items)};
+              const linkId = item.link?.type === 'doc' ? item.link.id : undefined;
+              const label = linkId ? groups.get(linkId) : undefined;
+              if (!label) return [category];
+              return [
+                {
+                  type: 'html' as const,
+                  value: label,
+                  className: 'sidebar-group-label',
+                  defaultStyle: false,
+                },
+                category,
+              ];
             });
-            return items
-              .filter((item) => !(item.type === "doc" && item.id === "index"))
-              .map((item) =>
-                item.type === "category" && item.label === "Theory"
-                  ? { ...item, link: { type: "doc" as const, id: "index" } }
-                  : item,
-              );
+            return withGroups(items);
           },
         },
         blog: false,
@@ -230,6 +242,7 @@ const config: Config = {
     prism: {
       theme: prismThemes.github,
       darkTheme: prismThemes.dracula,
+      additionalLanguages: ['java'],
     },
   } satisfies Preset.ThemeConfig,
 };

@@ -1,0 +1,119 @@
+---
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: dominio
+  design_label: DDD estratégico
+title: "Relaciones entre contextos"
+description: "Los patrones del mapa de contextos: cómo se relacionan dos bounded contexts y sus equipos."
+sidebar_position: 0
+learning_id: design-ddd-relaciones-contextos
+learning_type: lección
+---
+
+import {briefBank} from './relaciones-contextos-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="dominio" />
+
+<KnowledgeBlock kind="summary" title="Relaciones entre contextos en 30 segundos">
+
+- Un **mapa de contextos** muestra los bounded contexts de un sistema y cómo se relacionan.
+- Cada relación describe tanto la integración técnica como la **relación entre equipos**: quién depende de quién y quién puede pedir cambios.
+- Los patrones van de la colaboración estrecha (Partnership, Shared Kernel) a la independencia total (Separate Ways).
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma tiene varios [bounded contexts](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/): Catálogo, Inscripciones, Pagos, Certificados, y además se integra con el ERP de la universidad. Saber que existen no basta. ¿Quién depende de quién? ¿Puede el equipo de Inscripciones pedirle cambios al de Pagos? ¿Debe Certificados aceptar el modelo de alumnos del ERP tal cual, o traducirlo?
+
+Sin respuestas explícitas, cada integración se decide de forma improvisada y los problemas aparecen como conflictos entre equipos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Relaciones entre contextos">
+Un **mapa de contextos** (*context map*) es un diagrama, y sobre todo un acuerdo, que muestra los bounded contexts y la relación entre cada par. Eric Evans catalogó en *Domain-Driven Design* los patrones de relación más frecuentes. En el mapa, **upstream** (U) es el contexto cuyo modelo influye en el otro y **downstream** (D) el que depende de él.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  ERP["ERP universidad"] -->|"U → D · Conformist"| CERT[Certificados]
+  PAG[Pagos] -->|"U → D · Customer-Supplier"| INS[Inscripciones]
+  CAT[Catálogo] -->|"OHS / PL"| INS
+  CAT -->|"OHS / PL"| BUS[Búsqueda]
+  INS <-->|"Partnership"| CERT
+  ERP -->|"ACL"| INS
+```
+
+| Patrón | Relación entre equipos | Qué significa en la práctica |
+|---|---|---|
+| **Partnership** | Dos equipos que tienen éxito o fracasan juntos. | Planifican y prueban la integración en conjunto; ninguno impone su modelo. |
+| **Shared Kernel** | Dos equipos comparten una parte pequeña del modelo. | Una librería común con unas pocas clases que ninguno cambia sin acordarlo con el otro. |
+| **Customer-Supplier** | El de arriba (proveedor) atiende las necesidades del de abajo (cliente). | El cliente participa en la planificación del proveedor; hay pruebas de contrato acordadas. |
+| **Conformist** | El de arriba no atiende al de abajo, y el de abajo acepta su modelo tal cual. | Se usa el modelo externo sin traducción, aceptando sus nombres y limitaciones. |
+| **[Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/)** | El de abajo se protege del modelo de arriba. | Una capa traduce el modelo externo al propio. |
+| **[Open Host Service](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/open-host-service/)** | El de arriba ofrece un servicio pensado para muchos consumidores. | Una API pública y estable, en lugar de integraciones a medida. |
+| **[Published Language](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language/)** | Se acuerda un lenguaje de intercambio documentado. | Un esquema público (JSON Schema, Avro, un estándar del sector). |
+| **Separate Ways** | Los contextos no se integran. | Cada uno resuelve su necesidad por su cuenta; integrar costaría más que lo que aporta. |
+| **Big Ball of Mud** | Una zona sin límites claros. | Se marca en el mapa para no extender el desorden; se rodea con ACL. |
+
+Los patrones describen **poder** y **dependencia** además de tecnología. Conformist no es un fracaso: si el modelo de arriba es razonable, aceptarlo ahorra mucho trabajo. Es una mala elección cuando ese modelo distorsiona el tuyo, y entonces conviene una ACL.
+
+
+
+## Dibujar el mapa de la plataforma
+
+Para construir el mapa, recorre cada par de contextos que se comunican y responde tres preguntas:
+
+1. **¿Quién influye en quién?** El que define el modelo que el otro debe entender es upstream.
+2. **¿Puede el de abajo pedir cambios?** Si puede, es Customer-Supplier o Partnership. Si no, es Conformist o necesita una ACL.
+3. **¿Cuántos consumidores hay?** Con muchos, un Open Host Service con un Published Language evita integraciones a medida.
+
+En la plataforma, por ejemplo:
+
+- **Catálogo → Inscripciones y Búsqueda:** varios consumidores leen cursos. Catálogo publica una API y eventos con un esquema versionado (OHS y PL).
+- **Pagos → Inscripciones:** Inscripciones necesita confirmar pagos; el equipo de Pagos incluye sus pedidos en su planificación (Customer-Supplier) y hay [pruebas de contrato](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/).
+- **ERP → Certificados:** el ERP no cambiará. Su modelo de alumno sirve para Certificados, así que se adopta (Conformist).
+- **ERP → Inscripciones:** el mismo modelo confundiría las reglas de inscripción (mezcla alumnos, exalumnos y docentes). Se traduce con una ACL.
+- **Inscripciones ↔ Certificados:** los mismos equipos coordinan entregas (Partnership).
+
+El mapa se actualiza cuando cambian los equipos o las integraciones. Es tanto un documento técnico como organizativo.
+
+## Cómo elegir la relación
+
+| Si… | Considera… |
+|---|---|
+| Los equipos pueden coordinarse de cerca y dependen mutuamente. | Partnership, o Shared Kernel para una parte pequeña y estable. |
+| Dependes de otro equipo que acepta tus pedidos. | Customer-Supplier, con pruebas de contrato. |
+| Dependes de un sistema que no cambiará por ti. | Conformist si su modelo te sirve; Anti-Corruption Layer si no. |
+
+## Errores comunes
+
+- **Mapas que solo muestran flechas técnicas**, sin decir quién puede pedir cambios a quién.
+- **Shared Kernel que crece** hasta convertirse en un modelo común de todo.
+- **Conformist por omisión**, sin evaluar si el modelo externo distorsiona el propio.
+- **Dibujar el mapa ideal** en lugar del real: el mapa debe reflejar la situación actual.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Relaciones entre contextos">
+Hacer explícitas las relaciones ayuda a **anticipar conflictos** y elegir la integración adecuada para cada caso. Exige conversaciones entre equipos que no siempre son cómodas, y mantener el mapa al día.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Parte de:** [DDD estratégico](/theory/diseno-arquitectura/arquitectura/modelado-dominio/ddd/).
+- **Relaciona:** [bounded contexts](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/).
+- **Patrones de integración:** [ACL](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/), [OHS](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/open-host-service/) y [Published Language](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language/).
+- **Se relaciona con:** la ley de Conway: la estructura del sistema tiende a reflejar la de los equipos.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design: Tackling Complexity in the Heart of Software*, Addison-Wesley, 2003, capítulo 14.
+- [DDD Crew — Context Mapping](https://github.com/ddd-crew/context-mapping).
+- Vaughn Vernon, *Implementing Domain-Driven Design*, Addison-Wesley, 2013, capítulo 3.

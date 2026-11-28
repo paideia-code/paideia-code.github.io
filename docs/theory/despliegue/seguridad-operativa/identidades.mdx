@@ -1,9 +1,60 @@
 ---
-title: Identidades
+title: "Identidades y permisos"
 description: Principios para autenticar actores y autorizar acciones operativas.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-Las identidades permiten atribuir acciones y aplicar el mínimo privilegio a personas, servicios y procesos.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Identidades y permisos en 30 segundos">
+
+- Cada persona y cada **servicio** debe tener su propia **identidad**, con los permisos mínimos para su función.
+- Las cargas de trabajo usan **credenciales temporales** emitidas por la plataforma (roles), no claves fijas copiadas en la configuración.
+- Las personas acceden mediante un proveedor de identidad central con **MFA** y permisos por rol, que se revisan periódicamente.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Identidades y permisos">
+
+La **gestión de identidades y accesos** (IAM) en operación define quién (persona o servicio) puede realizar qué acciones sobre qué recursos, cómo se autentica y cómo se audita su actividad.
+
+</KnowledgeBlock>
+
+## Prácticas
+
+| Práctica | Ejemplo |
+|---|---|
+| Identidad por servicio | el worker de certificados tiene su rol, distinto del de la API |
+| Mínimo privilegio | solo `s3:PutObject` en el bucket de certificados |
+| Credenciales temporales | roles de instancia o de pod; federación OIDC desde CI |
+| Acceso humano centralizado | SSO con MFA, sin usuarios locales |
+| Acceso de emergencia | cuenta de *break glass* vigilada y probada |
+| Auditoría | registro de quién hizo qué y cuándo |
+| Revisión | eliminar permisos y cuentas que ya no se usan |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una clave filtrada">
+
+Una clave de acceso permanente con permisos de administrador se publica por error en un repositorio. En minutos alguien la usa para crear máquinas. Con credenciales temporales por rol y permisos mínimos, no habría existido una clave permanente que filtrar, y el daño posible habría sido mínimo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Cuentas compartidas.
+- Claves permanentes en variables de entorno o en el código.
+- Permisos `*` «para que funcione».
+
+## Relaciones
+
+- **Principio:** [Mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/).
+- **Aplicación:** [Control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/).
+- **En AWS:** [IAM: roles y credenciales](/theory/nube/aws/02-seguridad/01-iam/03-roles-y-credenciales/).
+
+## Fuentes
+
+- [NIST SP 800-63 — Digital Identity Guidelines](https://pages.nist.gov/800-63-4/).
+- [AWS — Security best practices in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html).

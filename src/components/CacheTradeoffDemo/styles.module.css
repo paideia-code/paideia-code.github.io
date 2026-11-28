@@ -1,0 +1,118 @@
+.demo {
+  margin-block: 1rem;
+  color: var(--pc-text);
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 600;
+}
+
+.setting select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.4rem;
+  background: var(--pc-surface);
+  color: var(--pc-text);
+  font: inherit;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block: 1rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  margin-block: 1.25rem;
+}
+
+.card,
+.stale {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.5rem;
+  background: var(--pc-surface);
+}
+
+.stale {
+  border: 2px dashed var(--pc-accent);
+}
+
+.result {
+  margin-block: 1rem 1.25rem;
+  padding: 0.85rem;
+  border-inline-start: 3px solid var(--pc-accent);
+  background: var(--pc-surface);
+}
+
+.result p {
+  margin: 0.65rem 0 0;
+}
+
+.card > p,
+.stale > p {
+  margin: 0;
+}
+
+.setting select {
+  max-width: 100%;
+}
+
+.note {
+  margin-block: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.progress {
+  display: grid;
+  gap: 0.4rem;
+  margin-block: 1rem;
+}
+
+.progress progress {
+  width: 100%;
+  accent-color: var(--pc-primary);
+}
+
+.value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin-block: 1.2rem;
+}
+
+.counters dt {
+  font-size: 0.9rem;
+}
+
+.counters dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.assumptions {
+  margin-block: 1rem;
+  font-size: 0.95rem;
+}
+
+.assumptions summary {
+  cursor: pointer;
+}

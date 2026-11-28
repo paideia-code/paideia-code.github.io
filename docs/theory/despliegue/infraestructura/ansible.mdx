@@ -1,0 +1,80 @@
+---
+title: Ansible
+description: Herramienta para automatizar configuración y tareas sobre sistemas.
+sidebar_position: 5
+slug: /tecnologias/herramientas-infraestructura/ansible
+---
+
+<ContentMeta area="Despliegue y operación" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Ansible en 30 segundos">
+
+- **Ansible** automatiza la configuración de servidores: instalar paquetes, copiar archivos, gestionar servicios y usuarios.
+- Funciona **sin agente**: se conecta por SSH (o WinRM) y ejecuta **playbooks** en YAML.
+- Sus tareas deben ser **idempotentes**: ejecutarlas dos veces deja el mismo resultado.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Ansible">
+
+**Ansible**, de Red Hat, es una herramienta de automatización de TI que describe el estado deseado de los sistemas en playbooks compuestos por tareas que usan módulos.
+
+</KnowledgeBlock>
+
+## Ejemplo
+
+```yaml
+- name: Configurar servidor de la API
+  hosts: api
+  become: true
+  tasks:
+    - name: Instalar Java 21
+      ansible.builtin.apt:
+        name: openjdk-21-jre-headless
+        state: present
+    - name: Copiar configuración
+      ansible.builtin.template:
+        src: application.yml.j2
+        dest: /etc/paideia/application.yml
+      notify: Reiniciar API
+  handlers:
+    - name: Reiniciar API
+      ansible.builtin.service:
+        name: paideia-api
+        state: restarted
+```
+
+| Concepto | Para qué |
+|---|---|
+| Inventario | qué máquinas y en qué grupos |
+| Playbook | lista de tareas por grupo |
+| Módulo | acción idempotente (`apt`, `template`, `service`) |
+| Rol | paquete reutilizable de tareas |
+| Vault | cifrar secretos |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Ejecutar sin miedo">
+
+Un playbook que usa `shell: echo "..." >> /etc/config` añade la línea cada vez que se ejecuta. Con el módulo `lineinfile` o una plantilla, ejecutarlo diez veces da el mismo archivo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Tareas `shell` o `command` que no son idempotentes.
+- Secretos sin cifrar en el repositorio.
+- Usarlo para crear infraestructura cloud cuando una herramienta declarativa de aprovisionamiento lo hace mejor.
+
+## Relaciones
+
+- **Práctica:** [Infraestructura como código](/theory/despliegue/infraestructura/infraestructura-como-codigo/).
+- **Idempotencia:** [Idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/).
+- **Complemento:** [Terraform](/theory/tecnologias/herramientas-infraestructura/terraform/).
+
+## Fuentes
+
+- [Ansible — Documentation](https://docs.ansible.com/).
+- [Ansible — Playbook Guide](https://docs.ansible.com/ansible/latest/playbook_guide/index.html).

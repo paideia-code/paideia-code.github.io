@@ -1,0 +1,71 @@
+---
+title: Git
+description: Sistema distribuido de control de versiones para registrar y colaborar sobre cambios.
+sidebar_position: 5
+slug: /tecnologias/herramientas-desarrollo/git
+---
+
+<ContentMeta area="Metodologías y prácticas" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Git en 30 segundos">
+
+- **Git** es un sistema de control de versiones **distribuido**: cada copia tiene la historia completa del proyecto.
+- Registra cambios como **commits** enlazados, permite trabajar en **ramas** y combinarlas con **merge** o **rebase**.
+- Una historia clara (commits pequeños con mensajes que explican el porqué) es documentación del proyecto.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Git">
+
+**Git** es un sistema de control de versiones creado por Linus Torvalds en 2005. Guarda instantáneas del contenido identificadas por un hash, y las ramas son simples punteros a commits.
+
+</KnowledgeBlock>
+
+## Flujo básico
+
+```bash
+git switch -c feat/lista-espera     # nueva rama
+git add -p                          # elegir qué cambios incluir
+git commit -m "Añade lista de espera cuando el curso está lleno"
+git fetch origin
+git rebase origin/main              # actualizar sobre la línea principal
+git push -u origin feat/lista-espera
+```
+
+| Concepto | Qué es |
+|---|---|
+| Área de preparación (*staging*) | lo que entrará en el próximo commit |
+| Rama | puntero móvil a un commit |
+| Merge | une historias creando un commit de unión |
+| Rebase | reaplica commits sobre otra base, con historia lineal |
+| Remoto | otra copia del repositorio (por ejemplo, en GitHub) |
+| Tag | nombre fijo para un commit (una versión) |
+
+Regla de oro: no reescribir (rebase, `push --force`) historia que otras personas ya han descargado.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Encontrar cuándo se rompió algo">
+
+El promedio sale mal desde hace unas semanas y nadie sabe qué cambio lo causó. `git bisect` hace una búsqueda binaria entre un commit bueno y uno malo: en 7 pasos encuentra el commit exacto entre 120, y su mensaje explica qué se intentaba hacer.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Commits enormes con mensajes como «cambios».
+- Subir secretos al repositorio (siguen en la historia aunque se borren después).
+- `push --force` sobre ramas compartidas.
+
+## Relaciones
+
+- **Forma de trabajo:** [Trunk-based development](/theory/metodologias-practicas/practicas-ingenieria/trunk-based-development/).
+- **Revisión:** [Revisión de código](/theory/metodologias-practicas/practicas-ingenieria/code-review/).
+- **Secretos:** [Secretos](/theory/despliegue/seguridad-operativa/secretos/).
+
+## Fuentes
+
+- Scott Chacon y Ben Straub, [*Pro Git*](https://git-scm.com/book/es/v2), 2.ª ed.
+- [Git — Reference](https://git-scm.com/docs).

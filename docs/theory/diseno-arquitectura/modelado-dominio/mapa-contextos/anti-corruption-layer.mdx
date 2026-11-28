@@ -1,0 +1,111 @@
+---
+title: Anti-Corruption Layer
+description: "Una capa que traduce entre el modelo de otro sistema y el propio, para que los conceptos ajenos no contaminen el dominio."
+sidebar_position: 1
+learning_id: design-tecnicas-patrones-interoperabilidad-anti-corruption-layer
+learning_type: patrón
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer
+---
+
+import {briefBank} from './anti-corruption-layer-questions';
+import {aclExample} from '@site/src/data/examples/dominio';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Anti-Corruption Layer en 30 segundos">
+
+- Una **capa anticorrupción** (ACL) se ubica entre un contexto y un sistema externo, y **traduce** en ambas direcciones.
+- Protege el modelo propio de un modelo ajeno que es **confuso, heredado o cambia** sin aviso.
+- Se compone de fachadas, adaptadores y traductores; el dominio solo ve **interfaces en su propio lenguaje**.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma se integra con el ERP académico heredado de la universidad, que tiene un modelo de 30 años: códigos de situación de una letra, carreras identificadas por números que cambian de significado según el año de ingreso, y una API SOAP con 200 operaciones. Si ese modelo entra al dominio de la plataforma, cada regla tendrá que entender sus rarezas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Anti-Corruption Layer">
+La **Anti-Corruption Layer** (Evans) es un patrón del mapa de contextos para cuando un contexto debe integrarse con otro cuyo modelo no quiere adoptar. La ACL presenta al contexto consumidor una interfaz expresada en su propio modelo y, por dentro, se comunica con el sistema externo en los términos de este. Es una forma completa de [respetar los límites de los modelos](/theory/diseno-arquitectura/principios/interoperabilidad/limites-modelos/).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Plataforma
+    D["Dominio<br/>usa RegistroAcademico"]
+  end
+  subgraph ACL["Capa anticorrupción"]
+    I["Interfaz<br/>RegistroAcademico"] --- F["Fachada sobre SOAP"] --- T["Traductores<br/>códigos → conceptos"]
+  end
+  ERP["ERP heredado<br/>SOAP · códigos de una letra"]
+  D --> I
+  T --> ERP
+```
+
+Componentes típicos:
+
+- **Interfaz en el lenguaje propio** (un puerto del dominio): `RegistroAcademico.matriculaVigente(rut)`.
+- **Fachada** sobre la API externa: oculta las 200 operaciones y expone las 5 que se necesitan.
+- **Traductores**: convierten estructuras y códigos ajenos en objetos del dominio, y viceversa. Validan y rechazan valores desconocidos.
+- **Adaptadores** técnicos: SOAP, archivos planos, colas.
+
+La ACL también es el lugar para **absorber problemas operativos** del sistema externo: [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/), [caché](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/) de datos que cambian poco, [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/).
+
+Es habitual en las migraciones: con [Strangler Fig](/theory/diseno-arquitectura/decisiones/strangler-fig/), la ACL permite que el sistema nuevo conviva con el heredado sin heredar su modelo; cuando el heredado se retira, solo se reemplaza la ACL.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una interfaz propia y un traductor"
+  java={aclExample.java}
+  typescript={aclExample.typescript}
+/>
+
+El dominio de la plataforma nunca ve `SIT_ACAD` ni la regla de que el código de carrera depende del año. Si la universidad cambia de ERP, se escribe otra implementación de `RegistroAcademico`.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El modelo externo es confuso, heredado o de baja calidad. | El modelo externo es bueno y estable: un traductor simple basta. |
+| El sistema externo cambia sin coordinación contigo. | Tu equipo controla ambos lados. |
+| Migras desde un sistema heredado. | El volumen de integración es mínimo. |
+
+## Errores comunes
+
+- **Dejar pasar tipos del sistema externo** al dominio.
+- **ACL que solo renombra** sin traducir conceptos.
+- **Traductores sin validación** de valores desconocidos.
+- **Una ACL por cada consumidor** del mismo sistema, duplicando la traducción.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Anti-Corruption Layer">
+Ganamos **un dominio limpio** e independiente del sistema externo. Pagamos con una capa más que construir, probar y mantener, y con algo de latencia de traducción.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Relación del:** [mapa de contextos](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/).
+- **Principio:** [respetar los límites de los modelos](/theory/diseno-arquitectura/principios/interoperabilidad/limites-modelos/).
+- **Se compone de:** [Facade](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/facade/), [Adapter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter/) y [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/).
+- **En migraciones:** [Strangler Fig](/theory/diseno-arquitectura/decisiones/strangler-fig/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design: Tackling Complexity in the Heart of Software*, Addison-Wesley, 2003, capítulo 14.
+- [Microsoft — Anti-corruption Layer pattern](https://learn.microsoft.com/es-es/azure/architecture/patterns/anti-corruption-layer).

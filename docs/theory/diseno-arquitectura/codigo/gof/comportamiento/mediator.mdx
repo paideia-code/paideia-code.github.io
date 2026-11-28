@@ -1,0 +1,102 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Mediator"
+description: "Centralizar la coordinación entre varios objetos para que no tengan que conocerse entre sí."
+sidebar_position: 8
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/mediator
+learning_id: design-patrones-mantenibilidad-mediator
+learning_type: patrón
+---
+
+import {briefBank} from './mediator-questions';
+import {mediatorExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Mediator en 30 segundos">
+
+- Varios objetos se influyen mutuamente y cada uno termina conociendo a todos los demás.
+- Un mediador recibe los avisos de cada objeto y decide cómo deben reaccionar los otros.
+- Las reglas de coordinación quedan en un lugar; los objetos solo hablan con el mediador.
+
+</KnowledgeBlock>
+
+## El problema
+
+El formulario para crear un curso tiene campos que se afectan entre sí: si se elige «gratuito», el precio se deshabilita y se borra; si se marca «emite certificado», aparecen la plantilla y la nota mínima; si la modalidad es «en vivo», se exige un horario y se limita el cupo según la sala.
+
+Si cada campo conoce y modifica a los demás, el formulario se vuelve una red de dependencias en la que es imposible saber por qué cambió algo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Mediator">
+**Mediator** define un objeto que encapsula cómo interactúa un conjunto de objetos. Los objetos (colegas) no se refieren unos a otros directamente: avisan al mediador y este coordina la respuesta.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class FormularioCurso {
+    +cambio(campo)
+  }
+  class CampoGratuito
+  class CampoPrecio
+  class CampoCertificado
+  class CampoPlantilla
+  CampoGratuito --> FormularioCurso : avisa
+  CampoCertificado --> FormularioCurso : avisa
+  FormularioCurso --> CampoPrecio : ajusta
+  FormularioCurso --> CampoPlantilla : ajusta
+```
+
+Los campos solo saben avisar «cambié». Todas las reglas («si es gratuito, entonces…») viven en el mediador, que puede leerse de arriba abajo como una especificación del formulario. Pasamos de muchas conexiones entre pares a una conexión por objeto.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Las reglas del formulario en un solo lugar"
+  java={mediatorExample.java}
+  typescript={mediatorExample.typescript}
+/>
+
+Los gestores de estado de frontend (un *store* de Redux, un componente padre en React que coordina a sus hijos) cumplen el rol de mediador: los componentes despachan acciones y una pieza central decide cómo cambia el estado.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Muchos objetos se influyen entre sí y las dependencias forman una red. | Solo dos objetos colaboran: una referencia directa es más simple. |
+| Las reglas de coordinación cambian y quieres verlas juntas. | El mediador empieza a acumular lógica de negocio que pertenece a los colegas. |
+| Quieres reutilizar los colegas en otro contexto con otras reglas. | Los objetos son independientes y basta con que unos observen a otros ([Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/)). |
+
+## Errores comunes
+
+- **Mediador dios:** concentra tanta lógica que se vuelve el objeto más difícil de mantener del sistema.
+- **Colegas que siguen hablándose directamente**, de modo que conviven dos formas de coordinación.
+- **Ciclos de avisos:** el mediador cambia un campo, que avisa, que dispara otra regla…
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Mediator">
+Ganamos **bajo acoplamiento** entre colegas y reglas visibles en un solo lugar. Pagamos con un objeto central que puede crecer demasiado y convertirse en el punto de cambio de todo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa:** [Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/), cuando no hace falta una coordinación central.
+- **Se confunde con:** [Facade](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/facade/): la fachada simplifica el uso desde afuera; el mediador coordina a objetos que lo usan desde adentro.
+- **A escala de sistema:** la [orquestación](/theory/diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion/) de servicios aplica la misma idea.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Mediator](https://refactoring.guru/es/design-patterns/mediator).

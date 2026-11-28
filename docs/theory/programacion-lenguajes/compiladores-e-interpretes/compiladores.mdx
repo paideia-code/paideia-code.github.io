@@ -1,0 +1,61 @@
+---
+title: Compiladores
+description: Programas que traducen código fuente a otra representación ejecutable.
+sidebar_position: 2
+slug: /fundamentos/compiladores-e-interpretes/compiladores
+---
+
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Compiladores en 30 segundos">
+
+- Un **compilador** traduce un programa completo a otro lenguaje (código máquina, bytecode u otro lenguaje fuente) antes de ejecutarlo.
+- Sus fases: análisis (léxico, sintáctico, semántico), representación intermedia, **optimización** y generación de código.
+- Detecta errores antes de ejecutar y puede optimizar con una visión global del programa.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Compiladores">
+
+Un **compilador** es un programa que lee código en un lenguaje fuente y produce código equivalente en un lenguaje destino, informando de los errores que encuentra. El *front-end* entiende el lenguaje fuente; el *back-end* genera código para la plataforma destino.
+
+</KnowledgeBlock>
+
+## Fases
+
+| Fase | Qué hace | Error típico que detecta |
+|---|---|---|
+| Léxico | texto a tokens | carácter inválido |
+| Sintáctico | tokens a árbol | falta un paréntesis |
+| Semántico | tipos, ámbitos, declaraciones | variable no declarada, tipos incompatibles |
+| Representación intermedia | forma independiente del lenguaje y la máquina (p. ej. LLVM IR) | no aplica |
+| Optimización | elimina trabajo, simplifica, reordena | no aplica |
+| Generación | instrucciones para la máquina o la VM | no aplica |
+
+Separar *front-end* y *back-end* mediante una representación intermedia permite que un mismo back-end (LLVM) sirva a C, C++, Rust y Swift. Un **transpilador** es un compilador cuyo destino es otro lenguaje de alto nivel (TypeScript → JavaScript).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una optimización visible">
+
+Un bucle que calcula `precioBase * 1.19` en cada iteración sin que `precioBase` cambie se optimiza moviendo el cálculo fuera del bucle (*loop-invariant code motion*). El programador escribe el código claro; el compilador lo hace eficiente.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Ignorar las advertencias del compilador.
+- Microoptimizar a mano lo que el compilador ya optimiza, perdiendo claridad.
+
+## Relaciones
+
+- **Etapas iniciales:** [Lexer y parser](/theory/fundamentos/compiladores-e-interpretes/lexer-parser/).
+- **Alternativa:** [Intérpretes](/theory/fundamentos/compiladores-e-interpretes/interpretes/).
+- **Modelos:** [Lenguajes compilados e interpretados](/theory/programacion-lenguajes/lenguajes/compilados-interpretados/).
+
+## Fuentes
+
+- Aho, Lam, Sethi y Ullman, *Compilers: Principles, Techniques, and Tools*, 2.ª ed., Pearson, 2006.
+- [LLVM — Documentation](https://llvm.org/docs/).

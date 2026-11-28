@@ -1,11 +1,60 @@
 ---
-title: Flaky tests
+title: "Pruebas inestables (flaky)"
 description: Pruebas que cambian de resultado sin cambios relevantes en el código.
 sidebar_position: 1
 ---
-<UnderConstruction />
 
-# Flaky tests
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Un flaky test reduce la confianza porque su resultado depende de tiempo, orden, concurrencia o entorno.
+<KnowledgeBlock kind="summary" title="Pruebas inestables (flaky) en 30 segundos">
 
+- Una prueba **inestable** cambia de resultado sin que cambie el código: pasa, falla, vuelve a pasar.
+- Causas típicas: esperas por tiempo, orden entre pruebas, datos compartidos, concurrencia, dependencias externas, fechas y aleatoriedad.
+- Repetirla hasta que pase oculta el problema; hay que **aislarla**, encontrar la causa y corregirla.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas inestables (flaky)">
+
+Una **flaky test** es una prueba no determinista: para el mismo código, su resultado depende de factores no controlados del entorno o de la ejecución.
+
+</KnowledgeBlock>
+
+## Causas y remedios
+
+| Causa | Remedio |
+|---|---|
+| `sleep` fijos | esperar condiciones con tiempo máximo |
+| Dependencia del orden | cada prueba prepara y limpia sus datos |
+| Datos compartidos | datos únicos por prueba o transacciones revertidas |
+| Hora actual | reloj inyectable y fijo |
+| Aleatoriedad | semilla fija o registrada |
+| Servicios externos | dobles o contenedores locales |
+| Concurrencia | sincronización explícita, evitar carreras en la prueba |
+
+Política útil: una prueba que falla de forma intermitente se marca y se lleva a una cola de corrección con responsable y plazo; no se deja indefinidamente en el conjunto principal ni se borra sin entender la causa.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="La prueba de medianoche">
+
+Una prueba de «inscripciones de hoy» falla solo si se ejecuta cerca de medianoche: crea una inscripción a las 23:59:59 y la consulta a las 00:00:01. Con un reloj fijo inyectado en ambos pasos, la prueba es determinista.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reintentar automáticamente las pruebas fallidas y considerar el verde como bueno.
+- Ignorar los fallos «porque esa prueba siempre falla».
+
+## Relaciones
+
+- **Frecuente en:** [Pruebas end-to-end](/theory/testing-calidad/tipos-pruebas/end-to-end/).
+- **Reloj y dependencias:** [Dobles de prueba](/theory/testing-calidad/practicas/test-doubles/).
+
+## Fuentes
+
+- [Google Testing Blog — Flaky Tests at Google and How We Mitigate Them](https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html).
+- [Martin Fowler — Eradicating Non-Determinism in Tests](https://martinfowler.com/articles/nonDeterminism.html).

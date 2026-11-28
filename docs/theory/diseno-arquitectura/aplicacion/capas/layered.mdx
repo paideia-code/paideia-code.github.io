@@ -1,0 +1,118 @@
+---
+title: Layered
+description: "Organizar la aplicación en capas horizontales (presentación, aplicación, dominio, datos) donde cada una solo usa a la de abajo."
+sidebar_position: 1
+learning_id: design-architecture-arquitectura-interna-layered
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Enfoque arquitectónico
+slug: /diseno-arquitectura/arquitectura/arquitectura-interna/layered
+---
+
+import {briefBank} from './layered-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="estilo" />
+
+<KnowledgeBlock kind="summary" title="Layered en 30 segundos">
+
+- La **arquitectura en capas** separa la aplicación por **nivel técnico**: presentación, aplicación, dominio y acceso a datos.
+- Cada capa usa solo a la de **abajo**; así se puede cambiar una sin afectar a las de arriba.
+- Es simple y conocida, pero deja al dominio **dependiendo de la base de datos**, lo que motivó variantes como hexagonal y clean.
+
+</KnowledgeBlock>
+
+## El problema
+
+La primera versión de la plataforma tiene controladores que ejecutan SQL, calculan cupos y arman respuestas. Para ordenarla, el equipo separa en capas: controladores, servicios y repositorios. Mejora mucho. Pero al poco tiempo aparece otra pregunta: los servicios usan las entidades JPA de la capa de datos, y la regla de cupos ya no se puede probar sin la base.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Layered">
+La **arquitectura en capas** (*layered architecture*) es el estilo más tradicional para organizar una aplicación. Divide el código en capas con responsabilidades técnicas distintas, apiladas, donde las dependencias van **de arriba hacia abajo**. Fowler la describe con tres capas principales (presentación, dominio, fuente de datos); es habitual añadir una de aplicación o servicios.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  P["Presentación<br/>controladores, vistas"] --> A["Aplicación<br/>casos de uso, transacciones"]
+  A --> D["Dominio<br/>reglas del negocio"]
+  D --> DA["Acceso a datos<br/>repositorios, ORM"]
+  DA --> DB[(Base de datos)]
+```
+
+Reglas del estilo:
+
+- **Dependencias hacia abajo**: la presentación conoce a la aplicación; la aplicación al dominio; el dominio al acceso a datos. Nunca al revés.
+- **Capas cerradas o abiertas**: en una capa **cerrada**, la de arriba no puede saltarla (la presentación no llama directo a los repositorios). Cerrar las capas mantiene el orden; abrirlas ahorra código que solo reenvía.
+- **Cada capa con su responsabilidad**: la presentación traduce HTTP; la aplicación coordina; el dominio decide; el acceso a datos persiste.
+
+Su limitación principal: como el dominio está **encima** del acceso a datos, depende de él. Las reglas terminan acopladas al ORM y a la base. La solución es aplicar [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/): el dominio define interfaces (repositorios) que la capa de datos implementa. Ese giro es la esencia de [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/), [onion](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/onion/) y [clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+
+Otra limitación: organizar **solo** por capas dispersa cada funcionalidad en cuatro carpetas. Combinarla con [vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/) (capas dentro de cada módulo) suele funcionar mejor.
+
+
+
+## Capas en un proyecto
+
+```
+plataforma/
+  presentacion/      InscripcionController, InscripcionDto
+  aplicacion/        InscribirEstudiante (transacción, coordinación)
+  dominio/           Seccion, Inscripcion, ListaEspera (reglas)
+  datos/             SeccionRepositorioJpa, SeccionEntity (persistencia)
+```
+
+Con la dependencia invertida para el acceso a datos (recomendado):
+
+```java
+// dominio/SeccionRepositorio.java — la interfaz es del dominio
+public interface SeccionRepositorio {
+  Optional<Seccion> buscar(SeccionId id);
+  void guardar(Seccion s);
+}
+
+// datos/SeccionRepositorioJpa.java — la capa de datos implementa
+class SeccionRepositorioJpa implements SeccionRepositorio { … }
+```
+
+Así se conserva la simplicidad de las capas, pero el dominio ya no depende de JPA y se puede probar con un repositorio en memoria.
+
+## ¿Cuándo usarlo?
+
+| Funciona bien si… | Busca otra forma si… |
+|---|---|
+| La aplicación es mediana y con lógica moderada. | El dominio es complejo y debe aislarse de la infraestructura. |
+| El equipo necesita una estructura conocida y simple. | La aplicación es tan simple que las capas solo reenvían. |
+| Se combina con inversión de dependencias para los datos. | Hay muchas entradas y salidas distintas (hexagonal encaja mejor). |
+
+## Errores comunes
+
+- **Capas que solo reenvían** sin aportar nada.
+- **Dominio dependiente del ORM** y de la base.
+- **Saltarse capas** sin una regla explícita.
+- **Organizar todo el proyecto solo por capas**, dispersando cada funcionalidad.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Layered">
+Ganamos **una estructura simple y conocida** que separa responsabilidades técnicas. Pagamos con dependencias del dominio hacia la infraestructura (si no se invierten) y con funcionalidades repartidas en varias capas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Evoluciones:** [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/), [onion](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/onion/) y [clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+- **Principio:** [separación de responsabilidades](/theory/diseno-arquitectura/principios/mantenibilidad/separacion-responsabilidades/).
+- **Combinar con:** [vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/).
+- **Patrones de capa:** [Service Layer](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/) y [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Fowler, *Patterns of Enterprise Application Architecture*, Addison-Wesley, 2002, capítulo 1.
+- Mark Richards y Neal Ford, *Fundamentals of Software Architecture*, O'Reilly, 2020, capítulo 10.

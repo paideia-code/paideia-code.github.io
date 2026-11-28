@@ -1,9 +1,58 @@
 ---
-title: DNS
+title: "DNS en despliegue"
 description: Resolución de nombres que conecta clientes con destinos de red.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-DNS traduce nombres a destinos y condiciona descubrimiento, migraciones, caché y disponibilidad.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="DNS en despliegue en 30 segundos">
+
+- En despliegue, DNS da a cada servicio un **nombre estable** que apunta a balanceadores, CDN o IPs que pueden cambiar.
+- Se gestiona como código junto con la infraestructura, con TTL elegidos según lo rápido que deba propagarse un cambio.
+- Alias y registros ponderados permiten migraciones graduales y conmutación entre regiones.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="DNS en despliegue">
+
+La **gestión de DNS en despliegue** es la configuración de las zonas y registros que hacen que los nombres públicos e internos de un sistema resuelvan a los puntos de entrada correctos en cada entorno.
+
+</KnowledgeBlock>
+
+## Prácticas
+
+| Práctica | Por qué |
+|---|---|
+| Nombres por entorno (`api.staging.paideia.example`) | separación clara |
+| Registros alias o `CNAME` hacia el balanceador | el balanceador cambia de IP |
+| TTL bajo antes de una migración | cambios rápidos |
+| Registros ponderados o por latencia | migraciones graduales y multirregión |
+| Zonas privadas para nombres internos | servicios internos sin exposición |
+| DNS en IaC | cambios revisados y reproducibles |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Migración gradual por DNS">
+
+Para migrar la API a un nuevo clúster, se crean dos registros ponderados: 90 % al antiguo y 10 % al nuevo. Se vigilan errores y latencia y se ajusta el peso hasta el 100 %. Con TTL de 60 segundos, cada ajuste surte efecto en pocos minutos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Cambios manuales en la consola del proveedor de DNS.
+- TTL de un día en registros que se quieren poder cambiar rápido.
+- Olvidar renovar el dominio.
+
+## Relaciones
+
+- **Protocolo:** [DNS](/theory/datos-comunicacion/redes-protocolos/dns/).
+- **Descubrimiento interno:** [Service discovery](/theory/despliegue/orquestacion/service-discovery/).
+
+## Fuentes
+
+- [AWS — Amazon Route 53 Developer Guide](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html).
+- [Cloudflare Learning — DNS TTL](https://www.cloudflare.com/learning/cdn/glossary/time-to-live-ttl/).

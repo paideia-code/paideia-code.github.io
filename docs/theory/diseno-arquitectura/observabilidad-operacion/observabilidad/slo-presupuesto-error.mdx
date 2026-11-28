@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  quality_attribute: observabilidad
+  design_kind: tecnica
+  design_label: Objetivo de servicio
+title: "SLI, SLO y presupuesto de error"
+description: "Definir con números qué es un servicio «suficientemente bueno» y usar el margen de error para decidir entre velocidad y estabilidad."
+sidebar_position: 4
+learning_id: design-observabilidad-slo
+learning_type: lección
+---
+
+import {briefBank} from './slo-presupuesto-error-questions';
+import {sloExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="SLI, SLO y presupuesto de error en 30 segundos">
+
+- Un **SLI** mide algo que vive el usuario: proporción de peticiones correctas y rápidas.
+- Un **SLO** es el objetivo para ese SLI en una ventana: «99,5 % de inscripciones correctas en 28 días».
+- El **presupuesto de error** es el margen que deja el SLO: mientras queda, se puede arriesgar; si se agota, se prioriza la estabilidad.
+
+</KnowledgeBlock>
+
+## El problema
+
+El equipo de producto quiere lanzar funcionalidades cada semana. El equipo de operación quiere congelar cambios porque cada despliegue trae algún incidente. Discuten con frases como «está muy inestable» o «está bien», sin datos que ayuden a decidir quién tiene razón.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="SLI, SLO y presupuesto de error">
+Los **objetivos de nivel de servicio** vienen de la práctica de Site Reliability Engineering de Google. Un **SLI** (*Service Level Indicator*) es una medida de la calidad percibida. Un **SLO** (*Service Level Objective*) es el valor objetivo de ese indicador en una ventana de tiempo. El **presupuesto de error** es `1 − SLO`: cuánto fallo se tolera. Un **SLA** es un contrato con consecuencias, normalmente más laxo que el SLO interno.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  E[Eventos<br/>peticiones] --> SLI["SLI = buenas / válidas"]
+  SLI --> C{"¿Cumple el SLO<br/>en la ventana?"}
+  C -- "queda presupuesto" --> V[Lanzar cambios<br/>con normalidad]
+  C -- "presupuesto agotado" --> F[Priorizar estabilidad]
+```
+
+Un buen SLI se expresa como proporción: **eventos buenos / eventos válidos**. Por ejemplo, para la inscripción: «inscripciones que responden sin error del servidor y en menos de 2 segundos, entre todas las inscripciones válidas». Las peticiones rechazadas por reglas de negocio (sin cupos) son válidas y buenas; las que fallan por un error interno no.
+
+| SLO en 30 días | Presupuesto de error | Tiempo equivalente de caída total |
+|---|---|---|
+| 99 % | 1 % | ~7 h 12 min |
+| 99,5 % | 0,5 % | ~3 h 36 min |
+| 99,9 % | 0,1 % | ~43 min |
+| 99,99 % | 0,01 % | ~4 min |
+
+Cada nueve adicional cuesta mucho más. El SLO correcto no es el más alto posible, sino el que los usuarios necesitan: un 100 % es imposible y además impediría cambiar el sistema.
+
+Las alertas no deberían saltar por cada error, sino por la **tasa de consumo** del presupuesto (*burn rate*): si al ritmo actual se agotará en horas, hay que actuar ya.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Calcular el SLI, el presupuesto restante y la tasa de consumo"
+  java={sloExample.java}
+  typescript={sloExample.typescript}
+/>
+
+Una tasa de consumo de 14,4 significa que, a ese ritmo, el presupuesto de 30 días se agota en unos 2 días. Combinar una ventana larga (1 hora) con una corta (5 minutos) evita alertas por picos breves y deja de alertar rápido cuando el problema se resuelve. Es la recomendación del *SRE Workbook* de Google.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El servicio tiene usuarios que dependen de él y hay que equilibrar cambios y estabilidad. | Es un prototipo sin usuarios reales. |
+| Quieres alertas basadas en el impacto para el usuario, no en métricas de máquina. | No hay forma de medir lo que vive el usuario: empieza por instrumentar. |
+| Producto y operación necesitan un criterio común para priorizar. | El SLO se define sin consecuencias acordadas: será solo un número en un panel. |
+
+## Errores comunes
+
+- **SLO del 100 %** o con demasiados nueves, que impiden cualquier cambio.
+- **SLI de máquina** (CPU, memoria) en lugar de lo que percibe el usuario.
+- **Contar como fallos** los rechazos correctos del negocio (sin cupos, sin permiso).
+- **Presupuesto sin política**: si nadie cambia de prioridades al agotarse, no sirve.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de SLI, SLO y presupuesto de error">
+Ganamos un **criterio objetivo** para decidir entre velocidad y estabilidad, y alertas que reflejan el impacto real. Pagamos con el trabajo de instrumentar bien, elegir SLI significativos y acordar consecuencias entre equipos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se basa en:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) y [señales accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/).
+- **Concreta:** la [disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/) y el [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) como escenarios medibles.
+- **Se apoya en:** la [medición de latencia por percentiles](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/).
+- **Guía:** las [decisiones de arquitectura](/theory/diseno-arquitectura/arquitectura/razonar-arquitectura/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Google SRE Book — Service Level Objectives](https://sre.google/sre-book/service-level-objectives/).
+- [Google SRE Workbook — Implementing SLOs](https://sre.google/workbook/implementing-slos/).
+- [Google SRE Workbook — Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/).

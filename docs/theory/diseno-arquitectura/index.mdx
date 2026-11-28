@@ -1,64 +1,101 @@
 ---
 title: Diseño y arquitectura
 hide_title: true
-description: Índice de atributos de calidad, principios, técnicas, patrones y estilos de arquitectura.
-sidebar_position: 4
+hide_table_of_contents: true
+description: Comprende los atributos de calidad y conecta principios, técnicas, patrones y decisiones de arquitectura.
+sidebar_position: 7
 ---
-<UnderConstruction />
 
-
-import SidebarCards from '@site/src/components/SidebarCards';
 import SectionHero from '@site/src/components/SectionHero';
-import ContentIndex from '@site/src/components/ContentIndex';
+import QualityAttributeOverview from '@site/src/components/QualityAttributeOverview';
 
 <SectionHero
-  eyebrow="DISEÑO / ARQUITECTURA / PAIDEIA CODE"
+  eyebrow="THEORY"
   title="Diseño y arquitectura"
-  description="Esta sección conecta atributos de calidad, principios, técnicas, patrones y decisiones arquitectónicas para orientar el diseño consciente de sistemas."
-/> 
+  description="Comprende el problema, reconoce las alternativas y explica las consecuencias de tus decisiones de software."
+/>
 
-## Cómo se relacionan los conceptos
+<ContentMeta area="Diseño y arquitectura" type="índice" topics={['Atributos de calidad', 'Niveles de diseño']} />
 
-Los [atributos de calidad](/theory/diseno-arquitectura/atributos-calidad/) expresan las propiedades que queremos conseguir. Los [principios](/theory/diseno-arquitectura/principios/) son reglas de diseño; las [técnicas](/theory/diseno-arquitectura/tecnicas/) son formas concretas de aplicarlas; los [patrones](/theory/diseno-arquitectura/patrones/) ofrecen soluciones convencionales para problemas concretos; y la [arquitectura](/theory/diseno-arquitectura/arquitectura/) organiza esas decisiones a escala del sistema.
+Diseñar software consiste en decidir cómo representar un problema, repartir sus
+responsabilidades y hacer que las partes colaboren. Una decisión se justifica
+por el resultado que permite conseguir, las condiciones en que funciona y las
+consecuencias que aceptamos al elegirla.
 
-<div className="pc-idea-callout">
-  <strong>Idea clave</strong>
-  <p>Esta taxonomía es una propuesta de clasificación, no una frontera estricta ni universal. Las fronteras entre atributos de calidad, principios, técnicas, patrones y arquitecturas pueden solaparse; el objetivo es facilitar las relaciones y ayudar a interiorizar cómo pensamos el diseño de software. Por ejemplo, [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/) puede contribuir a la [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/) y al [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) porque separa lecturas y escrituras para optimizar y escalar cada modelo de forma independiente.</p>
-</div>
+## Cómo está organizada la sección
 
-La tabla siguiente muestra ejemplos representativos de estas relaciones. Sus filas siguen el orden común de atributos: mantenibilidad, confiabilidad, resiliencia, observabilidad, seguridad, escalabilidad y rendimiento.
+La sección sigue el camino de una decisión: primero el criterio, después la estructura que construimos en cada nivel del software y, por último, los problemas que aparecen en cualquier arquitectura.
 
-| Atributo | Principios | Técnicas | Patrones | Arquitecturas relacionadas |
-|---|---|---|---|---|
-| [Mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/) | [Bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/), [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/), [encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/), [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/), [SOLID](/theory/diseno-arquitectura/principios/mantenibilidad/solid/), [CQS](/theory/diseno-arquitectura/principios/mantenibilidad/cqs/) | [Doble despacho](/theory/diseno-arquitectura/tecnicas/mantenibilidad/doble-despacho/), [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/), [inmutabilidad](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inmutabilidad/) | [Visitor](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/visitor/), [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/), [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/), [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/), [Service Layer](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/), [Specification](/theory/diseno-arquitectura/patrones/mantenibilidad/specification/), [Null Object](/theory/diseno-arquitectura/patrones/mantenibilidad/null-object/), [DTO](/theory/diseno-arquitectura/patrones/mantenibilidad/dto/), [DAO](/theory/diseno-arquitectura/patrones/mantenibilidad/dao/) | [Monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/), [Hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/), [Clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/), [Vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/) |
-| [Confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) | [Idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/) | [Idempotency key](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/), [Deduplicación](/theory/diseno-arquitectura/tecnicas/confiabilidad/deduplicacion/), [Reintentos seguros](/theory/diseno-arquitectura/tecnicas/confiabilidad/reintentos-seguros/) | [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/), [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/), [Event Sourcing](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/event-sourcing/), [Materialized View](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/materialized-view/), [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/) | [Message queues](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/), [Event-driven](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/) |
-| [Resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/) | [Diseñar para el fallo](/theory/diseno-arquitectura/principios/resiliencia/disenar-para-el-fallo/) | [Aislamiento de fallos](/theory/diseno-arquitectura/tecnicas/resiliencia/aislamiento-fallos/), [Timeouts explícitos](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/), [Backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/), [Degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/) | [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/), [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/), [Retry](/theory/diseno-arquitectura/patrones/resiliencia/retry/) | [Microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/), [Event-driven](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/) |
-| [Observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/) | [Observabilidad por diseño](/theory/diseno-arquitectura/principios/observabilidad/observabilidad-por-diseno/), [Instrumentación con propósito](/theory/diseno-arquitectura/principios/observabilidad/instrumentacion-con-proposito/), [Correlación de operaciones](/theory/diseno-arquitectura/principios/observabilidad/correlacion-de-operaciones/) | [Instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/), [Correlación](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/), [Señales accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/) | [Correlation Identifier](/theory/diseno-arquitectura/patrones/observabilidad/correlation-identifier/), [Health Check](/theory/diseno-arquitectura/patrones/observabilidad/health-check/) | [Microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/), [Monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/) |
-| [Seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/) | [Mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/), [Defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/), [Secure by default](/theory/diseno-arquitectura/principios/seguridad/secure-by-default/) | [Validación en límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/) | [Phantom Token](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/) | [Layered](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/), [Hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) |
-| [Escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/) | [Stateless](/theory/diseno-arquitectura/principios/escalabilidad/stateless/) | [Particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/), [Escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/) | [Cache](/theory/diseno-arquitectura/patrones/escalabilidad/cache/), [Cache-Aside](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/), [Message Queue](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/), [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/), [Sharding](/theory/diseno-arquitectura/patrones/escalabilidad/sharding/) | [Monolito](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito/), [Monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/), [Microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/) |
-| [Rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) | [Medir antes de optimizar](/theory/diseno-arquitectura/principios/rendimiento/medir-antes-de-optimizar/), [Evitar trabajo innecesario](/theory/diseno-arquitectura/principios/rendimiento/evitar-trabajo-innecesario/), [Proteger el camino crítico](/theory/diseno-arquitectura/principios/rendimiento/proteger-el-camino-critico/) | [Instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) | [Cache](/theory/diseno-arquitectura/patrones/escalabilidad/cache/), [Message Queue](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/) | [Monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/), [Microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/) |
+| Bloque | Pregunta | Secciones |
+|---|---|---|
+| **Fundamentos** | ¿Cómo razono y qué quiero lograr? | [Pensar el diseño](/theory/diseno-arquitectura/pensar-diseno/) · [Atributos de calidad](/theory/diseno-arquitectura/atributos-calidad/) · [Principios](/theory/diseno-arquitectura/principios/) |
+| **Diseñar por niveles** | ¿Qué estructura construyo, de la función al sistema? | [Código](/theory/diseno-arquitectura/codigo/) · [Módulos y paquetes](/theory/diseno-arquitectura/modulos/) · [Aplicación](/theory/diseno-arquitectura/aplicacion/) · [DDD](/theory/diseno-arquitectura/arquitectura/modelado-dominio/) · [Arquitectura de sistemas](/theory/diseno-arquitectura/arquitectura/) |
+| **Problemas transversales** | ¿Qué resuelvo en cualquier arquitectura, monolito o distribuida? | [Comunicación](/theory/diseno-arquitectura/comunicacion-integracion/) · [Datos y consistencia](/theory/diseno-arquitectura/datos-consistencia/) · [Fallos y resiliencia](/theory/diseno-arquitectura/resiliencia/) · [Rendimiento](/theory/diseno-arquitectura/rendimiento-escalabilidad/) · [Seguridad](/theory/diseno-arquitectura/seguridad/) · [Observabilidad](/theory/diseno-arquitectura/observabilidad-operacion/) |
+| **Decidir y evolucionar** | ¿Cómo documento y cambio la arquitectura? | [Decidir y evolucionar](/theory/diseno-arquitectura/decisiones/) |
 
-## Secciones principales
+Los **atributos de calidad** atraviesan todo. Cada página indica a qué atributos contribuye, y cada atributo reúne en su página, y en el mapa de abajo, los principios, técnicas y patrones que lo favorecen, estén en el nivel que estén.
 
-<ContentIndex rootId="diseno-arquitectura/index" />
+Si empiezas desde cero, lee en orden los Fundamentos y el Diseño del código. Si llegas con un problema concreto, como un servicio externo que se cae o dos usuarios que reservan el mismo cupo, entra directo por el problema transversal correspondiente.
 
-La navegación principal sigue el mismo orden en todas las familias: primero el objetivo de calidad, después los principios, las técnicas, los patrones y, por último, las decisiones de arquitectura.
+<span id="secciones-principales" />
+<span id="contenido" />
 
-1. [Atributos de calidad](/theory/diseno-arquitectura/atributos-calidad/)
-2. [Principios](/theory/diseno-arquitectura/principios/)
-3. [Técnicas](/theory/diseno-arquitectura/tecnicas/)
-4. [Patrones](/theory/diseno-arquitectura/patrones/)
-5. [Arquitectura](/theory/diseno-arquitectura/arquitectura/)
+## Mapa por atributo de calidad
 
-## Contenido
+Elige un atributo para explorar las decisiones que más directamente contribuyen
+a él. El mapa reúne principios, técnicas y patrones, junto con decisiones de
+arquitectura y modelado.
 
-<SidebarCards />
+Cada entrada explica sus condiciones, compromisos y relaciones con otros
+atributos. La etiqueta «GoF» identifica los patrones del libro *Design Patterns*.
 
-## Referencias
+<QualityAttributeOverview />
 
-- [ISO/IEC 25010:2023 — modelo de calidad de producto](https://www.iso.org/standard/78176.html): marco para nombrar y relacionar atributos de calidad.
-- [arc42 — documentación y vistas de arquitectura](https://arc42.org/documentation/): estructura práctica para comunicar decisiones arquitectónicas.
-- [Design Patterns (GoF)](https://refactoring.guru/design-patterns): referencia accesible de patrones clásicos.
-- [Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com/): catálogo de patrones para integración y mensajería.
-- [CQRS, Martin Fowler](https://martinfowler.com/bliki/CQRS.html): explicación del patrón de separación de modelos de lectura y escritura.
-- [Spring Data JPA Specifications](https://docs.spring.io/spring-data/jpa/reference/jpa/specifications.html): ejemplo concreto de composición de criterios de consulta.
+<KnowledgeBlock kind="example" title="Limitar el efecto de un cambio">
+
+El generador de certificados debe utilizar otra biblioteca de PDF. La regla que
+decide si Ana puede obtener el certificado permanece igual. Si esa regla conoce
+los tipos y códigos de la biblioteca actual, el cambio tecnológico puede alcanzar
+una responsabilidad del negocio que queríamos conservar.
+
+Podemos definir una capacidad de generación con datos y resultados propios, y
+adaptar la biblioteca detrás de ella. La decisión conecta varias ideas:
+
+- **Atributo:** mantenibilidad, por el esfuerzo y riesgo del cambio.
+- **Principio:** bajo acoplamiento entre el caso de emisión y la biblioteca.
+- **Técnica:** refactorizar para introducir ese límite conservando resultados y errores.
+- **Patrón:** Adapter para integrar la biblioteca detrás del contrato esperado.
+- **Arquitectura:** puertos y adaptadores para organizar ese límite.
+
+La separación también puede ayudar a portabilidad si cambia el entorno del
+generador. A cambio, hay que mantener el contrato y comprobar que el nuevo motor
+conserva su significado. Para una necesidad pequeña puede bastar un módulo y un
+adaptador sencillo; el alcance de la organización debe responder al problema.
+
+</KnowledgeBlock>
+
+Para comparar una decisión completa, consulta [cómo diseñar y evaluar una arquitectura](/theory/diseno-arquitectura/arquitectura/razonar-arquitectura/).
+La [guía de lectura](/theory/guia-de-lectura) explica los bloques de contenido y
+la [guía de quizzes](/theory/practica-y-quizzes) describe las prácticas.
+
+<details>
+<summary>Supuestos comunes de los ejemplos</summary>
+
+<KnowledgeBlock kind="example" title="Una misma plataforma de cursos">
+
+Usamos una plataforma de cursos online. Contenido gestiona lecciones y publicación; Inscripciones conserva cupos y matrículas; el catálogo presenta fichas públicas; los certificados se emiten a partir de datos autorizados de progreso.
+
+En el caso de publicación se requieren al menos dos lecciones y permiso sobre el curso. En el de inscripción no se confirma más cupo del disponible ni se inscribe dos veces a la misma persona. Una ficha en caché puede estar atrasada; la inscripción consulta y modifica su estado autoritativo.
+
+Las recomendaciones y el aviso posterior pueden tener un recorrido opcional o diferido explícito. Eso no permite omitir autorización ni las reglas de inscripción. Cada entrada declara variaciones y cifras didácticas cuando las necesita.
+
+</KnowledgeBlock>
+
+</details>
+
+## Referencias {#referencias}
+
+- [arc42 — vistas, decisiones y objetivos de calidad](https://arc42.org/overview/): un marco para comunicar la arquitectura de un sistema.
+- [Microsoft — principios de arquitectura](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles): separación de responsabilidades, encapsulamiento y dependencias.
+- [Alistair Cockburn — Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture): artículo original sobre puertos y adaptadores.
+- [Azure Architecture Center — Circuit Breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker): mecanismo, estados y condiciones de uso del patrón.

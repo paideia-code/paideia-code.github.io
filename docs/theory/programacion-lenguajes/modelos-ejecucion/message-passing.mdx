@@ -1,11 +1,72 @@
 ---
-title: Message Passing
+title: "Paso de mensajes"
 description: Comunicación entre componentes mediante envío y recepción de mensajes.
 sidebar_position: 9
 ---
-<UnderConstruction />
 
-# Message Passing
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Message Passing coordina componentes mediante mensajes explícitos, reduciendo la necesidad de compartir directamente el estado.
+<KnowledgeBlock kind="summary" title="Paso de mensajes en 30 segundos">
 
+- En el **paso de mensajes**, las tareas no comparten memoria: se comunican **enviándose datos**.
+- «No comuniques compartiendo memoria; comparte memoria comunicando» resume la filosofía de Go.
+- Elimina muchas condiciones de carrera; a cambio, hay que diseñar protocolos, tamaños de colas y qué hacer cuando un receptor no da abasto.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Paso de mensajes">
+
+El **paso de mensajes** es un modelo de concurrencia en el que cada tarea posee su propio estado y la única interacción entre tareas es enviar y recibir mensajes por **canales** o **buzones**.
+
+</KnowledgeBlock>
+
+## Canales en Go
+
+```go
+trabajos := make(chan Certificado, 100)   // canal con buffer
+for i := 0; i < 4; i++ {
+    go func() {
+        for c := range trabajos {
+            generarPDF(c)
+        }
+    }()
+}
+for _, c := range pendientes {
+    trabajos <- c   // bloquea si el buffer está lleno
+}
+close(trabajos)
+```
+
+El canal con buffer actúa como cola acotada: si los 4 trabajadores no dan abasto, el productor espera. Es **contrapresión** gratuita.
+
+| | Memoria compartida | Paso de mensajes |
+|---|---|---|
+| Comunicación | leer y escribir variables | enviar y recibir |
+| Sincronización | locks explícitos | implícita en el canal |
+| Error típico | condición de carrera | interbloqueo por canales, colas llenas |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Repartir la generación de certificados">
+
+En lugar de que cuatro hilos tomen certificados de una lista compartida protegida por un lock, un productor envía cada certificado por un canal y cuatro consumidores los reciben. Nadie toca la lista de otro; el canal garantiza que cada certificado lo procese uno solo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Canales sin buffer ni consumidores, que bloquean para siempre.
+- Enviar referencias a estructuras mutables y modificarlas después: vuelve la memoria compartida.
+
+## Relaciones
+
+- **Variante con identidad:** [Actors](/theory/programacion-lenguajes/modelos-ejecucion/actors/).
+- **Entre servicios:** [Message Queue](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/).
+- **Contrapresión:** [Backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/).
+
+## Fuentes
+
+- C. A. R. Hoare, *Communicating Sequential Processes*, Prentice Hall, 1985.
+- [Go — Share Memory By Communicating](https://go.dev/blog/codelab-share).

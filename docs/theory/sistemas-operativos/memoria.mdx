@@ -1,0 +1,63 @@
+---
+title: Memoria
+description: Organización y gestión del almacenamiento temporal usado durante la ejecución.
+sidebar_position: 4
+slug: /fundamentos/sistemas/memoria
+---
+
+<ContentMeta area="Sistemas operativos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Memoria en 30 segundos">
+
+- Cada proceso ve un **espacio de direcciones virtual** propio; el sistema operativo y la MMU lo traducen a memoria física por **páginas**.
+- La memoria de un programa se divide en código, datos, **heap** (memoria dinámica) y **pila** (llamadas y variables locales).
+- Cuando falta RAM, el sistema pagina a disco o termina procesos; la jerarquía caché → RAM → disco explica grandes diferencias de rendimiento.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Memoria">
+
+La **gestión de memoria** reparte la RAM entre procesos y ofrece a cada uno la ilusión de una memoria privada, grande y contigua mediante **memoria virtual**: direcciones lógicas que se traducen a marcos físicos con tablas de páginas.
+
+</KnowledgeBlock>
+
+## Jerarquía y costes aproximados
+
+| Nivel | Latencia típica |
+|---|---|
+| Registro / caché L1 | ~1 ns |
+| Caché L3 | ~10 ns |
+| RAM | ~100 ns |
+| SSD NVMe | ~10–100 µs |
+| Disco magnético | ~5–10 ms |
+
+Por eso importan la **localidad** (acceder a datos cercanos) y evitar que el conjunto de trabajo exceda la RAM.
+
+En lenguajes como Java, Go, Python o JavaScript un **recolector de basura** libera la memoria del heap que ya no es alcanzable. En C y C++ la libera el programador; en Rust la libera el compilador según las reglas de propiedad. Una **fuga de memoria** en un lenguaje con recolector ocurre cuando seguimos referenciando objetos que ya no necesitamos.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un contenedor que muere sin error">
+
+Un servicio en un contenedor con límite de 512 MB guarda en un mapa estático las sesiones de todos los usuarios y nunca las borra. La memoria crece con los días hasta que el núcleo termina el proceso (*OOM killer*) y el orquestador lo reinicia. No hay excepción en los logs: la pista es el código de salida 137 y la curva de memoria ascendente.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Confundir memoria **virtual** reservada con memoria **residente** usada.
+- Cachés en memoria sin límite ni expiración.
+- Fijar el heap de la JVM igual al límite del contenedor, sin dejar espacio para la memoria fuera del heap.
+
+## Relaciones
+
+- **Estructuras y localidad:** [Arrays](/theory/fundamentos/estructuras-datos/arrays/).
+- **Pertenece a un:** [proceso](/theory/fundamentos/sistemas/procesos/).
+- **En diseño:** [caché](/theory/diseno-arquitectura/patrones/escalabilidad/cache/) y [profiling](/theory/diseno-arquitectura/tecnicas/rendimiento/profiling/).
+
+## Fuentes
+
+- Arpaci-Dusseau, [*Operating Systems: Three Easy Pieces*](https://pages.cs.wisc.edu/~remzi/OSTEP/), capítulos 13 a 23.
+- [Linux kernel — Memory Management](https://docs.kernel.org/admin-guide/mm/index.html).

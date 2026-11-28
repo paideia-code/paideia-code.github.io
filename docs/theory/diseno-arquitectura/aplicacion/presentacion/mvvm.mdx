@@ -1,0 +1,101 @@
+---
+title: MVVM — Model-View-ViewModel
+description: "Exponer el estado de la pantalla en un ViewModel observable al que la vista se enlaza automáticamente."
+sidebar_position: 4
+learning_id: design-architecture-arquitectura-presentacion-mvvm
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Patrón de presentación
+slug: /diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm
+---
+
+import {briefBank} from './mvvm-questions';
+import {mvvmExample} from '@site/src/data/examples/aplicacion';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="arquitectura" />
+
+<KnowledgeBlock kind="summary" title="MVVM en 30 segundos">
+
+- El **ViewModel** contiene el estado de la pantalla (`cupos`, `cargando`, `puedeInscribirse`) y las acciones.
+- La vista se **enlaza** a ese estado: cuando cambia, la pantalla se actualiza sola (*data binding*).
+- El ViewModel no conoce la vista; se prueba leyendo su estado.
+
+</KnowledgeBlock>
+
+## El problema
+
+En MVP, el presentador tiene que llamar a la vista para cada cambio: `mostrarCargando(true)`, `habilitarInscripcion(false)`… Con muchos campos, la interfaz de la vista crece y es fácil olvidar una llamada y dejar la pantalla desincronizada.
+
+Los frameworks modernos (Android Jetpack, Angular, Vue, SwiftUI, WPF) pueden actualizar la pantalla automáticamente cuando cambia un dato. ¿Cómo aprovecharlo sin volver a mezclar lógica y vista?
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="MVVM">
+**MVVM (Model-View-ViewModel)** introduce un **ViewModel**: un objeto que representa el estado y el comportamiento de la vista de forma independiente de la tecnología. La vista se enlaza a sus propiedades y comandos mediante *data binding*. Lo describió John Gossman en Microsoft (2005) a partir del [Presentation Model](/theory/diseno-arquitectura/aplicacion/presentacion/variantes-presentacion/) de Fowler.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  V[Vista] <-->|data binding| VM[ViewModel<br/>estado + acciones]
+  VM -->|usa| M[Modelo]
+  VM -. "no conoce" .-> V
+```
+
+La diferencia con MVP es la dirección: el presentador **empuja** cambios a la vista; en MVVM la vista **observa** el ViewModel. El ViewModel solo cambia su estado, y el *binding* se encarga del resto. Por eso el ViewModel no necesita ninguna referencia a la vista.
+
+Un buen ViewModel expone estado **listo para mostrar** (`puedeInscribirse`, `textoCupos`) y no datos crudos que la vista tenga que interpretar.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Estado observable de la pantalla de inscripción"
+  java={mvvmExample.java}
+  typescript={mvvmExample.typescript}
+/>
+
+Para probar el ViewModel basta con llamar a `inscribir` y leer el estado resultante. No hace falta simular la vista ni verificar llamadas, como en MVP.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El framework ofrece *data binding* o estado reactivo. | El framework no tiene binding: escribirlo a mano suele salir peor que MVP. |
+| La pantalla tiene mucho estado derivado (habilitado, visible, textos). | La pantalla es simple y el binding añade una capa innecesaria. |
+| Quieres probar la lógica de presentación leyendo estado. | El estado se comparte entre muchas pantallas: un [flujo unidireccional](/theory/diseno-arquitectura/aplicacion/presentacion/flujo-unidireccional/) lo organiza mejor. |
+
+## Errores comunes
+
+- **ViewModels que conocen la vista** (referencias a controles o al contexto de Android).
+- **Bindings con lógica** escondida en la plantilla (`v-if="cupos > 0 && !usuario.bloqueado && ..."`).
+- **Estado mutable expuesto**, que la vista modifica sin pasar por las acciones.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de MVVM">
+Ganamos **menos código de conexión** y lógica de presentación probable leyendo estado. Pagamos con la dependencia de un mecanismo de binding, que puede ser difícil de depurar cuando algo no se actualiza.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Deriva de:** [Presentation Model](/theory/diseno-arquitectura/aplicacion/presentacion/variantes-presentacion/).
+- **Alternativa:** [MVP](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvp/), sin binding.
+- **Se apoya en:** [Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/).
+- **Evoluciona hacia:** el [flujo unidireccional](/theory/diseno-arquitectura/aplicacion/presentacion/flujo-unidireccional/) (MVI), cuando el estado crece.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — GUI Architectures](https://martinfowler.com/eaaDev/uiArchs.html).
+- [John Gossman — Introduction to Model/View/ViewModel](https://learn.microsoft.com/en-us/archive/blogs/johngossman/introduction-to-modelviewviewmodel-pattern-for-building-wpf-apps).
+- [Android — Guía de arquitectura de apps](https://developer.android.com/topic/architecture?hl=es-419).

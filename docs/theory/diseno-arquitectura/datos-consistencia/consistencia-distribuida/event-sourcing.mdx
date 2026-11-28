@@ -1,0 +1,98 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/confiabilidad-consistencia/event-sourcing
+title: "Event Sourcing"
+description: "Guardar la historia de cambios como una secuencia de eventos y obtener el estado actual reproduciéndolos."
+sidebar_position: 3
+learning_id: design-patrones-confiabilidad-consistencia-event-sourcing
+learning_type: patrón
+---
+
+import {briefBank} from './event-sourcing-questions';
+import {eventSourcingExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Event Sourcing en 30 segundos">
+
+- En lugar de guardar el estado actual, se guardan los **eventos** que lo produjeron: `Inscrito`, `LecciónCompletada`, `CursoAprobado`.
+- El estado actual se calcula **reproduciendo** los eventos; se pueden usar instantáneas para acelerarlo.
+- Se obtiene un historial completo y auditable, a cambio de más complejidad para consultar y evolucionar el modelo.
+
+</KnowledgeBlock>
+
+## El problema
+
+La tabla `progreso` guarda solo el porcentaje actual de cada estudiante. Un estudiante reclama que había completado el módulo 3 y ahora aparece al 40 %. No hay forma de saber qué pasó: ¿un error de cálculo, una lección borrada, otra persona que modificó el registro? La base solo recuerda el último valor.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Event Sourcing">
+**Event Sourcing** guarda cada cambio de estado como un **evento** inmutable en un registro de solo agregado (*append-only*). El estado de una entidad es el resultado de aplicar sus eventos en orden. Martin Fowler lo describió en 2005; Greg Young lo popularizó junto con CQRS.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  E1["1 · Inscrito"] --> E2["2 · LecciónCompletada(1)"] --> E3["3 · LecciónCompletada(2)"] --> E4["4 · LecciónReiniciada(2)"]
+  E4 --> F["fold / reducir"] --> S["Estado actual:<br/>1 de 10 lecciones"]
+```
+
+Cada agregado tiene su **flujo de eventos**. Para ejecutar un comando, se cargan sus eventos, se reconstruye el estado, se valida la regla y se agregan eventos nuevos. La concurrencia se controla con la **versión esperada**: si otro proceso agregó eventos entre medio, la escritura falla y se reintenta.
+
+Los eventos son hechos del pasado, así que **no se modifican ni se borran**. Si cambia el formato, se versionan y se convierten al leerlos (*upcasting*). Las consultas no leen los eventos directamente: unos **proyectores** construyen modelos de lectura, igual que en [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Reconstruir el progreso a partir de eventos"
+  java={eventSourcingExample.java}
+  typescript={eventSourcingExample.typescript}
+/>
+
+Con esta historia, el reclamo del estudiante se responde en minutos: el flujo muestra un `LeccionReiniciada` con la fecha y quién lo provocó. También se pueden construir más adelante modelos de lectura que nadie había previsto, reproduciendo todos los eventos desde el principio.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El historial de cambios tiene valor de negocio o legal (auditoría, finanzas, progreso académico). | El dominio es un CRUD simple sin interés por la historia. |
+| Quieres reconstruir estados pasados o crear nuevas vistas de datos históricos. | El equipo no tiene experiencia y el plazo es corto: la curva de aprendizaje es alta. |
+| Ya usas eventos de dominio y CQRS. | Hay datos personales que deben borrarse por ley y no has diseñado cómo (por ejemplo, cifrado con claves que se destruyen). |
+
+## Errores comunes
+
+- **Eventos que describen cambios técnicos** (`CampoActualizado`) en lugar de hechos del negocio.
+- **Modificar eventos pasados** en lugar de versionarlos.
+- **Consultar reproduciendo eventos** en cada pantalla, en vez de usar proyecciones.
+- **Flujos enormes sin instantáneas**, que hacen lenta cada carga.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Event Sourcing">
+Ganamos **historia completa**, auditoría y la posibilidad de crear nuevas vistas del pasado. Pagamos con un modelo más difícil de consultar, versionado de eventos, consistencia eventual en las lecturas y una curva de aprendizaje alta.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se combina con:** [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/) y [vistas materializadas](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/materialized-view/).
+- **Se basa en:** [eventos de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/).
+- **Usa:** [control de concurrencia optimista](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/) por versión.
+- **Se parece a:** [Memento](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/memento/) y al [flujo unidireccional](/theory/diseno-arquitectura/aplicacion/presentacion/flujo-unidireccional/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — Event Sourcing](https://martinfowler.com/eaaDev/EventSourcing.html).
+- [Microsoft — Patrón Event Sourcing](https://learn.microsoft.com/es-es/azure/architecture/patterns/event-sourcing).
+- Greg Young, *Versioning in an Event Sourced System*, Leanpub, 2017.

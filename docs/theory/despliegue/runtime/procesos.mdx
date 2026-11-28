@@ -1,9 +1,68 @@
 ---
-title: Procesos
+title: "Procesos en producción"
 description: Unidades de ejecución y ciclo de vida de una aplicación.
-sidebar_position: 2
+sidebar_position: 1
 ---
-<UnderConstruction />
 
-Los procesos ejecutan código y exponen necesidades de recursos, señales, concurrencia y recuperación.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Procesos en producción en 30 segundos">
+
+- En producción, una aplicación es uno o varios **procesos** que deben arrancar rápido, terminar de forma ordenada y no guardar estado local importante.
+- Un **supervisor** (systemd, el orquestador) los arranca, los reinicia si mueren y gestiona sus registros.
+- La guía **Twelve-Factor** resume las propiedades de un proceso fácil de operar.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Procesos en producción">
+
+Un **proceso de aplicación** en producción es una instancia en ejecución del servicio, gestionada por el sistema operativo o una plataforma, que recibe configuración del entorno y escribe sus registros en la salida estándar.
+
+</KnowledgeBlock>
+
+## Propiedades de un buen proceso
+
+| Propiedad | Práctica |
+|---|---|
+| Sin estado | sesiones y archivos en servicios externos |
+| Arranque rápido | segundos, para escalar y reemplazar |
+| Apagado ordenado | al recibir `SIGTERM`, dejar de aceptar trabajo, terminar lo en curso y salir |
+| Configuración por entorno | variables de entorno o archivos montados |
+| Registros a `stdout` | la plataforma los recoge |
+| Un proceso, una responsabilidad | API y workers como procesos distintos |
+
+```ini
+# systemd: /etc/systemd/system/paideia-api.service
+[Service]
+ExecStart=/opt/paideia/bin/api
+Restart=on-failure
+EnvironmentFile=/etc/paideia/api.env
+User=paideia
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Peticiones cortadas en cada despliegue">
+
+Cada despliegue produce errores 502 durante unos segundos: el proceso muere al instante al recibir `SIGTERM` y corta las peticiones en curso. Manejar la señal (dejar de aceptar conexiones, esperar a que terminen las activas con un máximo de 25 segundos y salir) elimina los errores.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Ignorar `SIGTERM`.
+- Guardar archivos subidos en el disco local.
+- Ejecutar como `root`.
+
+## Relaciones
+
+- **Sistema operativo:** [Procesos](/theory/fundamentos/sistemas/procesos/).
+- **Empaquetado:** [Contenedores](/theory/despliegue/runtime/contenedores/).
+- **Configuración:** [Configuración](/theory/despliegue/runtime/configuracion/).
+
+## Fuentes
+
+- [The Twelve-Factor App](https://12factor.net/es/).
+- [systemd — systemd.service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html).

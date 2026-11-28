@@ -1,0 +1,99 @@
+---
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: tecnica
+  design_label: Técnica de distribución
+title: "Hashing consistente"
+description: "Repartir claves entre nodos de forma que agregar o quitar un nodo solo mueva una pequeña parte de ellas."
+sidebar_position: 3
+learning_id: design-datos-hashing-consistente
+learning_type: lección
+---
+
+import {briefBank} from './hashing-consistente-questions';
+import {consistentHashingExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Hashing consistente en 30 segundos">
+
+- Con `hash(clave) % N`, cambiar el número de nodos mueve casi todas las claves.
+- El **hashing consistente** ubica nodos y claves en un anillo; cada clave va al siguiente nodo en sentido horario.
+- Agregar o quitar un nodo solo mueve las claves de su tramo, alrededor de 1/N del total.
+
+</KnowledgeBlock>
+
+## El problema
+
+La caché del progreso de los estudiantes está repartida en 4 servidores con `hash(estudianteId) % 4`. El último día del semestre se agrega un quinto servidor. Con la fórmula nueva, `% 5`, cerca del 80 % de las claves cambian de servidor: la caché queda prácticamente vacía justo en el pico, y toda la carga cae de golpe sobre la base de datos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Hashing consistente">
+El **hashing consistente** (Karger y otros, 1997) mapea tanto los nodos como las claves sobre un mismo espacio circular de valores hash. Cada clave pertenece al primer nodo que se encuentra avanzando por el anillo. Al agregar un nodo, solo recibe las claves del tramo anterior a él; el resto no se mueve.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Anillo["Anillo de hash (0 → 2³²)"]
+    direction LR
+    A((Nodo A)) --> k1[ana] --> B((Nodo B)) --> k2[luis] --> k3[sofía] --> C((Nodo C)) --> k4[pedro] --> A
+  end
+  N((Nodo D nuevo)) -. "solo recibe 'sofía'" .-> k3
+```
+
+Con pocos nodos, los tramos del anillo pueden quedar muy desiguales y un nodo recibir mucha más carga. La solución son los **nodos virtuales**: cada servidor se coloca en el anillo muchas veces (por ejemplo, 100 puntos con `hash("A#1")`, `hash("A#2")`…). Así la carga se reparte de forma pareja y, al quitar un servidor, sus claves se distribuyen entre todos los demás, no solo en su vecino.
+
+Lo usan Amazon Dynamo y Cassandra para repartir datos, Memcached en sus clientes, y balanceadores como NGINX o Envoy para mantener a un usuario en el mismo servidor.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un anillo con nodos virtuales"
+  java={consistentHashingExample.java}
+  typescript={consistentHashingExample.typescript}
+/>
+
+Si se cuenta cuántas claves cambian de nodo al agregar `cache-5`, con el anillo son alrededor de 1/5; con `% N` serían alrededor de 4/5. Esa diferencia es la que evita vaciar la caché en el peor momento.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Los nodos se agregan o quitan con frecuencia (escalado automático, fallos). | El número de nodos es fijo y casi nunca cambia: `% N` es más simple. |
+| Mover datos es caro (caché que se enfría, datos que hay que copiar). | La base de datos o el servicio ya gestiona el reparto por ti. |
+| Quieres que un usuario vaya siempre al mismo nodo (afinidad). | Algunas claves son mucho más populares que otras: el anillo no resuelve las claves calientes. |
+
+## Errores comunes
+
+- **No usar nodos virtuales**, lo que deja tramos y cargas muy desiguales.
+- **Ignorar las claves calientes**: un curso muy popular sobrecarga su nodo aunque el reparto sea uniforme.
+- **Implementarlo a mano** cuando el cliente de la caché o la base de datos ya lo ofrece.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Hashing consistente">
+Ganamos **cambios de topología baratos**: agregar o quitar nodos mueve pocas claves. Pagamos con una estructura más compleja que `% N` y con la necesidad de nodos virtuales para equilibrar la carga.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnica de:** [particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/) y [sharding](/theory/diseno-arquitectura/patrones/escalabilidad/sharding/).
+- **Se usa en:** [cachés distribuidas](/theory/diseno-arquitectura/patrones/escalabilidad/cache/) y [balanceo de carga](/theory/diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga/).
+- **Habilita:** el [escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- David Karger y otros, «Consistent Hashing and Random Trees», *ACM STOC*, 1997.
+- Giuseppe DeCandia y otros, [«Dynamo: Amazon's Highly Available Key-value Store»](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf), SOSP, 2007.
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 6.

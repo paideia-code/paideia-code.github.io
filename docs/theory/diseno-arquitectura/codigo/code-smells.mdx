@@ -1,0 +1,114 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: concepto
+title: "Code smells"
+description: "Reconocer las señales en el código que suelen indicar un problema de diseño y saber qué refactorización aplicar."
+sidebar_position: 5
+learning_id: design-codigo-code-smells
+learning_type: concepto
+---
+
+import {briefBank} from './code-smells-questions';
+import {codeSmellsExample} from '@site/src/data/examples/codigo';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Code smells en 30 segundos">
+
+- Un *code smell* (mal olor) es una señal superficial que suele indicar un problema de diseño más profundo.
+- No es un error: el código funciona, pero cuesta entenderlo o cambiarlo.
+- Cada olor apunta a refactorizaciones concretas; reconocerlos es el primer paso para mejorar el diseño.
+
+</KnowledgeBlock>
+
+## El problema
+
+Llevas un tiempo trabajando en el servicio de inscripciones y notas que cada cambio pequeño exige tocar cinco archivos, que un método tiene 200 líneas con comentarios que explican cada bloque, y que la clase `Inscripcion` tiene doce campos sueltos que siempre viajan juntos.
+
+Nada de eso es un error: los tests pasan. Pero son señales de que el diseño se está degradando, y es más barato corregirlas pronto.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Code smells">
+Un **code smell** es una característica del código que suele indicar un problema más profundo. El término lo popularizaron Kent Beck y Martin Fowler en *Refactoring*: son pistas para decidir **cuándo** y **qué** refactorizar, no reglas automáticas.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  S[Señal en el código] --> D{¿Es un problema<br/>en este contexto?}
+  D -- sí --> R[Refactorización<br/>concreta]
+  D -- no --> A[Aceptarlo y seguir]
+  R --> T[Comportamiento<br/>verificado]
+```
+
+Los olores se agrupan según el tipo de problema que revelan. Esta tabla recoge los más frecuentes y la refactorización que suele aplicarse:
+
+| Grupo | Olor | Qué indica | Refactorización típica |
+|---|---|---|---|
+| Hinchazón | **Método largo** | Hace varias cosas; cuesta entenderlo. | Extraer función. |
+| Hinchazón | **Clase grande** | Demasiadas responsabilidades. | Extraer clase. |
+| Hinchazón | **Lista larga de parámetros** | Datos que viajan juntos sin nombre. | Introducir objeto parámetro. |
+| Hinchazón | **Grupos de datos** (*data clumps*) | Los mismos campos aparecen juntos una y otra vez. | Extraer clase u objeto valor. |
+| Hinchazón | **Obsesión por primitivos** | Conceptos del dominio como `String` o `int`. | Reemplazar primitivo por objeto. |
+| Abuso de OO | **Condicionales repetidos sobre el tipo** | El mismo `switch` en muchos lugares. | Reemplazar condicional por polimorfismo. |
+| Abuso de OO | **Herencia rechazada** | La subclase no quiere lo que hereda. | Reemplazar herencia por delegación. |
+| Dificultan el cambio | **Cambio divergente** | Una clase cambia por muchos motivos distintos. | Separar en fases o extraer clase. |
+| Dificultan el cambio | **Cirugía de escopeta** | Un cambio obliga a tocar muchas clases. | Mover función, combinar en clase. |
+| Prescindibles | **Código duplicado** | El mismo conocimiento en varios sitios. | Extraer función, subir método. |
+| Prescindibles | **Comentarios que explican qué hace** | El código no se explica solo. | Extraer función con un buen nombre. |
+| Prescindibles | **Generalidad especulativa** | Abstracciones para casos que no existen. | Colapsar jerarquía, eliminar parámetro. |
+| Acopladores | **Envidia de funcionalidad** | Un método usa más datos de otra clase que de la suya. | Mover función. |
+| Acopladores | **Cadenas de mensajes** | `a.getB().getC().getD()`. | Ocultar delegado. |
+| Acopladores | **Intermediario** | Una clase solo delega. | Eliminar intermediario. |
+
+## En código
+
+
+
+<CodeLanguages
+  title="Del olor a la refactorización: lista larga de parámetros y obsesión por primitivos"
+  java={codeSmellsExample.java}
+  typescript={codeSmellsExample.typescript}
+/>
+
+El cambio no altera lo que hace `inscribir`; mejora cómo se expresa. Los argumentos ya no pueden intercambiarse por error, la regla «monto no negativo» vive en `Dinero` y la combinación inválida «es empresa pero sin id» deja de poder representarse.
+
+## Cuándo actuar y cuándo no
+
+| Actúa sobre el olor cuando… | Puedes dejarlo cuando… |
+|---|---|
+| Vas a cambiar ese código pronto y el olor te frena. | El código es estable y nadie necesita tocarlo. |
+| El olor ya causó errores o confusiones reales. | Corregirlo exige un cambio grande sin tests que lo respalden: primero escribe los tests. |
+| Varias personas lo señalan en revisiones de código. | Es una decisión consciente y documentada (por ejemplo, duplicar para no acoplar dos módulos). |
+
+## Errores comunes
+
+- **Tratar los olores como reglas absolutas** («ningún método de más de 10 líneas»).
+- **Refactorizar todo de una vez** en lugar de mejorar lo que tocas (la regla del boy scout).
+- **Eliminar duplicación accidental:** dos fragmentos parecidos que cambian por motivos distintos no son el mismo conocimiento.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Code smells">
+Aprender a reconocer olores da un **vocabulario común** para las revisiones y un camino claro hacia la refactorización. El riesgo es convertirlos en dogma y gastar esfuerzo en mejorar código que no necesitaba cambiar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se corrige con:** [refactorización](/theory/diseno-arquitectura/tecnicas/mantenibilidad/refactorizacion/).
+- **Explicados por:** los principios de [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/), [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/) y [responsabilidad única](/theory/diseno-arquitectura/principios/mantenibilidad/responsabilidad-unica/).
+- **Obsesión por primitivos:** se corrige con [objetos valor](/theory/diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor/) e [inmutabilidad](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inmutabilidad/).
+- **Condicionales sobre el tipo:** se corrigen con [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/) o [State](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/state/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Fowler, *Refactoring: Improving the Design of Existing Code*, 2.ª ed., Addison-Wesley, 2018. [Catálogo en línea](https://refactoring.com/catalog/). Capítulo 3: «Bad Smells in Code».
+- [Refactoring.Guru — Code smells](https://refactoring.guru/es/refactoring/smells).
+- [Martin Fowler — CodeSmell](https://martinfowler.com/bliki/CodeSmell.html).

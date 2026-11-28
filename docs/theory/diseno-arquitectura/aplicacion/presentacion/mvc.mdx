@@ -1,0 +1,103 @@
+---
+title: MVC
+description: "Separar los datos y reglas (modelo), lo que se muestra (vista) y la respuesta a las acciones del usuario (controlador)."
+sidebar_position: 1
+learning_id: design-architecture-arquitectura-presentacion-mvc
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Patrón de presentación
+slug: /diseno-arquitectura/arquitectura/arquitectura-presentacion/mvc
+---
+
+import {briefBank} from './mvc-questions';
+import {mvcExample} from '@site/src/data/examples/aplicacion';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="arquitectura" />
+
+<KnowledgeBlock kind="summary" title="MVC en 30 segundos">
+
+- **Modelo**: datos y reglas. **Vista**: lo que se muestra. **Controlador**: recibe las acciones del usuario y decide qué hacer.
+- La idea central es la *separación de la presentación*: las reglas no dependen de la interfaz.
+- Hoy «MVC» suele significar MVC web (Spring MVC, Rails, ASP.NET), que es una adaptación del MVC original de Smalltalk.
+
+</KnowledgeBlock>
+
+## El problema
+
+La página de un curso muestra el título, los cupos libres y un botón «Inscribirme». Si el código que lee la base de datos, decide si quedan cupos y genera el HTML está todo en un mismo lugar, cambiar el diseño de la página obliga a tocar la regla de cupos, y probar la regla exige generar HTML.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="MVC">
+**MVC (Model-View-Controller)** divide la interfaz en tres responsabilidades. El **modelo** contiene los datos y las reglas del dominio. La **vista** presenta el modelo. El **controlador** interpreta las acciones del usuario, pide cambios al modelo y elige qué vista mostrar. Lo propuso Trygve Reenskaug en Smalltalk a fines de los años 70.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  U((Usuario)) -->|acción| C[Controlador]
+  C -->|actualiza| M[Modelo]
+  C -->|elige| V[Vista]
+  V -->|lee| M
+  V -->|muestra| U
+```
+
+En el **MVC original** de Smalltalk, cada control de la pantalla tenía su propio par vista-controlador, y la vista observaba al modelo para actualizarse sola (con [Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/)).
+
+En el **MVC web**, que es lo que la mayoría conoce hoy, el flujo es por petición: el controlador recibe una solicitud HTTP, llama al modelo (normalmente a una [capa de servicios](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/)), arma los datos para la vista y elige una plantilla. No hay observación: la vista se genera de nuevo en cada respuesta.
+
+Lo que se mantiene en ambos es la regla más importante: **el modelo no conoce la vista**. Las reglas de inscripción se pueden probar y reutilizar sin interfaz.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="MVC web: la página de un curso"
+  java={mvcExample.java}
+  typescript={mvcExample.typescript}
+/>
+
+El controlador es delgado: no decide si hay cupos ni cómo se inscribe a alguien. Eso vive en el modelo, que también protege la regla al confirmar la inscripción. Ocultar el botón es una ayuda para el usuario, no la protección real.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| La aplicación genera páginas en el servidor por cada petición. | La interfaz es muy interactiva y mantiene mucho estado en el cliente: MVVM o un flujo unidireccional encajan mejor. |
+| Quieres separar reglas de presentación con una estructura conocida. | Es una API sin vistas: los controladores REST bastan, sin hablar de MVC. |
+| Tu framework ya está organizado así (Spring MVC, Rails, Django, ASP.NET). | Los controladores empiezan a acumular reglas de negocio. |
+
+## Errores comunes
+
+- **Controladores gordos** que contienen reglas de negocio, consultas y formato a la vez.
+- **Modelos anémicos** que solo tienen datos, con la lógica repartida en controladores.
+- **Confiar en la vista para proteger reglas** (ocultar un botón no impide la petición).
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de MVC">
+Ganamos **separación de la presentación**: las reglas se prueban y reutilizan sin interfaz. Pagamos con una estructura en tres partes que, en pantallas muy simples, puede ser más de lo necesario.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Variantes:** [MVP](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvp/), [Passive View y Supervising Controller](/theory/diseno-arquitectura/aplicacion/presentacion/variantes-presentacion/) y [MVVM](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/).
+- **Se apoya en:** [Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/) (MVC original) y [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/) (el controlador como estrategia de la vista).
+- **Delega en:** la [capa de servicios](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/).
+- **Principio que aplica:** [Separación de responsabilidades](/theory/diseno-arquitectura/principios/mantenibilidad/separacion-responsabilidades/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — GUI Architectures](https://martinfowler.com/eaaDev/uiArchs.html).
+- [Trygve Reenskaug — MVC, notas originales](https://folk.universitetetioslo.no/trygver/themes/mvc/mvc-index.html).
+- [Spring — Web MVC](https://docs.spring.io/spring-framework/reference/web/webmvc.html).

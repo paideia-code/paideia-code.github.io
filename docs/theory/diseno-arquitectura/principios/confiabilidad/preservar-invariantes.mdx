@@ -1,0 +1,111 @@
+---
+title: "Preservar las invariantes"
+description: "Identificar las reglas que siempre deben cumplirse y protegerlas en un solo lugar, con la garantía de consistencia que cada una necesita."
+sidebar_position: 10
+learning_id: design-principios-confiabilidad-preservar-invariantes
+learning_type: principio
+---
+
+import {briefBank} from './preservar-invariantes-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Preservar las invariantes en 30 segundos">
+
+- Una **invariante** es una regla que debe ser cierta **siempre**: «no hay más inscritos que cupos», «la suma de pagos no supera el precio».
+- Cada invariante debe tener **un dueño** que la proteja: un objeto, un agregado, una restricción de la base.
+- Hay que distinguir las invariantes que deben cumplirse **al instante** de las que admiten cumplirse **eventualmente**.
+
+</KnowledgeBlock>
+
+## El problema
+
+La regla «un curso no puede tener más inscritos que cupos» se comprueba en la API web, en la app móvil y en la importación desde el ERP, cada una a su manera. En el primer día de inscripciones, con cientos de peticiones simultáneas, dos de ellas leen «queda 1 cupo» al mismo tiempo y ambas inscriben. El curso termina con 31 inscritos y 30 sillas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Preservar las invariantes">
+Una **invariante** es una condición sobre el estado del sistema que debe mantenerse verdadera antes y después de cada operación. Preservarlas exige decidir **dónde** se protege cada una (un único punto por el que pasan todos los cambios) y **con qué garantía** (transacción, bloqueo, restricción, o consistencia eventual con compensación).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  W[Web] & M[App] & E[Importación ERP] --> C["Curso.inscribir()<br/>único dueño de la regla"]
+  C --> T["Transacción + bloqueo<br/>o restricción en la base"]
+```
+
+Pasos para preservar invariantes:
+
+1. **Nombrarlas.** Escribir las reglas que nunca deben romperse. Suelen ser pocas y muy importantes.
+2. **Darles un dueño.** Todas las modificaciones pasan por un único punto: un [agregado](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/) en el dominio, un servicio, o la base de datos.
+3. **Elegir la garantía según la regla:**
+
+| La invariante… | Garantía | Ejemplo |
+|---|---|---|
+| Afecta a un solo objeto | Validar en sus operaciones ([encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/)). | La nota está entre 1,0 y 7,0. |
+| Afecta a varias filas de un agregado | Transacción con bloqueo o versión ([concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/)). | Inscritos ≤ cupo. |
+| Debe ser absoluta en los datos | Restricción de la base ([integridad](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/)). | Un estudiante no se inscribe dos veces en el mismo curso. |
+| Cruza servicios | Consistencia eventual con detección y compensación ([Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/)). | El pago coincide con la inscripción. |
+
+Una invariante que cruza servicios no se puede garantizar al instante sin coordinación distribuida; a menudo conviene replantear los límites para que viva dentro de uno.
+
+
+
+## Cupo protegido ante concurrencia
+
+```java
+@Transactional
+public Inscripcion inscribir(CursoId cursoId, EstudianteId e) {
+  Curso curso = cursos.buscarParaActualizar(cursoId);   // SELECT … FOR UPDATE: serializa por curso
+  Inscripcion i = curso.inscribir(e);                     // la regla vive en el agregado
+  cursos.guardar(curso);
+  return i;
+}
+```
+
+```sql
+-- Defensa en la base: nadie se inscribe dos veces, venga de donde venga
+ALTER TABLE inscripciones ADD CONSTRAINT inscripcion_unica UNIQUE (curso_id, estudiante_id);
+```
+
+La web, la app y la importación llaman al mismo `inscribir`. El bloqueo por curso evita que dos peticiones lean el mismo cupo; la restricción única protege incluso si alguien escribe por otro camino.
+
+## Qué garantía usar
+
+| Si la invariante… | Protégela con… |
+|---|---|
+| Vive en un objeto. | Sus operaciones. |
+| Abarca varias filas de un mismo agregado. | Una transacción con bloqueo o control optimista. |
+| Cruza servicios. | Consistencia eventual y compensación, o replantear el límite. |
+
+## Errores comunes
+
+- **Validar la regla en cada cliente** en lugar de en un dueño.
+- **Comprobar y luego escribir** sin protección ante concurrencia.
+- **Confiar solo en la aplicación** para reglas que la base puede garantizar.
+- **Exigir consistencia inmediata** entre servicios.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Preservar las invariantes">
+Ganamos **datos que siempre cumplen las reglas importantes**. Pagamos con puntos de contención (bloqueos), diseño cuidadoso de los límites y, entre servicios, con lógica de compensación.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **En el dominio:** [agregados e invariantes](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/).
+- **Técnicas:** [control de concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/) y [restricciones de integridad](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/).
+- **Entre servicios:** [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/).
+- **Atributo:** [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design*, Addison-Wesley, 2003, capítulo 6.
+- Vaughn Vernon, [«Effective Aggregate Design»](https://www.dddcommunity.org/library/vernon_2011/), 2011.
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 7.

@@ -1,0 +1,82 @@
+---
+title: Modelo relacional
+description: "Datos organizados en tablas relacionadas mediante claves y consultados con álgebra relacional."
+sidebar_position: 1
+slug: /datos-comunicacion/modelos-datos/modelo-relacional
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Modelo relacional en 30 segundos">
+
+- El **modelo relacional** organiza los datos en **tablas** (relaciones) de filas y columnas, conectadas mediante **claves**.
+- Una **clave primaria** identifica cada fila; una **clave foránea** referencia filas de otra tabla y permite unirlas con `JOIN`.
+- La base de datos puede garantizar reglas (unicidad, referencias válidas, `CHECK`) y transacciones ACID sobre varias tablas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Modelo relacional">
+
+El **modelo relacional**, propuesto por Edgar F. Codd en 1970, representa la información como relaciones: conjuntos de tuplas con los mismos atributos. Las consultas se expresan de forma declarativa (álgebra relacional, en la práctica SQL) sin depender de cómo se almacenan los datos.
+
+</KnowledgeBlock>
+
+## Piezas del modelo
+
+```mermaid
+erDiagram
+  ESTUDIANTE ||--o{ INSCRIPCION : realiza
+  CURSO ||--o{ INSCRIPCION : recibe
+  ESTUDIANTE {
+    int id PK
+    string nombre
+    string email
+  }
+  CURSO {
+    int id PK
+    string nombre
+    int cupos
+  }
+  INSCRIPCION {
+    int estudiante_id FK
+    int curso_id FK
+    date fecha
+  }
+```
+
+| Concepto | Significado |
+|---|---|
+| Tabla | conjunto de filas con las mismas columnas |
+| Clave primaria | identifica una fila de forma única |
+| Clave foránea | valor que debe existir como clave en otra tabla |
+| Restricción | regla que la base de datos impide violar (`UNIQUE`, `NOT NULL`, `CHECK`) |
+| `JOIN` | combina filas relacionadas de varias tablas |
+
+La relación muchos a muchos entre estudiantes y cursos se modela con una tabla intermedia (`inscripcion`), que además guarda datos propios de la relación, como la fecha.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una regla que garantiza la base de datos">
+
+«Un estudiante no puede inscribirse dos veces en el mismo curso» se expresa como `UNIQUE (estudiante_id, curso_id)`. Aunque dos peticiones lleguen a la vez o un script se salte la aplicación, la base de datos rechaza la segunda inscripción.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Guardar listas separadas por comas en una columna en lugar de una tabla relacionada.
+- Omitir claves foráneas «por rendimiento» y acumular referencias huérfanas.
+- Usar datos con significado de negocio (como el email) como clave primaria cuando pueden cambiar.
+
+## Relaciones
+
+- **Diseño de tablas:** [Modelado y normalización](/theory/datos-comunicacion/modelos-datos/modelado-normalizacion/).
+- **Lenguaje:** [SQL](/theory/datos-comunicacion/consulta-transformacion/sql/).
+- **Garantías:** [Restricciones de integridad](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/) y [Transacciones](/theory/diseno-arquitectura/tecnicas/confiabilidad/transacciones/).
+
+## Fuentes
+
+- E. F. Codd, «A Relational Model of Data for Large Shared Data Banks», *Communications of the ACM*, 1970.
+- [PostgreSQL — Data Definition](https://www.postgresql.org/docs/current/ddl.html).

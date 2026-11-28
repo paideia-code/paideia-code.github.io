@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: arquitectura
+  design_label: Estilo de arquitectura
+title: "Serverless"
+description: "Ejecutar código en funciones gestionadas que escalan solas y se cobran por uso, sin administrar servidores."
+sidebar_position: 5
+learning_id: design-sistemas-serverless
+learning_type: lección
+---
+
+import {briefBank} from './serverless-questions';
+import {serverlessExample} from '@site/src/data/examples/sistemas';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="arquitectura" />
+
+<KnowledgeBlock kind="summary" title="Serverless en 30 segundos">
+
+- El proveedor gestiona servidores, escala y disponibilidad; tú escribes **funciones** que responden a eventos.
+- Se paga por ejecución: casi nada con poco tráfico, y escala sola con picos.
+- Trae límites propios: arranques en frío, duración máxima, estado externo y dependencia del proveedor.
+
+</KnowledgeBlock>
+
+## El problema
+
+Cuando un estudiante aprueba un curso, la plataforma genera un certificado en PDF y lo envía por correo. Pasa unas 200 veces al día, pero el último día del semestre son 15 000 en una hora. Mantener servidores dimensionados para ese pico todo el año es caro, y dimensionarlos para el promedio hace que el último día todo falle.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Serverless">
+**Serverless** es un modelo en el que el proveedor de nube gestiona la infraestructura y la escala, y se paga por uso real. Incluye **FaaS** (*Functions as a Service*: AWS Lambda, Azure Functions, Google Cloud Functions) y servicios gestionados (colas, bases de datos, almacenamiento) que también escalan solos. Una función es código sin estado que se ejecuta en respuesta a un evento.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  EV[Evento<br/>CursoAprobado] --> Q[(Cola)]
+  Q --> F1["λ generarCertificado"]
+  F1 --> S3[(Almacenamiento<br/>de PDF)]
+  F1 --> Q2[(Cola de correos)]
+  Q2 --> F2["λ enviarCorreo"]
+  API[API Gateway] --> F3["λ descargarCertificado"]
+  F3 --> S3
+```
+
+Cada función hace una cosa y escala de forma independiente: si llegan 15 000 eventos, el proveedor ejecuta muchas instancias en paralelo y luego las elimina. No hay servidores que actualizar ni capacidad que planificar.
+
+A cambio aparecen restricciones nuevas:
+
+- **Arranque en frío:** la primera invocación tras un tiempo inactiva tarda más, porque hay que crear el entorno.
+- **Sin estado local:** todo lo que deba persistir va a servicios externos (bases de datos, almacenamiento, caché).
+- **Límites:** de duración, memoria y tamaño del paquete.
+- **Conexiones:** muchas instancias concurrentes pueden agotar las conexiones de una base de datos tradicional.
+- **Dependencia del proveedor:** el código suele usar sus eventos, permisos y servicios.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una función que genera el certificado al recibir un evento"
+  java={serverlessExample.java}
+  typescript={serverlessExample.typescript}
+/>
+
+Tres detalles del ejemplo son típicos de serverless. Los clientes se crean fuera del handler para reutilizarlos entre invocaciones y reducir el coste del arranque en frío. La función es [idempotente](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/), porque las colas entregan «al menos una vez». Y el trabajo se encadena con colas en vez de llamadas directas, para que cada paso escale y falle por separado.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| La carga es variable, con picos y periodos de poco uso. | La carga es alta y constante: servidores o contenedores reservados salen más baratos. |
+| Las tareas son cortas, sin estado y disparadas por eventos. | Los procesos son largos o necesitan conexiones persistentes (WebSockets con estado, streaming). |
+| El equipo quiere operar poca infraestructura. | La latencia debe ser siempre baja y el arranque en frío no es aceptable. |
+
+## Errores comunes
+
+- **Funciones que se llaman entre sí en cadena**, sumando latencias y arranques en frío.
+- **Agotar las conexiones de la base de datos** con la escala automática.
+- **Funciones no idempotentes** ante reintentos y entregas duplicadas.
+- **Ignorar los costes por uso**, que con tráfico alto pueden superar los de servidores propios.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Serverless">
+Ganamos **escala automática**, coste proporcional al uso y menos operación. Pagamos con latencia de arranque, límites de ejecución, depuración más difícil y una dependencia fuerte del proveedor.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Encaja con:** la [arquitectura dirigida por eventos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/).
+- **Exige:** [idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/) y [diseño stateless](/theory/diseno-arquitectura/principios/escalabilidad/stateless/).
+- **Se usa con:** [colas de mensajes](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/) y [API Gateway](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/).
+- **Atributos:** [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/) a cambio de [portabilidad](/theory/diseno-arquitectura/atributos-calidad/portabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Mike Roberts — Serverless Architectures](https://martinfowler.com/articles/serverless.html), en martinfowler.com.
+- [AWS Lambda — guía para desarrolladores](https://docs.aws.amazon.com/es_es/lambda/latest/dg/welcome.html).
+- [CNCF — Serverless Whitepaper](https://github.com/cncf/wg-serverless/tree/master/whitepapers/serverless-overview).

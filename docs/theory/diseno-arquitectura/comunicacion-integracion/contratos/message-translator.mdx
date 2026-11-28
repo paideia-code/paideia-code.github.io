@@ -1,0 +1,101 @@
+---
+title: Message Translator
+description: "Convertir un mensaje del formato de un sistema al de otro, en un componente dedicado, para que ninguno tenga que conocer el formato del otro."
+sidebar_position: 4
+learning_id: design-tecnicas-patrones-interoperabilidad-message-translator
+learning_type: patrón
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator
+---
+
+import {briefBank} from './message-translator-questions';
+import {messageTranslatorTsExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Message Translator en 30 segundos">
+
+- Cada sistema habla su propio formato: el ERP usa XML con códigos, la plataforma usa JSON con nombres.
+- Un **traductor** dedicado convierte de uno a otro, campo por campo y valor por valor.
+- Ninguno de los dos sistemas cambia, y la lógica de conversión queda en un solo lugar que se puede probar.
+
+</KnowledgeBlock>
+
+## El problema
+
+El ERP de la universidad envía los cambios de matrícula en XML, con códigos como `EST_MAT=03` (que significa «retirado») y fechas en formato `DD/MM/AAAA`. La plataforma espera eventos JSON con `estado: "RETIRADO"` y fechas ISO. Si cada servicio que recibe estos datos hace su propia conversión, cada uno la hace un poco distinta y los errores se multiplican.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Message Translator">
+Un **Message Translator** (Hohpe y Woolf) es un filtro que transforma un mensaje de un formato de datos a otro. Puede cambiar la sintaxis (XML a JSON), la estructura (campos anidados a planos) y la semántica (códigos a valores con significado), sin que emisor ni receptor tengan que adaptarse.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  ERP["ERP<br/>XML · EST_MAT=03 · 15/03/2026"] --> T["Message Translator"]
+  T --> P["Plataforma<br/>JSON · estado: RETIRADO · 2026-03-15"]
+```
+
+Un traductor bien hecho tiene tres partes:
+
+1. **Leer** el formato de origen, de forma [tolerante](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/).
+2. **Mapear** campos y valores con tablas explícitas, no con lógica dispersa. Cada código del ERP tiene su equivalente o un error claro.
+3. **Escribir** el formato de destino, validado contra su esquema.
+
+Puede vivir en el consumidor (como parte de una [Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/)), en un servicio de integración aparte, o en el propio broker o *iPaaS*. Lo importante es que haya **un** lugar responsable de cada conversión.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Traducir matrículas del ERP al evento de la plataforma"
+  java={messageTranslatorTsExample.java}
+  typescript={messageTranslatorTsExample.typescript}
+/>
+
+Las tablas de equivalencia (`ESTADOS`) hacen explícito el conocimiento de integración y son fáciles de probar con un caso por código. Un código desconocido produce un error que se ve, en lugar de un valor por defecto que esconde el problema.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Dos sistemas con formatos distintos deben intercambiar datos. | Ambos sistemas comparten un [lenguaje publicado](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language/) y no hace falta traducir. |
+| No puedes (o no debes) cambiar el formato de ninguno de los dos. | La conversión es trivial y la hace una librería estándar. |
+| Varios consumidores necesitan la misma conversión. | — |
+
+## Errores comunes
+
+- **Conversiones repartidas** por varios servicios, cada una un poco distinta.
+- **Valores por defecto silenciosos** para códigos desconocidos.
+- **Mezclar traducción con reglas de negocio** en el mismo componente.
+- **No probar los casos límite** (fechas, monedas, caracteres especiales).
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Message Translator">
+Ganamos **sistemas que no se conocen entre sí** y la conversión en un lugar probado. Pagamos con un componente más y con tablas de equivalencia que hay que mantener cuando cualquiera de los dos formatos cambia.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Parte de una:** [Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/).
+- **Se combina con:** [Tolerant Reader](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/) y [mapeo y normalización](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/mapeo-normalizacion/).
+- **Es un filtro de:** [Pipes and Filters](/theory/diseno-arquitectura/patrones/integracion-mensajeria/pipes-and-filters/).
+- **A escala de objetos:** [Adapter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Enterprise Integration Patterns — Message Translator](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageTranslator.html).
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003. [Catálogo en línea](https://www.enterpriseintegrationpatterns.com/patterns/messaging/).

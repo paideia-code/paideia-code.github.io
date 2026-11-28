@@ -1,0 +1,75 @@
+---
+title: Componentes
+description: Unidades reutilizables de estructura, comportamiento y presentación.
+sidebar_position: 2
+slug: /desarrollo-software/tipos-aplicaciones/web/frontend/componentes
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Componentes en 30 segundos">
+
+- Un **componente** es una pieza reutilizable de interfaz que agrupa estructura, presentación y comportamiento: un botón, una tarjeta de curso, un formulario.
+- Recibe datos de su padre (**props** o **inputs**) y comunica cambios mediante **eventos** (**callbacks** u **outputs**).
+- Conviene distinguir componentes **de presentación** (solo muestran) de componentes **contenedores** (obtienen datos y coordinan).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Componentes">
+
+Un **componente** es una unidad de interfaz con una API explícita (sus entradas y salidas) que puede componerse con otras para formar pantallas. Es la unidad básica de React, Angular, Vue y Web Components.
+
+</KnowledgeBlock>
+
+## Cómo se ve
+
+```tsx
+type Props = { curso: Curso; onInscribir: (id: string) => void };
+
+export function TarjetaCurso({ curso, onInscribir }: Props) {
+  return (
+    <article>
+      <h3>{curso.nombre}</h3>
+      <p>{curso.cupos} cupos disponibles</p>
+      <button disabled={curso.cupos === 0} onClick={() => onInscribir(curso.id)}>
+        Inscribirme
+      </button>
+    </article>
+  );
+}
+```
+
+La tarjeta no sabe cómo se inscribe: solo avisa. Así sirve igual en el catálogo, en la búsqueda y en las recomendaciones.
+
+| Buen componente | Señal de problema |
+|---|---|
+| una responsabilidad clara | cientos de líneas y muchas props booleanas |
+| datos por entradas, cambios por eventos | modifica datos globales directamente |
+| se puede probar aislado | necesita toda la aplicación para renderizarse |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una tarjeta con demasiadas opciones">
+
+La tarjeta de curso acumula `mostrarPrecio`, `modoCompacto`, `esDestacado`, `ocultarBoton`… y cada combinación tiene casos raros. Dividirla en una tarjeta base y variantes que la componen reduce las combinaciones y hace explícito cada uso.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Componentes que llaman a la API y además dibujan todo.
+- Props booleanas para cada variación.
+- Copiar y pegar un componente en lugar de extraer la parte común.
+
+## Relaciones
+
+- **Estado:** [Estado](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/estado/).
+- **Estándar del navegador:** [Web Components](/theory/datos-comunicacion/web-presentacion/web-components/).
+- **Patrón GoF:** [Composite](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/composite/).
+
+## Fuentes
+
+- [React — Your First Component](https://react.dev/learn/your-first-component).
+- [Angular — Components](https://angular.dev/guide/components).

@@ -1,11 +1,66 @@
 ---
-title: Reactive Programming
+title: "Programación reactiva"
 description: Modelo basado en propagación de cambios a través de flujos de datos.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Reactive Programming
+<ContentMeta area="Programación y lenguajes" level="avanzado" type="concepto" />
 
-Reactive Programming modela valores y eventos como flujos que propagan cambios a sus consumidores, normalmente con composición declarativa.
+<KnowledgeBlock kind="summary" title="Programación reactiva en 30 segundos">
 
+- La **programación reactiva** trata los datos y eventos como **flujos asíncronos** a los que se suscribe código que reacciona a cada valor.
+- Ofrece operadores para combinar, filtrar, temporizar y transformar flujos (`map`, `debounceTime`, `switchMap`, `merge`).
+- Incluye **contrapresión**: el consumidor puede indicar cuántos elementos acepta. Es potente, pero su depuración es más difícil que la del código secuencial.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Programación reactiva">
+
+La **programación reactiva** es un paradigma orientado a flujos de datos y a la propagación del cambio. Un **observable** (o *publisher*) emite valores a lo largo del tiempo; los **suscriptores** reaccionan a cada valor, a los errores y a la finalización.
+
+</KnowledgeBlock>
+
+## Cómo se ve
+
+```ts
+busqueda$.pipe(
+  debounceTime(300),                 // espera a que el usuario deje de escribir
+  distinctUntilChanged(),
+  switchMap(texto => api.buscarCursos(texto)), // cancela la búsqueda anterior
+).subscribe(cursos => mostrar(cursos));
+```
+
+Implementaciones: **RxJS** (JavaScript), **Project Reactor** (Spring WebFlux), **RxJava**, Kotlin **Flow**. La especificación **Reactive Streams** define la interoperabilidad y la contrapresión en la JVM.
+
+| Encaja | No encaja |
+|---|---|
+| eventos de interfaz combinados en el tiempo | lógica de negocio secuencial simple |
+| flujos continuos con contrapresión | equipos sin experiencia y plazos cortos |
+| muchas conexiones con E/S no bloqueante | código mayormente bloqueante |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Buscador de cursos">
+
+Sin control, cada tecla dispara una petición y las respuestas llegan desordenadas: el usuario escribe «redes» y ve resultados de «red». Con `debounceTime` y `switchMap` solo se envía la búsqueda cuando el usuario se detiene, y una búsqueda nueva cancela la anterior.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Suscripciones que nunca se cancelan (fugas de memoria).
+- Anidar `subscribe` dentro de `subscribe` en lugar de usar operadores.
+- Bloquear dentro de un flujo reactivo.
+
+## Relaciones
+
+- **Base:** [Streams](/theory/programacion-lenguajes/modelos-ejecucion/streams/) y [Event-Driven](/theory/programacion-lenguajes/modelos-ejecucion/event-driven/).
+- **Librería:** [RxJS](/theory/tecnologias/librerias/rxjs/).
+- **Contrapresión:** [Backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/).
+
+## Fuentes
+
+- [The Reactive Manifesto](https://www.reactivemanifesto.org/es).
+- [Reactive Streams](https://www.reactive-streams.org/) y [ReactiveX](https://reactivex.io/).

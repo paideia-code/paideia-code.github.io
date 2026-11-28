@@ -1,0 +1,102 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/mantenibilidad/refactorizacion
+title: "Refactorización"
+description: "Mejorar la estructura interna del código en pasos pequeños sin cambiar lo que hace."
+sidebar_position: 6
+learning_id: design-tecnicas-mantenibilidad-refactorizacion
+learning_type: técnica
+---
+
+import {briefBank} from './refactorizacion-questions';
+import {refactoringExample} from '@site/src/data/examples/codigo';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Refactorización en 30 segundos">
+
+- Refactorizar es cambiar la estructura del código **sin cambiar su comportamiento observable**.
+- Se hace en pasos pequeños, cada uno verificable, para poder volver atrás si algo se rompe.
+- No se mezcla con cambios de funcionalidad: primero se reorganiza, después se cambia.
+
+</KnowledgeBlock>
+
+## El problema
+
+La regla «un curso necesita al menos dos lecciones para publicarse» aparece copiada en el panel, el importador y la publicación programada. Ahora el negocio quiere cambiarla a tres lecciones para cursos certificados.
+
+Si cambias la regla y reorganizas el código a la vez, cuando algo falle no sabrás si fue por la regla nueva o por la reorganización.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Refactorización">
+**Refactorizar** es aplicar una serie de transformaciones pequeñas que mejoran la estructura interna del código conservando el comportamiento observable acordado: resultados, errores, permisos y efectos. Martin Fowler la define como un cambio «para hacerlo más fácil de entender y más barato de modificar».
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  A[Tests en verde] --> B[Paso pequeño<br/>de refactorización]
+  B --> C{¿Tests en verde?}
+  C -- sí --> D[Commit]
+  D --> B
+  C -- no --> E[Deshacer el paso]
+  E --> B
+```
+
+Kent Beck lo resume así: «haz que el cambio sea fácil (puede ser difícil) y luego haz el cambio fácil». Primero extraes la regla repetida a un solo lugar, sin cambiar su valor. Cuando todos los puntos de uso la comparten, cambiar de dos a tres lecciones es una línea.
+
+Algunas refactorizaciones del catálogo de Fowler que más se usan: **extraer función**, **renombrar**, **mover función**, **introducir objeto parámetro**, **reemplazar condicional por polimorfismo** y **separar en fases**.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Extraer una regla repetida antes de cambiarla"
+  java={refactoringExample.java}
+  typescript={refactoringExample.typescript}
+/>
+
+Un detalle sutil: si al extraer la regla moviéramos la comprobación antes de `exigirPermiso`, un usuario sin permiso recibiría «curso incompleto» en lugar de «sin permiso». La firma no cambia, pero el comportamiento observable sí: eso ya no es una refactorización. Por eso conviene tener tests que cubran también los errores y los permisos, no solo el camino feliz.
+
+## Cuándo refactorizar y cuándo no
+
+| Refactoriza cuando… | Espera o no lo hagas cuando… |
+|---|---|
+| Vas a agregar una funcionalidad y la estructura actual lo dificulta. | No hay tests ni otra forma de verificar el comportamiento: escríbelos primero. |
+| Acabas de entender un código confuso: deja ese entendimiento en el código. | El código se va a reemplazar pronto. |
+| Una revisión o un [code smell](/theory/diseno-arquitectura/codigo/code-smells/) señala un problema concreto. | Estás en medio de un incidente: arregla primero, mejora después. |
+
+## Errores comunes
+
+- **Mezclar refactorización y cambio funcional** en el mismo commit.
+- **Pasos demasiado grandes**, que dejan el código roto durante horas.
+- **Cambiar el comportamiento sin darse cuenta**: orden de efectos, mensajes de error, transacciones.
+- **Abstraer por parecido visual** cuando los fragmentos cambian por motivos distintos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Refactorización">
+Ganamos **código más fácil de cambiar** y cambios funcionales más seguros. Pagamos con tiempo que no produce funcionalidad visible y con el riesgo de introducir errores si no hay forma de verificar el comportamiento.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Empieza por:** reconocer [code smells](/theory/diseno-arquitectura/codigo/code-smells/).
+- **Busca:** los principios de [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/) y [simplicidad](/theory/diseno-arquitectura/principios/mantenibilidad/simplicidad/).
+- **Lleva a menudo a:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/), [Template Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/template-method/) o [Specification](/theory/diseno-arquitectura/patrones/mantenibilidad/specification/).
+- **A escala de sistema:** la [evolución de la arquitectura](/theory/diseno-arquitectura/decisiones/) aplica la misma idea de pasos pequeños y reversibles.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Fowler, *Refactoring: Improving the Design of Existing Code*, 2.ª ed., Addison-Wesley, 2018. [Catálogo en línea](https://refactoring.com/catalog/).
+- [Martin Fowler — Definition of Refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html).
+- [Refactoring.Guru — técnicas de refactorización](https://refactoring.guru/es/refactoring/techniques).

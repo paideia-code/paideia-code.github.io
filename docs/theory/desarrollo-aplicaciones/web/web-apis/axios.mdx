@@ -1,0 +1,79 @@
+---
+title: Axios
+description: Cliente HTTP basado en promesas para JavaScript y TypeScript.
+sidebar_position: 12
+slug: /tecnologias/librerias/axios
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Axios en 30 segundos">
+
+- **Axios** es un cliente HTTP basado en promesas para navegador y Node.js.
+- Añade sobre `fetch`: instancias con configuración común, **interceptores**, transformación automática de JSON, timeouts y rechazo automático de respuestas con error HTTP.
+- Hoy `fetch` es nativo en todos los entornos; Axios sigue siendo útil cuando se aprovechan sus interceptores y su configuración centralizada.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Axios">
+
+**Axios** es una librería de JavaScript para hacer peticiones HTTP con una API uniforme en navegador (sobre `XMLHttpRequest` o `fetch`) y en Node.js (sobre `http`).
+
+</KnowledgeBlock>
+
+## Uso típico
+
+```ts
+const api = axios.create({
+  baseURL: '/api',
+  timeout: 8000,
+});
+
+api.interceptors.request.use((config) => {
+  config.headers.Authorization = `Bearer ${sesion.token()}`;
+  return config;
+});
+
+api.interceptors.response.use(
+  (r) => r,
+  (error) => {
+    if (error.response?.status === 401) sesion.expirada();
+    return Promise.reject(error);
+  },
+);
+
+const { data } = await api.get<Curso[]>('/cursos', { params: { semestre: '2026-1' } });
+```
+
+| Diferencia con `fetch` | Axios | `fetch` |
+|---|---|---|
+| Error en `4xx`/`5xx` | rechaza la promesa | resuelve; hay que mirar `res.ok` |
+| JSON | automático | `res.json()` |
+| Timeout | opción `timeout` | `AbortSignal.timeout()` |
+| Interceptores | sí | envolviendo `fetch` |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un interceptor que oculta errores">
+
+Un interceptor de respuesta captura todos los errores y devuelve `{ data: [] }` «para que no se rompa la pantalla». Cuando la API cae, el catálogo muestra «No hay cursos» y nadie se entera del fallo. Los interceptores deben transformar o registrar errores, no tragárselos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Crear peticiones con el `axios` global en lugar de una instancia configurada.
+- Interceptores que ocultan errores.
+- No cancelar peticiones obsoletas (`AbortController`).
+
+## Relaciones
+
+- **Concepto:** [Consumo de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/consumo-apis/).
+- **Protocolo:** [HTTP](/theory/datos-comunicacion/redes-protocolos/http/).
+
+## Fuentes
+
+- [Axios — Documentation](https://axios-http.com/docs/intro).
+- [MDN — Fetch API](https://developer.mozilla.org/es/docs/Web/API/Fetch_API).

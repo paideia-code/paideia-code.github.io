@@ -26,6 +26,33 @@ Las relaciones deben indicar qué significan: prerrequisito, ampliación, aplica
 
 La estructura facilita escribir; no obliga a rellenar apartados que no aportan información.
 
+## Bloques y etiquetas
+
+Usa texto normal para desarrollar la explicación y `KnowledgeBlock` para destacar
+una función concreta: concepto, modelo y relaciones, ejemplo, decisión,
+precaución, error o contraejemplo, u objetivo y comprobación. No es obligatorio
+utilizar todas las categorías en una página.
+
+Los casos concretos van en bloques «⌘ Ejemplo», con supuestos explícitos. Una
+decisión compara alternativas y consecuencias; una precaución advierte de una
+condición o riesgo; un error o contraejemplo explica qué falla y por qué. El tipo
+`check` sirve para objetivos y comprobaciones, no como señal de tarea completada.
+
+En estas lecciones, utiliza una plataforma de cursos online como negocio común.
+Mantén las mismas reglas y continúa el caso cuando ayude a conectar los ejemplos;
+explica cualquier cambio de supuesto para evitar contradicciones.
+
+Con `ContentMeta`, incluye el área, el tipo y los demás datos solo cuando orienten
+la lectura. Evita subtemas que repitan el título y niveles que no se hayan definido
+para el contenido. La [guía de lectura](/theory/guia-de-lectura) explica estas
+convenciones desde el punto de vista de quien estudia.
+
+## Ejemplos de código en varios lenguajes
+
+Cuando una explicación incluya código Java y TypeScript, utiliza `CodeLanguages` con variantes equivalentes del mismo caso. Conserva las reglas del negocio y explica los supuestos, las garantías y las diferencias de cada lenguaje. Los datos de ejemplo pueden mantenerse en un módulo junto al área correspondiente; el selector reutiliza la presentación, no genera implementaciones ni ejecuta el código.
+
+La [galería de componentes](./componentes) documenta el formato y muestra un ejemplo.
+
 ## Identidad y metadatos
 
 El front matter conserva título, descripción, slug cuando sea necesario y posición de navegación. Para contenido integrado en una ruta, añade `learning_id` estable y `learning_type`. El catálogo de la ruta contiene la identidad, el enlace y el contexto que utilizan sus componentes; las comprobaciones deben mantener consistente título y dirección con el documento.

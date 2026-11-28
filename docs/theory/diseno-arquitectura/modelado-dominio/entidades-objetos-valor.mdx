@@ -1,0 +1,137 @@
+---
+title: Entidades y objetos valor
+description: "Distinguir los objetos que importan por su identidad de los que importan solo por su valor, y modelar cada uno de forma distinta."
+sidebar_position: 4
+learning_id: design-architecture-modelado-dominio-entidades-objetos-valor
+learning_type: lección
+slug: /diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: dominio
+  design_label: Concepto
+---
+
+import {briefBank} from './entidades-objetos-valor-questions';
+import {entidadesValorExample} from '@site/src/data/examples/dominio';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Entidades y objetos valor en 30 segundos">
+
+- Una **entidad** tiene **identidad** que persiste aunque cambien sus atributos: una estudiante sigue siendo ella aunque cambie de correo.
+- Un **objeto de valor** se define **solo por sus atributos** y es inmutable: 25 000 CLP es igual a cualquier otro 25 000 CLP.
+- Los objetos de valor eliminan la «obsesión por los primitivos»: validan, dan significado y concentran reglas.
+
+</KnowledgeBlock>
+
+## El problema
+
+En la plataforma, el precio es un `double`, el RUT un `String` y las notas un `float`. Se suman precios en pesos con precios en dólares, aparecen notas de 70 en lugar de 7,0, y la validación del RUT existe en cuatro versiones. Además, dos objetos `Estudiante` con los mismos datos se tratan como iguales, y la deduplicación fusiona a dos hermanos con el mismo nombre.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Entidades y objetos valor">
+En DDD, una **entidad** es un objeto definido por su **identidad** y su continuidad en el tiempo; dos entidades con los mismos atributos pero distinta identidad son distintas. Un **objeto de valor** (*value object*) es un objeto definido por sus atributos, **sin identidad propia** e **inmutable**; dos objetos de valor con los mismos atributos son intercambiables.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Estudiante {
+    <<entidad>>
+    -id: EstudianteId
+    -nombre: NombreCompleto
+    -rut: Rut
+    -correo: Correo
+    +cambiarCorreo(Correo)
+  }
+  class Rut {
+    <<valor>>
+    -numero
+    -dv
+    +formateado()
+  }
+  class Dinero {
+    <<valor>>
+    -monto
+    -moneda
+    +sumar(Dinero)
+  }
+  class Nota {
+    <<valor>>
+    -valor
+    +aprobada()
+  }
+  Estudiante --> Rut
+  Estudiante --> Correo
+```
+
+| | Entidad | Objeto de valor |
+|---|---|---|
+| Igualdad | Por identidad (id). | Por todos sus atributos. |
+| Cambios | Mutable a través de operaciones. | Inmutable: se reemplaza por otro. |
+| Ciclo de vida | Se crea, cambia, se archiva. | Se crea y se descarta. |
+| Ejemplos | Estudiante, Sección, Inscripción. | Rut, Dinero, Nota, Periodo, RangoFechas, Correo. |
+
+Por qué los objetos de valor valen la pena:
+
+- **Validan al crearse**: no existe un `Rut` inválido ni una `Nota` de 70.
+- **Dan significado**: `Dinero` en lugar de `double` impide sumar monedas distintas.
+- **Concentran comportamiento**: `nota.aprobada()`, `periodo.contiene(fecha)`.
+- **Son seguros de compartir** por ser inmutables.
+
+Regla práctica: empieza pensando en objetos de valor y usa entidades solo cuando necesites seguir algo a lo largo del tiempo. La mayoría de los conceptos de un dominio son valores.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Objetos de valor con validación y comportamiento"
+  java={entidadesValorExample.java}
+  typescript={entidadesValorExample.typescript}
+/>
+
+Una nota de 70 ya no puede existir: falla al crearse, en el punto donde entra el dato, y no en un reporte semanas después. Los dos hermanos con el mismo nombre son entidades distintas porque tienen ids distintos.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Un concepto tiene reglas de validez o comportamiento propio. | Es un dato sin reglas que solo se transporta. |
+| Usas primitivos (`String`, `double`) para conceptos del dominio. | — |
+| Necesitas seguir algo a lo largo del tiempo (entidad). | — |
+
+## Errores comunes
+
+- **Obsesión por los primitivos**: `String` para todo.
+- **Objetos de valor mutables.**
+- **Entidades con igualdad por atributos.**
+- **Validación repetida** fuera del objeto de valor.
+- **Hacer entidad lo que es valor** (darle id a una dirección que no se sigue en el tiempo).
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Entidades y objetos valor">
+Ganamos **conceptos con significado, validación en un punto y menos errores** de mezcla. Pagamos con más tipos pequeños y con mapeo hacia la base de datos y los JSON.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se agrupan en:** [agregados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/).
+- **Principio:** [encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/).
+- **Parte de:** [DDD](/theory/diseno-arquitectura/arquitectura/modelado-dominio/ddd/).
+- **Se persisten con:** [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design: Tackling Complexity in the Heart of Software*, Addison-Wesley, 2003, capítulo 5.
+- Vaughn Vernon, *Implementing Domain-Driven Design*, Addison-Wesley, 2013, capítulos 5 y 6.
+- [Martin Fowler — ValueObject](https://martinfowler.com/bliki/ValueObject.html).

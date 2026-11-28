@@ -1,11 +1,64 @@
 ---
-title: Test pyramid
+title: "Pirámide de pruebas"
 description: Heurística para equilibrar pruebas rápidas y de mayor alcance.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Test pyramid
+<ContentMeta area="Testing y calidad" level="básico" type="concepto" />
 
-La test pyramid favorece muchas pruebas rápidas y focalizadas, complementadas por menos pruebas amplias.
+<KnowledgeBlock kind="summary" title="Pirámide de pruebas en 30 segundos">
 
+- La **pirámide de pruebas** sugiere tener **muchas** pruebas pequeñas y rápidas, **algunas** de integración y **pocas** de extremo a extremo.
+- Las pruebas de la base dan feedback en segundos y localizan el defecto; las de la cima dan confianza en el flujo completo, pero son lentas y frágiles.
+- Es una heurística, no una ley: variantes como el «trofeo» ponen más peso en la integración.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pirámide de pruebas">
+
+La **pirámide de pruebas**, popularizada por Mike Cohn, es un modelo para repartir el esfuerzo de automatización según el coste y la velocidad de cada nivel de prueba.
+
+</KnowledgeBlock>
+
+## Niveles
+
+```mermaid
+flowchart TB
+  E2E["E2E: pocas, lentas, amplias"]
+  I["Integración: algunas"]
+  U["Unitarias: muchas, rápidas, localizadas"]
+  E2E --- I --- U
+```
+
+| Nivel | Velocidad | Localiza el defecto | Confianza en el sistema completo |
+|---|---|---|---|
+| Unitarias | milisegundos | sí | baja |
+| Integración | segundos | parcialmente | media |
+| E2E | minutos | no | alta |
+
+El antipatrón opuesto es el **cono de helado**: muchas pruebas manuales y E2E, pocas unitarias. El resultado es feedback lento y pruebas inestables.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un conjunto que tarda 40 minutos">
+
+El proyecto tiene 300 pruebas E2E con navegador y 50 unitarias. Cada cambio espera 40 minutos y una de cada diez ejecuciones falla por inestabilidad. Mover las comprobaciones de reglas de cálculo a pruebas unitarias y dejar 20 E2E para los flujos críticos baja el tiempo a 6 minutos y mejora la confianza.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Probar reglas de negocio a través de la interfaz.
+- Contar pruebas en lugar de pensar qué riesgo cubre cada nivel.
+
+## Relaciones
+
+- **Niveles:** [Unitarias](/theory/testing-calidad/tipos-pruebas/unitarias/), [Integración](/theory/testing-calidad/tipos-pruebas/integracion/) y [End-to-end](/theory/testing-calidad/tipos-pruebas/end-to-end/).
+- **Problema asociado:** [Pruebas lentas](/theory/testing-calidad/problemas/pruebas-lentas/).
+
+## Fuentes
+
+- [Martin Fowler — The Practical Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html).
+- Mike Cohn, *Succeeding with Agile*, Addison-Wesley, 2009.

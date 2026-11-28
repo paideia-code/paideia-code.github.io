@@ -5,7 +5,7 @@ const ts = require('typescript');
 
 const root = path.resolve(__dirname, '..');
 const docsRoot = path.join(root, 'docs/theory');
-const awsRoot = path.join(docsRoot, 'tecnologias/plataformas/aws');
+const awsRoot = path.join(docsRoot, 'despliegue/cloud/proveedores/aws');
 const cache = new Map();
 const errors = [];
 const references = new Set();

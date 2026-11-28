@@ -1,15 +1,103 @@
 ---
 title: Medir antes de optimizar
-description: Principio de basar las optimizaciones en mediciones y perfiles del comportamiento real.
+description: "No optimizar por intuición: medir con datos realistas dónde se va el tiempo, cambiar eso y volver a medir."
 sidebar_position: 1
+learning_id: design-measure-first
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {measureFirstBank} from './medir-antes-de-optimizar-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Medir antes de optimizar en 30 segundos">
+
+- La intuición sobre dónde está la lentitud **suele fallar**.
+- Antes de optimizar: definir el **objetivo** (cuánto es suficientemente rápido), **medir** con carga y datos realistas y localizar el **cuello de botella**.
+- Después: cambiar **una cosa** y medir de nuevo. Si no mejora, revertir.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un desarrollador reescribe la serialización JSON de la API con una librería «más rápida» y técnicas de bajo nivel. Tarda una semana y el código queda difícil de leer. La latencia no cambia: el 95 % del tiempo de esa petición se iba en una consulta sin índice. La optimización fue real, pero sobre el 2 % del problema.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Medir antes de optimizar">
+La frase de Donald Knuth, «la optimización prematura es la raíz de todos los males», suele citarse incompleta: continúa diciendo que no hay que dejar pasar el 3 % de casos críticos, que hay que **identificar con mediciones**. El principio no es «no optimizar», sino **optimizar guiado por datos**, sobre el componente que realmente limita.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  O["Objetivo<br/>p99 < 500 ms"] --> M["Medir<br/>carga realista"]
+  M --> L["Localizar<br/>cuello de botella"]
+  L --> C["Cambiar una cosa"]
+  C --> M2["Medir de nuevo"]
+  M2 --> D{"¿Cumple?"}
+  D -- no --> L
+  D -- sí --> F[Parar]
+```
+
+El ciclo:
+
+1. **Objetivo explícito.** «Más rápido» no es un objetivo; «el p99 de entregar un trabajo bajo 500 ms con 200 entregas por segundo» sí. Sin objetivo no se sabe cuándo parar.
+2. **Medir en condiciones realistas.** Datos de tamaño real (12 millones de inscripciones, no 50), carga realista, entorno parecido a producción. Con datos de juguete, todo es rápido.
+3. **Localizar el cuello de botella** ([análisis](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/), [profiling](/theory/diseno-arquitectura/tecnicas/rendimiento/profiling/), trazas). Por la ley de Amdahl, acelerar algo que es el 2 % del tiempo mejora como mucho un 2 %.
+4. **Cambiar una sola cosa** y volver a medir. Si no mejora, revertir: el código más complejo sin beneficio es pura pérdida.
+5. **Parar** cuando se cumple el objetivo.
+
+Esto no justifica diseños descuidados: elegir estructuras de datos razonables, evitar N+1 y no hacer trabajo inútil ([evitar trabajo innecesario](/theory/diseno-arquitectura/principios/rendimiento/evitar-trabajo-innecesario/)) es buen diseño, no optimización prematura.
 
 
-# Medir antes de optimizar
 
-Identifica primero dónde están el coste y la latencia; después aplica una técnica concreta y comprueba su efecto.
+## Un registro de optimización
 
-## Relaciones
+| # | Hipótesis | Cambio | p99 antes | p99 después | Decisión |
+|---|---|---|---|---|---|
+| 1 | La consulta de «Mis cursos» recorre toda la tabla. | Índice compuesto. | 4 100 ms | 180 ms | Conservar. |
+| 2 | La serialización es lenta. | Librería alternativa. | 180 ms | 176 ms | **Revertir**: no compensa la complejidad. |
+| 3 | Se cargan las lecciones de cada curso una por una (N+1). | Carga por lotes. | 180 ms | 95 ms | Conservar. |
+| — | Objetivo (< 200 ms) cumplido. | — | — | — | Parar. |
 
-Se relaciona con el atributo de [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) y con la [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) necesaria para obtener mediciones fiables.
+Cada fila se basa en una medición con el mismo escenario de carga. La segunda hipótesis era razonable, pero los datos la descartaron.
+
+## ¿Es optimización prematura?
+
+| Es razonable sin medir… | Requiere medir antes… |
+|---|---|
+| Elegir la estructura de datos adecuada. | Reescribir código para hacerlo «más rápido». |
+| Evitar consultas N+1 evidentes. | Añadir cachés. |
+| Usar índices para las consultas conocidas. | Cambiar de tecnología por rendimiento. |
+
+## Errores comunes
+
+- **Optimizar por intuición.**
+- **Medir con datos de juguete** o en el portátil.
+- **Cambiar varias cosas a la vez.**
+- **No revertir** optimizaciones que no mejoraron.
+- **No tener objetivo** y no saber cuándo parar.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Medir antes de optimizar">
+Ganamos **esfuerzo dirigido** donde importa y código simple en el resto. Pagamos con la inversión en medición: entornos de prueba de carga, perfiles y métricas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [medición de latencia](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/), [cuellos de botella](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/) y [profiling](/theory/diseno-arquitectura/tecnicas/rendimiento/profiling/).
+- **Complementa:** [evitar trabajo innecesario](/theory/diseno-arquitectura/principios/rendimiento/evitar-trabajo-innecesario/).
+- **Relacionado:** [simplicidad](/theory/diseno-arquitectura/principios/mantenibilidad/simplicidad/).
+- **Atributo:** [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={measureFirstBank} />
+</div>
+
+## Fuentes
+
+- Donald E. Knuth, «Structured Programming with go to Statements», *Computing Surveys*, 1974.
+- Brendan Gregg, *Systems Performance*, 2.ª ed., Addison-Wesley, 2020.

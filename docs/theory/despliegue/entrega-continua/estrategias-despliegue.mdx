@@ -3,7 +3,57 @@ title: Estrategias de despliegue
 description: Formas de introducir cambios controlando riesgo, disponibilidad y reversión.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-Las estrategias de despliegue determinan cómo se expone un cambio y cómo se recupera si falla.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Estrategias de despliegue en 30 segundos">
+
+- Una **estrategia de despliegue** define cómo se sustituye la versión vieja por la nueva: de golpe, por partes o en paralelo.
+- Las principales: **recrear**, **rolling update**, **blue/green** y **canary**; los feature flags añaden control a nivel de funcionalidad.
+- Se elige según el riesgo del cambio, el coste de duplicar infraestructura y lo rápido que se quiera poder revertir.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Estrategias de despliegue">
+
+Una **estrategia de despliegue** es el procedimiento con que una nueva versión pasa a atender tráfico de producción, definiendo cuánto tráfico recibe, en qué orden y cómo se vuelve atrás.
+
+</KnowledgeBlock>
+
+## Comparación
+
+| Estrategia | Cómo | Corte | Revertir | Coste extra |
+|---|---|---|---|---|
+| Recrear | parar todo, arrancar lo nuevo | sí | lento | ninguno |
+| Rolling update | reemplazar instancias poco a poco | no | medio | mínimo |
+| Blue/Green | entorno nuevo completo y cambio de tráfico | no | inmediato | duplicar entorno |
+| Canary | una fracción del tráfico a lo nuevo, ampliando | no | inmediato para esa fracción | bajo |
+| Feature flags | código desplegado apagado, se activa | no | inmediato | complejidad en el código |
+
+Todas exigen que versión vieja y nueva **convivan**: cambios de base de datos compatibles hacia atrás y APIs compatibles durante la transición.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Elegir según el cambio">
+
+Un cambio de texto se despliega con rolling update. Una nueva forma de calcular notas, con canary al 5 % y comparación de errores. La migración del servicio a otra versión del runtime, con blue/green para volver atrás en segundos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Cambios de esquema que rompen la versión anterior durante el despliegue.
+- No definir qué métricas deciden si se avanza o se revierte.
+
+## Relaciones
+
+- **Estrategias:** [Blue/Green](/theory/despliegue/entrega-continua/blue-green/) y [Canary](/theory/despliegue/entrega-continua/canary/).
+- **Volver atrás:** [Rollback](/theory/despliegue/operacion/rollback/).
+- **Activación:** [Feature flags](/theory/metodologias-practicas/practicas-ingenieria/feature-flags/).
+
+## Fuentes
+
+- [Kubernetes — Deployments: Rolling Update](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment).
+- Danilo Sato, [«Canary Release»](https://martinfowler.com/bliki/CanaryRelease.html), martinfowler.com.

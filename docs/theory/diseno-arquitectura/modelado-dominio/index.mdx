@@ -1,0 +1,38 @@
+---
+title: Diseño guiado por el dominio (DDD)
+description: "Representar el lenguaje, las reglas y los límites del negocio en el código."
+sidebar_position: 7
+hide_title: true
+slug: /diseno-arquitectura/arquitectura/modelado-dominio
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Diseño guiado por el dominio (DDD)"
+  description="Representar el lenguaje, las reglas y los límites del negocio en el código."
+/>
+
+Cuando la dificultad de un sistema está en las reglas del negocio (qué es una inscripción válida, cuándo se libera un cupo), el diseño tiene que empezar por entender ese dominio. El diseño guiado por el dominio, o DDD, da vocabulario para hacerlo en dos niveles.
+
+El **diseño estratégico** divide el problema en contextos con su propio lenguaje y define cómo se relacionan. El **diseño táctico** da los bloques para expresar ese modelo en código: entidades, objetos de valor, agregados, eventos y servicios de dominio.
+
+## Temas
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [DDD](/theory/diseno-arquitectura/arquitectura/modelado-dominio/ddd/) | Enfoque de diseño | Diseñar el software alrededor del dominio del negocio: un lenguaje compartido con los expertos, modelos explícitos y límites claros entre ellos. |
+| [Bounded contexts](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/) | Concepto | Dividir un dominio grande en contextos con límites explícitos, dentro de los cuales cada término y cada modelo tiene un único significado. |
+| [Entidades y objetos valor](/theory/diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor/) | Concepto | Distinguir los objetos que importan por su identidad de los que importan solo por su valor, y modelar cada uno de forma distinta. |
+| [Agregados e invariantes](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/) | Concepto | Agrupar entidades y valores que deben mantenerse consistentes juntos, con una raíz que es la única puerta de entrada para modificarlos. |
+| [Eventos y servicios de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/) | Concepto | Expresar como eventos los hechos relevantes del negocio, y ubicar en servicios de dominio las reglas que no pertenecen a un solo objeto. |
+
+## Mapa de contextos
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Relaciones entre contextos](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/) | DDD estratégico | Los patrones del mapa de contextos: cómo se relacionan dos bounded contexts y sus equipos. |
+| [Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/) | Patrón | Una capa que traduce entre el modelo de otro sistema y el propio, para que los conceptos ajenos no contaminen el dominio. |
+| [Open Host Service](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/open-host-service/) | Patrón | Ofrecer a varios consumidores un protocolo público y estable para acceder a un contexto, en lugar de integraciones a la medida de cada uno. |
+| [Published Language](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language/) | Patrón | Un lenguaje de intercambio documentado y compartido para comunicar contextos, independiente del modelo interno de cada uno. |

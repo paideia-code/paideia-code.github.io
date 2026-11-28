@@ -3,9 +3,63 @@ title: Genéricos
 description: Abstracciones parametrizadas por tipos para reutilizar código con seguridad.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Genéricos
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Los genéricos permiten parametrizar funciones y estructuras por tipos, conservando reutilización y comprobaciones estáticas.
+<KnowledgeBlock kind="summary" title="Genéricos en 30 segundos">
 
+- Los **genéricos** permiten escribir código que funciona con cualquier tipo manteniendo la seguridad de tipos: `List<Curso>`, `Optional<Nota>`.
+- Evitan duplicar código por tipo y evitan los casts inseguros de usar `Object` o `any`.
+- Las **restricciones** (`T extends Comparable<T>`) limitan qué tipos se aceptan y qué operaciones se pueden usar.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Genéricos">
+
+La **programación genérica** parametriza tipos y funciones con **variables de tipo**. El compilador sustituye y comprueba cada uso concreto.
+
+</KnowledgeBlock>
+
+## Cómo se ve
+
+```ts
+function maximo<T>(xs: T[], cmp: (a: T, b: T) => number): T | undefined {
+  return xs.reduce<T | undefined>((m, x) => (m === undefined || cmp(x, m) > 0 ? x : m), undefined);
+}
+const mejor = maximo(notas, (a, b) => a.valor - b.valor); // tipo: Nota | undefined
+```
+
+Implementaciones:
+
+| Lenguaje | Estrategia | Consecuencia |
+|---|---|---|
+| Java | borrado de tipos | no existe `T` en ejecución (`new T()` no es posible) |
+| C#, Rust, C++ | especialización / monomorfización | código por tipo, tipos disponibles en ejecución (C#) |
+| TypeScript | solo en compilación | los tipos desaparecen al transpilar |
+| Go (1.18+) | genéricos con restricciones por interfaz | sintaxis `[T any]` |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un repositorio reutilizable">
+
+Un `Repositorio<T, Id>` con `buscar(id: Id): T | undefined` y `guardar(entidad: T)` sirve para cursos, estudiantes y evaluaciones con un solo código, y el compilador impide guardar un estudiante en el repositorio de cursos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Generalizar antes de tener dos usos reales.
+- Firmas genéricas tan complejas que nadie las entiende.
+
+## Relaciones
+
+- **Relación de tipos:** [Subtipado](/theory/programacion-lenguajes/sistemas-tipos/subtipado/).
+- **Deduce los parámetros:** [Inferencia de tipos](/theory/programacion-lenguajes/sistemas-tipos/inferencia-tipos/).
+- **Patrón:** [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/).
+
+## Fuentes
+
+- [Java Tutorials — Generics](https://docs.oracle.com/javase/tutorial/java/generics/index.html).
+- [TypeScript Handbook — Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html).

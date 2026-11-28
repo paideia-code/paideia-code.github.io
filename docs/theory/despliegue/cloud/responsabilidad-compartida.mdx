@@ -1,9 +1,59 @@
 ---
 title: Responsabilidad compartida
 description: Distribución de responsabilidades de seguridad y operación entre proveedor y cliente.
-sidebar_position: 3
+sidebar_position: 2
 ---
-<UnderConstruction />
 
-La responsabilidad compartida separa la seguridad de la infraestructura del proveedor de la configuración que controla el cliente.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Responsabilidad compartida en 30 segundos">
+
+- En la nube, la seguridad y la operación se **reparten**: el proveedor protege la nube (centros de datos, hardware, virtualización) y el cliente lo que pone **en** la nube.
+- El reparto cambia con el modelo de servicio: en IaaS el cliente gestiona el sistema operativo; en servicios gestionados, solo la configuración y los datos.
+- La mayoría de incidentes en la nube se deben a **configuración del cliente**: permisos excesivos, datos públicos, secretos expuestos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Responsabilidad compartida">
+
+El **modelo de responsabilidad compartida** describe qué controles de seguridad, cumplimiento y operación corresponden al proveedor de nube y cuáles al cliente, según el servicio utilizado.
+
+</KnowledgeBlock>
+
+## Siempre del cliente
+
+| Responsabilidad | Ejemplo |
+|---|---|
+| Datos | clasificación, cifrado, copias |
+| Identidades y permisos | quién accede a qué |
+| Configuración de servicios | buckets privados, bases sin acceso público |
+| Red propia | reglas de acceso, exposición |
+| Aplicación | vulnerabilidades del código y dependencias |
+
+Del proveedor: seguridad física, hardware, red global, virtualización y, en servicios gestionados, el sistema operativo y el software del servicio.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un bucket público">
+
+Un bucket con exportaciones de notas queda público por una política mal escrita. El proveedor cumplió su parte (el servicio funcionó como se configuró); la exposición es responsabilidad del cliente. Bloquear el acceso público a nivel de cuenta y revisar políticas automáticamente previene el error.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Suponer que «está en la nube» significa «está protegido».
+- No activar los controles de seguridad que ofrece el proveedor.
+
+## Relaciones
+
+- **Modelos:** [Modelos de servicio](/theory/despliegue/cloud/modelos-servicio/).
+- **En AWS:** [Responsabilidad compartida en AWS](/theory/nube/aws/01-fundamentos/01-conceptos-cloud/).
+- **Seguridad:** [Identidades y permisos](/theory/despliegue/seguridad-operativa/identidades/).
+
+## Fuentes
+
+- [AWS — Shared Responsibility Model](https://aws.amazon.com/compliance/shared-responsibility-model/).
+- [Microsoft — Shared responsibility in the cloud](https://learn.microsoft.com/es-es/azure/security/fundamentals/shared-responsibility).

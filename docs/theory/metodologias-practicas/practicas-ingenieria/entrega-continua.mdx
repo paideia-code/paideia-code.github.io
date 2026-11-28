@@ -3,9 +3,58 @@ title: Entrega continua
 description: Preparación repetible del software para ser liberado.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Entrega continua
+<ContentMeta area="Metodologías y prácticas" level="intermedio" type="concepto" />
 
-La entrega continua mantiene el software en un estado potencialmente desplegable mediante automatización.
+<KnowledgeBlock kind="summary" title="Entrega continua en 30 segundos">
 
+- **Entrega continua** es mantener el software **siempre en condiciones de desplegarse** a producción con un proceso automatizado y repetible.
+- Cada cambio pasa por un pipeline que lo construye, prueba y deja listo; desplegar es una decisión de negocio, no un proyecto técnico.
+- **Despliegue continuo** va un paso más allá: todo cambio que pasa el pipeline llega a producción sin intervención manual.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Entrega continua">
+
+La **entrega continua** (*Continuous Delivery*) es una disciplina en la que el software se construye de modo que pueda liberarse a producción en cualquier momento, con bajo riesgo y de forma rutinaria.
+
+</KnowledgeBlock>
+
+## Qué la hace posible
+
+| Requisito | Por qué |
+|---|---|
+| Integración continua | la línea principal siempre funciona |
+| Pruebas automáticas fiables | confianza sin revisión manual larga |
+| Un artefacto que se promueve entre entornos | lo probado es lo que se despliega |
+| Infraestructura y configuración como código | entornos reproducibles |
+| Despliegues de bajo riesgo | canary, blue/green, feature flags |
+| Observabilidad | detectar problemas tras desplegar |
+
+Indicadores DORA para medirla: frecuencia de despliegue, tiempo de entrega de cambios, tasa de fallos de cambio y tiempo de recuperación.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="De mensual a diario">
+
+La plataforma se desplegaba una vez al mes en una ventana nocturna con 4 personas y una lista manual de 60 pasos. Tras automatizar el pipeline y adoptar despliegues graduales, se despliega varias veces al día en horario laboral; cada despliegue contiene pocos cambios y, si algo falla, se sabe cuál fue.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Automatizar el despliegue sin pruebas fiables.
+- Construir un artefacto distinto para cada entorno.
+
+## Relaciones
+
+- **Base:** [Integración continua](/theory/metodologias-practicas/practicas-ingenieria/integracion-continua/).
+- **Mecánica:** [Entrega continua](/theory/despliegue/entrega-continua/) y [Estrategias de despliegue](/theory/despliegue/entrega-continua/estrategias-despliegue/).
+- **Activación separada:** [Feature flags](/theory/metodologias-practicas/practicas-ingenieria/feature-flags/).
+
+## Fuentes
+
+- Jez Humble y David Farley, *Continuous Delivery*, Addison-Wesley, 2010.
+- [DORA — Capabilities: Continuous delivery](https://dora.dev/capabilities/continuous-delivery/).

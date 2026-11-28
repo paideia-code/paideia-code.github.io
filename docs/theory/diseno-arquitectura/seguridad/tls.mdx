@@ -1,0 +1,123 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/seguridad/tls
+title: "Protección del transporte mediante TLS"
+description: "Cifrar y autenticar toda comunicación por red con TLS, también dentro de la red interna."
+sidebar_position: 11
+learning_id: design-tecnicas-seguridad-tls
+learning_type: técnica
+---
+
+import {briefBank} from './tls-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Protección del transporte mediante TLS en 30 segundos">
+
+- **TLS** cifra los datos en tránsito, verifica la identidad del servidor y detecta manipulaciones.
+- Se usa en **todas** las conexiones: navegador, APIs, base de datos, broker; la red interna no es confiable por definición.
+- Configuración actual: **TLS 1.2 mínimo, 1.3 preferido**, certificados automatizados y **HSTS** en la web.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma usa HTTPS en la web pública, pero la API se conecta a la base y al broker sin cifrar «porque es red interna». Un contenedor comprometido en el mismo clúster captura el tráfico y obtiene contraseñas, notas y tokens en texto claro. Además, un certificado vencido un domingo tumba la web durante horas porque se renovaba a mano.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Protección del transporte mediante TLS">
+**TLS** (*Transport Layer Security*) es el protocolo que protege las comunicaciones en la red: **confidencialidad** (cifrado), **integridad** (detección de cambios) y **autenticación** del servidor mediante certificados (y, con **mTLS**, también del cliente). TLS 1.3 (RFC 8446) simplificó el protocolo y eliminó opciones inseguras.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  N[Navegador] -->|"HTTPS · TLS 1.3 · HSTS"| G[Gateway]
+  G -->|"mTLS"| API[API]
+  API -->|"TLS · verify-full"| DB[(Base)]
+  API -->|"TLS"| B[[Broker]]
+```
+
+Lista de comprobación:
+
+- **Versiones**: TLS 1.2 como mínimo, 1.3 preferido; desactivar SSL, TLS 1.0 y 1.1.
+- **Certificados automatizados** con ACME (Let's Encrypt, cert-manager), renovados solos y con alerta antes de vencer.
+- **HSTS** (`Strict-Transport-Security`) para que el navegador nunca intente HTTP.
+- **Verificar el certificado** en los clientes: el error más grave es desactivar la verificación «para que funcione» (`verify=False`, `rejectUnauthorized: false`).
+- **Interno también**: la base (`sslmode=verify-full`), el broker, la caché y las llamadas entre servicios. Las *service mesh* (Istio, Linkerd) aplican **mTLS** automáticamente.
+- **Terminación**: si el balanceador termina TLS, el tramo hasta la aplicación también debe ir cifrado cuando pasa por redes compartidas.
+
+
+
+## Configuración típica
+
+**Servidor web (NGINX)**:
+
+```nginx
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_prefer_server_ciphers off;            # en TLS 1.3 el cliente elige entre suites seguras
+add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+```
+
+**Base de datos (verificar el certificado y el nombre del servidor)**:
+
+```yaml
+spring.datasource.url: jdbc:postgresql://db.interno:5432/plataforma?sslmode=verify-full&sslrootcert=/etc/ssl/ca-bd.pem
+```
+
+**Certificados automáticos en Kubernetes (cert-manager)**:
+
+```yaml
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: { name: plataforma-web }
+spec:
+  secretName: plataforma-web-tls
+  dnsNames: [plataforma.ejemplo.cl]
+  issuerRef: { name: letsencrypt, kind: ClusterIssuer }
+```
+
+Herramientas como el generador de Mozilla (*SSL Configuration Generator*) y SSL Labs ayudan a mantener la configuración al día.
+
+## Dónde aplicarlo
+
+| Aplica TLS en… | Con… |
+|---|---|
+| Tráfico público. | HTTPS, HSTS y certificados automáticos. |
+| Conexiones a bases, cachés y brokers. | TLS con verificación completa del certificado. |
+| Llamadas entre servicios. | mTLS, idealmente con una service mesh. |
+
+## Errores comunes
+
+- **«Es red interna»**, sin cifrado entre componentes.
+- **Desactivar la verificación** del certificado.
+- **Renovación manual** de certificados.
+- **Versiones antiguas** habilitadas por compatibilidad.
+- **Sin HSTS**, permitiendo degradar a HTTP.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Protección del transporte mediante TLS">
+Ganamos **confidencialidad, integridad y autenticación** en cada conexión. Pagamos con gestión de certificados (que se automatiza) y una sobrecarga de cómputo que hoy es mínima.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa a:** [cifrado en reposo](/theory/diseno-arquitectura/tecnicas/seguridad/cifrado-datos/).
+- **Protege las:** [sesiones](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-sesiones/).
+- **Principios:** [defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/) y [seguro por defecto](/theory/diseno-arquitectura/principios/seguridad/secure-by-default/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [RFC 8446 — TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446).
+- [OWASP — Transport Layer Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html).
+- [Mozilla — Server Side TLS](https://wiki.mozilla.org/Security/Server_Side_TLS).
+- [NIST SP 800-52 Rev. 2 — TLS guidelines](https://csrc.nist.gov/pubs/sp/800/52/r2/final).

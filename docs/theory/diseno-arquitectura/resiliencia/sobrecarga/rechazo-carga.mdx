@@ -1,0 +1,116 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/resiliencia/rechazo-carga
+title: "Rechazo de carga excesiva"
+description: "Descartar a propósito parte del trabajo cuando el sistema está sobrecargado, empezando por lo menos importante."
+sidebar_position: 6
+learning_id: design-tecnicas-resiliencia-rechazo-carga
+learning_type: técnica
+---
+
+import {briefBank} from './rechazo-carga-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Rechazo de carga excesiva en 30 segundos">
+
+- Bajo sobrecarga, algo se va a perder. La pregunta es **qué** y **cómo**.
+- El **rechazo de carga** (*load shedding*) descarta deliberadamente las peticiones menos importantes para salvar las críticas.
+- Rechazar temprano y barato es mejor que procesar a medias algo que no llegará a tiempo.
+
+</KnowledgeBlock>
+
+## El problema
+
+Durante el cierre del semestre, la plataforma recibe a la vez entregas de trabajos con plazo, consultas al catálogo, exportaciones de reportes y la sincronización nocturna con el ERP adelantada por error. El control de admisión rechaza peticiones al azar: a veces una entrega con plazo, a veces una exportación. Lo justo sería sacrificar primero lo que puede esperar.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Rechazo de carga excesiva">
+El **rechazo de carga** es la política de descartar trabajo cuando el sistema supera su capacidad, en lugar de degradar a todos por igual. Se basa en **prioridades**: cada petición tiene una importancia, y al crecer la carga se rechazan primero las de menor prioridad.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  E[Peticiones] --> C{Carga actual}
+  C -- normal --> T[Todo se procesa]
+  C -- alta --> P1["Rechazar baja prioridad<br/>(exportaciones, sync)"]
+  C -- crítica --> P2["Solo crítico<br/>(entregas, inscripciones)"]
+```
+
+Principios para hacerlo bien:
+
+- **Prioridades explícitas.** Por ejemplo: crítico (entregas con plazo, pagos), normal (navegación), diferible (reportes, sincronizaciones, *prefetch*). Se asignan por ruta, por tipo de cliente o con una cabecera.
+- **Rechazar temprano.** En el balanceador o el primer filtro, antes de leer el cuerpo o consultar la base. Un rechazo debe costar casi nada.
+- **No procesar lo vencido.** Si una petición esperó en cola más que el timeout de su cliente, nadie espera la respuesta: descartarla es gratis.
+- **Rechazar de forma útil.** 503 con `Retry-After`, o un mensaje que diga qué hacer.
+- **Proteger el tráfico de salud**: que los [health checks](/theory/diseno-arquitectura/patrones/observabilidad/health-check/) no se rechacen, o el balanceador sacará instancias sanas y empeorará todo.
+
+
+
+## Rechazo por prioridad
+
+Un filtro que combina el nivel de carga con la prioridad de la ruta:
+
+```ts
+const prioridad = (req: Request): 0 | 1 | 2 =>
+  req.path.startsWith('/entregas') || req.path.startsWith('/pagos') ? 0   // crítica
+  : req.path.startsWith('/reportes') || req.header('X-Origen') === 'sync' ? 2  // diferible
+  : 1;                                                                     // normal
+
+app.use((req, res, next) => {
+  const ocupacion = enCurso / LIMITE;               // 0 a 1
+  const p = prioridad(req);
+  const rechazar = (p === 2 && ocupacion > 0.6) || (p === 1 && ocupacion > 0.85) || ocupacion >= 1;
+  if (rechazar) return res.set('Retry-After', '30').status(503).end();
+
+  // No procesar lo que ya venció en cola
+  const llegada = Number(req.header('X-Request-Start') ?? Date.now());
+  if (Date.now() - llegada > 5000) return res.status(503).end();
+  next();
+});
+```
+
+Con el 60 % de ocupación ya se aplazan los reportes; con el 85 %, también la navegación normal. Las entregas solo se rechazan si el servicio está completamente lleno.
+
+## Cuándo aplicarlo
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay tipos de trabajo con importancia muy distinta. | Todo el trabajo es igual de crítico: escala o encola. |
+| Los picos superan la capacidad y no se puede escalar a tiempo. | La sobrecarga es permanente: es un problema de capacidad. |
+| Hay trabajo diferible que puede reintentarse más tarde. | — |
+
+## Errores comunes
+
+- **Rechazar al azar**, sin prioridades.
+- **Rechazar tarde**, después de gastar recursos en la petición.
+- **Rechazar los health checks**, provocando una cascada.
+- **Clientes que reintentan de inmediato** el trabajo rechazado.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Rechazo de carga excesiva">
+Ganamos que **lo crítico siga funcionando** durante la sobrecarga. Pagamos con funciones secundarias no disponibles durante los picos y con la necesidad de clasificar el trabajo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se apoya en:** [control de admisión](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/).
+- **Hacia clientes:** [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/).
+- **Alternativa suave:** [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Para trabajo diferible:** [colas](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [AWS Builders' Library — Using load shedding to avoid overload](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/).
+- [Google SRE — Handling Overload](https://sre.google/sre-book/handling-overload/).
+- [Google SRE — Addressing Cascading Failures](https://sre.google/sre-book/addressing-cascading-failures/).

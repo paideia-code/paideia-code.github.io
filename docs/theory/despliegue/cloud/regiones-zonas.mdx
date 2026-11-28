@@ -1,9 +1,60 @@
 ---
-title: Regiones y zonas
+title: "Regiones y zonas"
 description: Unidades geográficas y de disponibilidad para distribuir recursos cloud.
-sidebar_position: 4
+sidebar_position: 3
 ---
-<UnderConstruction />
 
-Regiones y zonas permiten razonar sobre latencia, residencia de datos, capacidad y resiliencia.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Regiones y zonas en 30 segundos">
+
+- Una **región** es una ubicación geográfica con varios centros de datos; una **zona de disponibilidad** es uno o más centros de datos aislados dentro de una región.
+- Repartir un sistema entre **varias zonas** protege frente al fallo de un centro de datos con poca latencia añadida.
+- Usar **varias regiones** protege frente a desastres regionales, a cambio de complejidad y de latencia entre regiones.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Regiones y zonas">
+
+Las **regiones** y **zonas** son la estructura física con la que los proveedores organizan su infraestructura global, y sobre la que se diseñan la disponibilidad, la latencia y el cumplimiento normativo de un sistema.
+
+</KnowledgeBlock>
+
+## Cómo elegir
+
+| Criterio | Pregunta |
+|---|---|
+| Latencia | ¿dónde están los usuarios? |
+| Normativa | ¿los datos deben quedarse en un país? |
+| Disponibilidad | ¿basta multizona o necesito multirregión? |
+| Servicios | ¿la región ofrece los servicios que necesito? |
+| Coste | precios y transferencia de datos varían por región |
+
+Despliegue multizona típico: balanceador en todas las zonas, réplicas de la aplicación repartidas y base de datos con réplica en espera en otra zona.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una zona caída">
+
+Un corte eléctrico deja sin servicio una zona. La plataforma tiene 2 réplicas en cada una de 3 zonas y la base de datos con conmutación automática a otra zona. Durante un minuto hay errores mientras la base conmuta; después, el servicio sigue con las 4 réplicas restantes.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Todo en una sola zona.
+- Multirregión sin necesidad real, con su coste y complejidad.
+- Olvidar el coste de transferir datos entre zonas y regiones.
+
+## Relaciones
+
+- **En AWS:** [Infraestructura global](/theory/aws/fundamentos/infraestructura-global/).
+- **Disponibilidad:** [Disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/) y [Conmutación ante fallos](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/).
+- **Desastres:** [Disaster recovery](/theory/despliegue/operacion/disaster-recovery/).
+
+## Fuentes
+
+- [AWS — Regions and Availability Zones](https://aws.amazon.com/about-aws/global-infrastructure/regions_az/).
+- [Google Cloud — Geography and regions](https://cloud.google.com/docs/geography-and-regions).

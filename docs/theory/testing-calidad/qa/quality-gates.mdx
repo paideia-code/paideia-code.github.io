@@ -3,9 +3,56 @@ title: Quality gates
 description: Condiciones que deben cumplirse para avanzar en un flujo.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Quality gates
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Un quality gate bloquea o permite una transición según señales de calidad previamente definidas.
+<KnowledgeBlock kind="summary" title="Quality gates en 30 segundos">
 
+- Una **quality gate** es una condición que un cambio debe cumplir para avanzar: fusionarse, desplegarse en un entorno o pasar a producción.
+- Ejemplos: pruebas en verde, sin vulnerabilidades críticas, cobertura del código nuevo, revisión aprobada, rendimiento sin regresión.
+- Funcionan si son **automáticas, rápidas y significativas**; si no, el equipo aprende a saltárselas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Quality gates">
+
+Una **puerta de calidad** es un punto de control en el flujo de entrega con criterios objetivos de paso. Si no se cumplen, el cambio se detiene hasta corregirse.
+
+</KnowledgeBlock>
+
+## Puertas habituales
+
+| Momento | Condiciones |
+|---|---|
+| Antes de fusionar | compila, pruebas unitarias y de integración, linter, revisión aprobada, análisis de seguridad |
+| Antes de desplegar a pruebas | artefacto firmado, pruebas de contrato |
+| Antes de producción | E2E críticas, prueba de humo, sin alertas abiertas |
+| Tras desplegar | métricas de error y latencia dentro de umbral durante el canary |
+
+Cada puerta debe tener un responsable que decida qué hacer cuando bloquea, y un procedimiento excepcional documentado (no un botón de «saltar» libre).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una puerta que nadie respeta">
+
+La puerta de cobertura bloquea cambios por bajar un 0,1 % la cifra global, incluso en correcciones urgentes. El equipo pide permisos para saltarla y acaba ignorándola. Cambiarla por «el código nuevo tiene pruebas para sus ramas» la vuelve significativa y se respeta.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Puertas lentas o inestables.
+- Umbrales arbitrarios que no se relacionan con riesgos.
+
+## Relaciones
+
+- **Dónde viven:** [Pipelines](/theory/despliegue/entrega-continua/pipelines/).
+- **Estrategia:** [Estrategia de pruebas](/theory/testing-calidad/fundamentos/estrategia-pruebas/).
+- **Arquitectura:** [Fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/).
+
+## Fuentes
+
+- [SonarQube — Quality Gates](https://docs.sonarsource.com/sonarqube-server/latest/instance-administration/analysis-functions/quality-gates/).
+- Jez Humble y David Farley, *Continuous Delivery*, Addison-Wesley, 2010, capítulo 5.

@@ -1,11 +1,62 @@
 ---
-title: Lenguajes multiparadigma
+title: "Lenguajes multiparadigma"
 description: Lenguajes que combinan conceptos de varios paradigmas de programación.
-sidebar_position: 7
+sidebar_position: 6
 ---
-<UnderConstruction />
 
-# Lenguajes multiparadigma
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-Un lenguaje multiparadigma permite combinar varios estilos, como orientación a objetos, programación funcional e imperativa.
+<KnowledgeBlock kind="summary" title="Lenguajes multiparadigma en 30 segundos">
 
+- Un lenguaje **multiparadigma** admite varios estilos: imperativo, orientado a objetos, funcional, declarativo.
+- Casi todos los lenguajes populares lo son: Java, TypeScript, Python, Kotlin, Rust, C#, Scala.
+- La ventaja es elegir el estilo adecuado para cada parte; el riesgo, un código base sin estilo coherente.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Lenguajes multiparadigma">
+
+Un **lenguaje multiparadigma** ofrece construcciones de más de un paradigma y deja que el programador las combine. Java, por ejemplo, es orientado a objetos y desde la versión 8 añade lambdas y streams de estilo funcional.
+
+</KnowledgeBlock>
+
+## Combinaciones habituales
+
+| Lenguaje | Paradigmas principales |
+|---|---|
+| Java | orientado a objetos, imperativo, funcional (lambdas, streams, records) |
+| TypeScript / JavaScript | funcional, orientado a objetos (prototipos y clases), imperativo, dirigido por eventos |
+| Python | imperativo, orientado a objetos, funcional |
+| Rust | imperativo, funcional (iteradores, `match`), traits en lugar de herencia |
+| Scala, Kotlin | orientado a objetos y funcional como ciudadanos de primera clase |
+
+Un uso razonable: **objetos** para modelar el dominio y sus invariantes, **funcional** para transformar colecciones y datos, **imperativo** para algoritmos con estado local y bucles claros.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Calcular promedios por curso en Java">
+
+```java
+Map<String, Double> promedios = notas.stream()
+    .collect(Collectors.groupingBy(Nota::curso,
+             Collectors.averagingDouble(Nota::valor)));
+```
+Las entidades `Curso` y `Estudiante` son objetos con reglas; el cálculo es una transformación funcional sin estado mutable.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Mezclar estilos en la misma función sin motivo, dificultando la lectura.
+- Forzar un paradigma donde otro es natural (clases solo para agrupar funciones puras, o recursión donde un bucle es más claro).
+
+## Relaciones
+
+- **Paradigmas:** [Paradigmas](/theory/programacion-lenguajes/paradigmas/).
+
+## Fuentes
+
+- Peter Van Roy y Seif Haridi, *Concepts, Techniques, and Models of Computer Programming*, MIT Press, 2004.
+- [Oracle — Lambda Expressions (The Java Tutorials)](https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html).

@@ -1,0 +1,59 @@
+---
+title: MQTT
+description: Protocolo ligero de mensajería basado en publicación y suscripción.
+sidebar_position: 11
+slug: /datos-comunicacion/redes-protocolos/mqtt
+---
+
+<ContentMeta area="Redes y comunicación" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="MQTT en 30 segundos">
+
+- **MQTT** es un protocolo ligero de **publicación/suscripción** pensado para dispositivos con poca energía y redes inestables.
+- Los clientes publican y se suscriben a **temas** (`sala/12/temperatura`) a través de un **broker**; nunca hablan entre sí directamente.
+- Ofrece tres niveles de **calidad de servicio** (QoS 0, 1 y 2) y mensajes retenidos y de «última voluntad».
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="MQTT">
+
+**MQTT** (MQ Telemetry Transport) es un protocolo de mensajería sobre TCP en el que un broker recibe mensajes publicados en temas y los distribuye a los clientes suscritos. Su cabecera mínima es de 2 bytes.
+
+</KnowledgeBlock>
+
+## Calidad de servicio
+
+| QoS | Garantía | Coste |
+|---|---|---|
+| 0 | como máximo una vez | un mensaje |
+| 1 | al menos una vez (puede duplicar) | mensaje + confirmación |
+| 2 | exactamente una vez entre cliente y broker | saludo de cuatro pasos |
+
+Los temas son jerárquicos y admiten comodines: `sala/+/temperatura` (un nivel) y `sala/#` (todos los niveles). Un mensaje **retenido** se entrega a quien se suscriba después; el mensaje de **última voluntad** lo publica el broker si un cliente se desconecta sin avisar.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Sensores de aforo en las salas">
+
+Cada sala publica su aforo en `campus/sala/<id>/aforo` con QoS 1 y mensaje retenido. El panel del campus se suscribe a `campus/sala/+/aforo` y, al abrirse, recibe de inmediato el último valor de cada sala. Si un sensor pierde la red, su mensaje de última voluntad marca la sala como «sin datos».
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar QoS 2 por defecto: cuesta más y rara vez hace falta si el consumidor es idempotente.
+- Diseñar temas planos o con datos sensibles en el nombre del tema.
+- Exponer el broker sin TLS ni autenticación.
+
+## Relaciones
+
+- **Estilo:** [Pub/Sub](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub/).
+- **Aplicaciones:** [Embedded e IoT](/theory/desarrollo-software/tipos-aplicaciones/embedded-iot/).
+- **Garantías:** [Garantías de entrega](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/).
+
+## Fuentes
+
+- [OASIS — MQTT Version 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html).
+- [MQTT.org](https://mqtt.org/).

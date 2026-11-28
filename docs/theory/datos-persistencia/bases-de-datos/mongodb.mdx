@@ -1,0 +1,67 @@
+---
+title: MongoDB
+description: Sistema gestor de bases de datos documental orientado a documentos BSON.
+sidebar_position: 3
+slug: /tecnologias/bases-de-datos/mongodb
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="MongoDB en 30 segundos">
+
+- **MongoDB** es una base de datos **documental**: guarda documentos BSON (un JSON binario con más tipos) agrupados en colecciones.
+- Permite esquemas flexibles, consultas sobre campos anidados, índices secundarios, *aggregation pipeline* y transacciones multidocumento.
+- Se modela a partir de los patrones de acceso: lo que se lee junto va en el mismo documento.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="MongoDB">
+
+**MongoDB** es un sistema de base de datos orientado a documentos. Las operaciones sobre un documento son atómicas; desde la versión 4.0 admite transacciones sobre varios documentos, con un coste mayor.
+
+</KnowledgeBlock>
+
+## Conceptos y uso
+
+| Concepto relacional | En MongoDB |
+|---|---|
+| Tabla | colección |
+| Fila | documento |
+| `JOIN` | documento embebido o `$lookup` |
+| `GROUP BY` | `$group` en una *aggregation pipeline* |
+
+```js
+db.cursos.find(
+  { "secciones.cupos": { $gt: 0 }, semestre: "2026-1" },
+  { nombre: 1, "secciones.$": 1 }
+);
+```
+
+Se puede imponer estructura con **validación de esquema** (`$jsonSchema`) en la colección. La replicación usa *replica sets* y la escala horizontal, *sharding* por una clave de partición.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Embeber o referenciar">
+
+Las secciones de un curso se leen siempre con el curso y son pocas: se embeben. Las inscripciones pueden ser miles por curso y se consultan por estudiante: van en su propia colección con referencias a curso y estudiante, e índices para ambos accesos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Embeber listas que crecen sin límite (el límite por documento es de 16 MB).
+- No crear índices para las consultas frecuentes.
+- Confiar en la flexibilidad del esquema y acabar con documentos incoherentes.
+
+## Relaciones
+
+- **Modelo:** [Modelos NoSQL](/theory/datos-comunicacion/modelos-datos/modelos-nosql/).
+- **Diseño:** [Agregados e invariantes](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/).
+- **Escala:** [Sharding](/theory/diseno-arquitectura/patrones/escalabilidad/sharding/).
+
+## Fuentes
+
+- [MongoDB — Documentation](https://www.mongodb.com/docs/manual/).
+- [MongoDB — Data Modeling](https://www.mongodb.com/docs/manual/data-modeling/).

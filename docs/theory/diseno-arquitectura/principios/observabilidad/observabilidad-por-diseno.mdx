@@ -1,15 +1,101 @@
 ---
 title: Observabilidad por diseño
-description: Principio de diseñar señales y puntos de diagnóstico como parte del sistema desde el inicio.
+description: "Pensar desde el diseño qué preguntas habrá que responder sobre el sistema en producción, y construirlo para que pueda responderlas."
 sidebar_position: 1
+learning_id: design-observability-first
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {observabilityFirstBank} from './observabilidad-por-diseno-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Observabilidad por diseño en 30 segundos">
+
+- Un sistema **observable** permite responder preguntas nuevas sobre su comportamiento **sin desplegar código nuevo**.
+- Se diseña desde el principio: cada funcionalidad nace con sus **métricas, trazas y eventos**, igual que con sus pruebas.
+- La pregunta guía: **«cuando esto falle a las 3 de la mañana, ¿cómo sabremos qué pasó?»**.
+
+</KnowledgeBlock>
+
+## El problema
+
+La funcionalidad de entregas se diseñó con cuidado: buenas capas, pruebas, revisión de seguridad. Nadie pensó en cómo se observaría. En producción, los docentes reportan que «a veces una entrega no aparece». No hay forma de saber si la entrega llegó, si se guardó el archivo, si falló el antivirus o si se perdió el evento. El equipo agrega logs, despliega, espera a que vuelva a ocurrir… tres veces.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Observabilidad por diseño">
+La **observabilidad**, tomada de la teoría de control, es la capacidad de inferir el estado interno de un sistema a partir de sus salidas. En software, Charity Majors y otros la definen como la capacidad de responder **preguntas arbitrarias** sobre el sistema, incluidas las que no se anticiparon, a partir de la telemetría. Diseñar para ella es tratarla como un requisito, no como un añadido.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  F["Diseño de la funcionalidad"] --> Q["Preguntas operativas<br/>¿llegó? ¿cuánto tardó? ¿dónde falló?"]
+  Q --> S["Señales<br/>métricas, trazas, eventos con contexto"]
+  S --> V["Verificación<br/>paneles y alertas antes de lanzar"]
+```
+
+Prácticas:
+
+- **Preguntas en el diseño.** Junto a los criterios de aceptación, escribir las preguntas operativas: «¿cuántas entregas fallan y por qué?», «¿cuánto tarda una entrega de punta a punta?», «¿qué estudiante afectó este error?».
+- **Eventos ricos en contexto.** Un evento por unidad de trabajo con muchos campos (estudiante, curso, tamaño del archivo, versión, resultado) permite responder preguntas nuevas filtrando y agrupando, sin desplegar código.
+- **Correlación de punta a punta**: el [contexto de traza](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/) cruza la API, la cola, el antivirus y el correo.
+- **Métricas de negocio**, no solo técnicas: entregas recibidas, entregas fallidas por motivo.
+- **«Hecho» incluye observable**: la funcionalidad no está terminada si no hay un panel que muestre su salud y una [alerta](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/) para su síntoma principal.
 
 
-# Observabilidad por diseño
 
-Define cómo se entenderá el estado interno del sistema antes de implementar sus componentes.
+## Lista de observabilidad de una funcionalidad
 
-## Relaciones
+Para «entregar un trabajo», antes de lanzar:
 
-Se relaciona con el atributo de [observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/) y la técnica de [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/).
+| Pregunta | Señal | ¿Listo? |
+|---|---|---|
+| ¿Cuántas entregas por minuto y cuántas fallan? | Métrica `entregas_total{resultado}` | ✓ |
+| ¿Cuánto tarda una entrega? | Histograma `entregas_duracion_segundos` | ✓ |
+| ¿Dónde falló una entrega concreta? | Traza de punta a punta (API → almacenamiento → cola → antivirus) | ✓ |
+| ¿Qué estudiante, curso y archivo? | Atributos en la traza y el log: `estudiante.id`, `curso.id`, `archivo.bytes` | ✓ |
+| ¿Se notificó al docente? | Evento `notificacion_enviada` con el id de la entrega | ✗ falta |
+| ¿Cómo sabremos que está roto? | Alerta sobre el SLO de entregas exitosas | ✓ |
+
+La fila pendiente se resuelve antes del lanzamiento, no después del primer incidente.
+
+## Cuándo pensarlo
+
+| En… | Pregunta… |
+|---|---|
+| El diseño de cada funcionalidad. | ¿Qué preguntas habrá que responder en producción? |
+| La revisión de código. | ¿Este camino de error deja rastro? |
+| La definición de «hecho». | ¿Hay panel y alerta? |
+
+## Errores comunes
+
+- **Añadir observabilidad después** del primer incidente.
+- **Solo métricas técnicas** (CPU) sin las de negocio.
+- **Logs sin contexto** ni correlación.
+- **Telemetría que no responde preguntas nuevas** porque solo agrega promedios.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Observabilidad por diseño">
+Ganamos **diagnósticos rápidos**, incluso de problemas que nadie anticipó. Pagamos con tiempo de diseño y con el costo de generar y almacenar telemetría.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) y [correlación](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/).
+- **Complementa:** [instrumentación con propósito](/theory/diseno-arquitectura/principios/observabilidad/instrumentacion-con-proposito/).
+- **Alertas:** [alertas accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/).
+- **Atributo:** [observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={observabilityFirstBank} />
+</div>
+
+## Fuentes
+
+- Charity Majors, Liz Fong-Jones y George Miranda, *Observability Engineering*, O'Reilly, 2022.
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulo 6.
+- [OpenTelemetry — Observability primer](https://opentelemetry.io/docs/concepts/observability-primer/).

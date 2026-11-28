@@ -1,0 +1,113 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Strategy"
+description: "Encapsular algoritmos intercambiables detrás de una interfaz común y elegir uno según el contexto."
+sidebar_position: 1
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy
+learning_id: design-patrones-mantenibilidad-strategy
+learning_type: patrón
+---
+
+import {briefBank} from './strategy-questions';
+import {strategyExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Strategy en 30 segundos">
+
+- Una tarea puede resolverse de varias formas y la elección cambia según el caso.
+- Cada forma se encapsula en un objeto con la misma interfaz; el contexto recibe uno y delega en él.
+- Agregar una variante es agregar una clase o función, sin tocar el `if` del contexto.
+
+</KnowledgeBlock>
+
+## El problema
+
+El catálogo ordena los cursos: por fecha de inicio, por popularidad, por valoración o «recomendados para ti». El método de búsqueda crece con cada criterio:
+
+```ts
+if (orden === 'fecha') { /* 10 líneas */ }
+else if (orden === 'popularidad') { /* 15 líneas */ }
+else if (orden === 'recomendados') { /* 40 líneas y una llamada a otro servicio */ }
+```
+
+Probar «recomendados» obliga a pasar por todo el método, y un cambio en un criterio puede romper otro.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Strategy">
+**Strategy** define una familia de algoritmos, encapsula cada uno y los hace intercambiables. El contexto conoce solo la interfaz de la estrategia y delega en la que recibe.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Catalogo {
+    -orden: Orden
+    +listar(filtro) List~Curso~
+  }
+  class Orden {
+    <<interface>>
+    +ordenar(cursos) List~Curso~
+  }
+  class PorFecha
+  class PorPopularidad
+  class Recomendados
+  Catalogo --> Orden
+  Orden <|.. PorFecha
+  Orden <|.. PorPopularidad
+  Orden <|.. Recomendados
+```
+
+El catálogo filtra y pagina; el orden lo decide la estrategia que recibe. Cada criterio se prueba por separado con una lista pequeña de cursos. En lenguajes con funciones, una estrategia puede ser simplemente una función: `(cursos) => cursos.sort(...)`.
+
+## En código
+
+
+
+<CodeLanguages
+  title="El contexto delega el orden en la estrategia elegida"
+  java={strategyExample.java}
+  typescript={strategyExample.typescript}
+/>
+
+La versión en TypeScript muestra que una estrategia no necesita ser una clase: basta con una función con la firma correcta. La elección se movió a un mapa de nombre a estrategia, que es fácil de ampliar y de validar.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay varias formas de resolver la misma tarea y se elige según configuración, usuario o datos. | Solo existe una variante y no se espera otra. |
+| Quieres probar cada algoritmo por separado. | Las variantes difieren en una o dos líneas: un parámetro es más simple. |
+| Los condicionales sobre «qué algoritmo usar» se repiten en varios lugares. | El cliente tendría que entender detalles internos de cada estrategia para poder elegir. |
+
+## Errores comunes
+
+- **Estrategias que necesitan datos del contexto** que la interfaz no ofrece, y terminan accediendo a él por otras vías.
+- **Mover el `switch` sin eliminarlo:** el código sigue eligiendo con condicionales repartidos.
+- **Confundirlo con State:** en State el objeto cambia de comportamiento por sí mismo; en Strategy alguien de afuera elige.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Strategy">
+Ganamos **mantenibilidad** y **facilidad de prueba**: cada algoritmo vive aislado y se agregan variantes sin tocar el contexto. Pagamos con más piezas y con la necesidad de que el cliente, o una fábrica, sepa elegir la estrategia correcta.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se confunde con:** [State](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/state/), que tiene la misma estructura con otra intención.
+- **Alternativa:** [Template Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/template-method/), que varía pasos mediante herencia en lugar de composición.
+- **Se combina con:** [Factory Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/factory-method/) o un mapa para elegir la estrategia, y con [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/) para entregarla.
+- **Principio que aplica:** [Abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/) y [composición sobre herencia](/theory/diseno-arquitectura/principios/mantenibilidad/composicion-sobre-herencia/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Strategy](https://refactoring.guru/es/design-patterns/strategy).

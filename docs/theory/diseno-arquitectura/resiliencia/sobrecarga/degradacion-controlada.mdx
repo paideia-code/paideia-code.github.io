@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada
+title: "Degradación controlada"
+description: "Seguir ofreciendo lo esencial cuando algo falla o falta capacidad, apagando o simplificando funciones secundarias."
+sidebar_position: 7
+learning_id: design-tecnicas-resiliencia-degradacion-controlada
+learning_type: técnica
+---
+
+import {briefBank} from './degradacion-controlada-questions';
+import {degradacionExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Degradación controlada en 30 segundos">
+
+- Un sistema bien diseñado falla **por partes**: si algo secundario no está, lo esencial sigue.
+- Para cada dependencia se decide **qué mostrar si no responde**: un valor en caché, un valor por defecto, ocultar la sección.
+- Las degradaciones se planifican, se pueden activar a mano (*kill switches*) y se **comunican** al usuario.
+
+</KnowledgeBlock>
+
+## El problema
+
+La página de un curso muestra el contenido, las valoraciones, las recomendaciones y el foro. Si el servicio de valoraciones falla, la página entera devuelve un error 500. El estudiante no puede acceder a su lección porque una estrella de calificación no cargó.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Degradación controlada">
+La **degradación controlada** (*graceful degradation*) es la capacidad de un sistema de reducir su funcionalidad de forma planificada cuando falla una dependencia o falta capacidad, en lugar de fallar por completo. Se diseña identificando qué es **esencial** y qué es **prescindible**, y preparando una respuesta alternativa para lo prescindible.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  P[Página del curso] --> C["Contenido · esencial<br/>si falla: error"]
+  P --> V["Valoraciones · prescindible<br/>si falla: ocultar"]
+  P --> R["Recomendaciones · prescindible<br/>si falla: populares en caché"]
+  P --> F["Foro · secundario<br/>si falla: 'no disponible'"]
+```
+
+Opciones de degradación, de mejor a peor experiencia:
+
+| Opción | Ejemplo |
+|---|---|
+| **Dato en caché** (aunque esté algo desactualizado) | La última valoración conocida. |
+| **Alternativa más simple** | Cursos populares en lugar de recomendaciones personalizadas. |
+| **Valor por defecto** | Sin valoración, se muestra «Sin valoraciones aún». |
+| **Ocultar la sección** | La página sin la barra de recomendaciones. |
+| **Aplazar** | «Tu entrega se recibió; la verás en tu historial en unos minutos». |
+| **Mensaje claro** | «El foro no está disponible ahora». |
+
+Además de reaccionar a fallos, la degradación puede ser **proactiva**: ante sobrecarga, desactivar funciones caras con un *kill switch* (por ejemplo, la búsqueda difusa) para liberar capacidad para lo esencial.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Respuestas alternativas por dependencia"
+  java={degradacionExample.java}
+  typescript={degradacionExample.typescript}
+/>
+
+Cada degradación incrementa una métrica. Sin ella, el sistema podría pasar días mostrando recomendaciones genéricas sin que nadie note que el recomendador está caído. La degradación protege al usuario, no debe ocultar el problema al equipo.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay funciones prescindibles que dependen de otros servicios. | La función es esencial y no tiene alternativa honesta: es mejor un error claro. |
+| Prefieres una experiencia parcial a un error. | La alternativa podría inducir a error (mostrar un saldo antiguo como actual). |
+| Necesitas liberar capacidad en los picos. | — |
+
+## Errores comunes
+
+- **Degradar en silencio**, sin métricas ni alertas.
+- **Alternativas que engañan**: datos viejos presentados como actuales en algo importante.
+- **Degradaciones nunca probadas**, que fallan al activarse.
+- **Tratar todo como esencial**, de modo que nada puede degradarse.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Degradación controlada">
+Ganamos **disponibilidad de lo esencial** cuando fallan las partes. Pagamos con alternativas que hay que diseñar y mantener, experiencias parciales y el riesgo de que los fallos pasen desapercibidos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Respuesta de:** [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) y [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/).
+- **Alternativa al:** [rechazo de carga](/theory/diseno-arquitectura/tecnicas/resiliencia/rechazo-carga/).
+- **Se apoya en:** [cachés](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/).
+- **Principio:** [diseñar para el fallo](/theory/diseno-arquitectura/principios/resiliencia/disenar-para-el-fallo/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [AWS — Reliability Pillar: Implement graceful degradation](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html).
+- [Google SRE — Addressing Cascading Failures](https://sre.google/sre-book/addressing-cascading-failures/).
+- Michael T. Nygard, *Release It!*, 2.ª ed., Pragmatic Bookshelf, 2018.

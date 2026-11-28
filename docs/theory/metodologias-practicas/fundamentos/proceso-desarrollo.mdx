@@ -3,9 +3,58 @@ title: Proceso de desarrollo
 description: Actividades y decisiones que convierten una necesidad en software.
 sidebar_position: 1
 ---
-<UnderConstruction />
 
-# Proceso de desarrollo
+<ContentMeta area="Metodologías y prácticas" level="básico" type="concepto" />
 
-Un proceso de desarrollo organiza descubrimiento, diseño, construcción, verificación y operación.
+<KnowledgeBlock kind="summary" title="Proceso de desarrollo en 30 segundos">
 
+- Un **proceso de desarrollo** es la forma en que un equipo pasa de una necesidad a software funcionando: qué actividades hace, en qué orden y con qué decisiones.
+- Las actividades son siempre parecidas (entender, diseñar, construir, verificar, entregar, operar); lo que cambia es su **tamaño**, **orden** y **frecuencia**.
+- Todo equipo tiene un proceso, aunque no lo haya escrito; hacerlo explícito permite mejorarlo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Proceso de desarrollo">
+
+Un **proceso de desarrollo de software** es el conjunto estructurado de actividades, roles, artefactos y reglas que un equipo usa para especificar, construir, verificar, entregar y mantener software.
+
+</KnowledgeBlock>
+
+## Actividades comunes
+
+| Actividad | Pregunta |
+|---|---|
+| Descubrimiento | ¿qué problema resolvemos y para quién? |
+| Especificación | ¿qué debe hacer y cómo sabremos que lo hace? |
+| Diseño | ¿cómo lo estructuramos? |
+| Construcción | código y pruebas |
+| Verificación y validación | ¿está bien hecho y sirve? |
+| Entrega | ponerlo en manos de usuarios |
+| Operación y evolución | mantenerlo funcionando y cambiarlo |
+
+Un proceso en cascada hace cada actividad una vez para todo el sistema; uno iterativo las repite en ciclos cortos para porciones pequeñas.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Hacer explícito lo implícito">
+
+Un equipo dice «no tenemos proceso», pero al dibujar cómo llega un cambio a producción aparecen 9 pasos, 3 esperas por aprobación y una revisión manual de 2 días. Ver el proceso completo permite decidir qué pasos aportan y cuáles solo esperan.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Adoptar un proceso de otro equipo sin adaptarlo.
+- Confundir proceso con burocracia: un buen proceso reduce trabajo innecesario.
+
+## Relaciones
+
+- **Formas de ordenarlo:** [Ciclo de vida](/theory/metodologias-practicas/fundamentos/ciclo-vida/) e [Iterativo e incremental](/theory/metodologias-practicas/fundamentos/iterativo-incremental/).
+- **Calidad integrada:** [Calidad en el ciclo de vida](/theory/testing-calidad/qa/calidad-ciclo-vida/).
+
+## Fuentes
+
+- Ian Sommerville, *Software Engineering*, 10.ª ed., Pearson, 2015, capítulo 2.
+- [ISO/IEC/IEEE 12207 — Software life cycle processes](https://www.iso.org/standard/63712.html).

@@ -1,0 +1,62 @@
+---
+title: "Herramientas de cobertura"
+description: Herramientas que miden qué partes del código son ejercitadas por las pruebas.
+sidebar_position: 3
+slug: /tecnologias/herramientas-testing/coverage-tools
+---
+
+<ContentMeta area="Testing y calidad" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Herramientas de cobertura en 30 segundos">
+
+- Las **herramientas de cobertura** instrumentan el código para registrar qué líneas y ramas se ejecutan durante las pruebas.
+- Generan informes por archivo y línea, y pueden comparar la cobertura del código nuevo en cada cambio.
+- Ejemplos: JaCoCo (Java), V8 coverage e Istanbul (JavaScript), coverage.py (Python), `go test -cover`.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Herramientas de cobertura">
+
+Una **herramienta de cobertura** mide durante la ejecución de las pruebas qué partes del código se alcanzan y produce informes para personas (HTML) y para máquinas (XML, LCOV).
+
+</KnowledgeBlock>
+
+## Uso típico
+
+```bash
+./gradlew test jacocoTestReport          # Java
+npx vitest run --coverage                # TypeScript
+pytest --cov=paideia --cov-branch        # Python
+```
+
+| Configuración recomendada | Por qué |
+|---|---|
+| Cobertura de **ramas**, no solo líneas | revela condiciones no probadas |
+| Excluir código generado | evita cifras infladas |
+| Informe del código nuevo en cada cambio | foco en lo que se toca |
+| Publicar el informe en el pipeline | visible para la revisión |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El informe por ramas">
+
+El informe de líneas marca 100 % en `calcularBeca`. El de ramas muestra que la condición `ingresos < umbral && hermanos > 1` nunca se evaluó con `hermanos > 1` falso. La revisión pide un caso más y aparece un defecto en el cálculo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Mirar solo el porcentaje global.
+- Incluir en la medición archivos generados o de configuración.
+
+## Relaciones
+
+- **Concepto:** [Cobertura](/theory/testing-calidad/qa/cobertura/).
+- **Complemento:** [Pruebas de mutación](/theory/testing-calidad/tipos-pruebas/mutacion/).
+
+## Fuentes
+
+- [JaCoCo — Documentation](https://www.jacoco.org/jacoco/trunk/doc/).
+- [coverage.py](https://coverage.readthedocs.io/) y [Vitest — Coverage](https://vitest.dev/guide/coverage).

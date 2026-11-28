@@ -1,9 +1,58 @@
 ---
 title: Almacenamiento
 description: Capacidades persistentes para conservar datos y artefactos.
-sidebar_position: 3
+sidebar_position: 2
 ---
-<UnderConstruction />
 
-El almacenamiento se elige según persistencia, rendimiento, durabilidad, acceso y coste.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Almacenamiento en 30 segundos">
+
+- Hay tres tipos de almacenamiento: **de bloques** (un disco), **de archivos** (carpetas compartidas por red) y **de objetos** (archivos con una clave en un servicio HTTP).
+- Cada uno ofrece garantías y costes distintos de latencia, durabilidad, concurrencia y escalabilidad.
+- Lo que debe sobrevivir a un servidor no puede vivir en su disco local efímero.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Almacenamiento">
+
+El **almacenamiento** en infraestructura es la capacidad de guardar datos de forma persistente para que los usen los servicios. Se ofrece con distintas interfaces según el tipo de acceso.
+
+</KnowledgeBlock>
+
+## Tipos
+
+| Tipo | Interfaz | Bueno para | Ejemplos |
+|---|---|---|---|
+| Bloques | disco que monta un servidor | bases de datos, sistemas de archivos de una máquina | EBS, discos persistentes |
+| Archivos | sistema de archivos en red (NFS, SMB) | carpetas compartidas por varios servidores | EFS, Azure Files |
+| Objetos | API HTTP por clave | archivos subidos, copias, estáticos, datos analíticos | S3, Cloud Storage |
+
+Conceptos de operación: **durabilidad** (probabilidad de no perder datos), **disponibilidad**, **instantáneas** (*snapshots*), **cifrado** en reposo y **clases de almacenamiento** según la frecuencia de acceso.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Dónde guardar los certificados">
+
+Los certificados PDF se guardaban en el disco del servidor de la API. Al escalar a 3 réplicas, cada una solo veía los suyos, y al reemplazar una se perdían. Guardarlos en almacenamiento de objetos con una clave por certificado los hace accesibles desde todas las réplicas y duraderos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Datos importantes en el disco efímero de un contenedor o instancia.
+- Almacenamiento de archivos en red para cargas que necesitan baja latencia de bloque.
+- Buckets públicos por error.
+
+## Relaciones
+
+- **Sistema operativo:** [Sistemas de archivos](/theory/fundamentos/sistemas/sistemas-archivos/).
+- **En AWS:** [Amazon S3](/theory/nube/aws/04-almacenamiento/01-s3/) y [EBS, EFS y almacenamiento](/theory/nube/aws/04-almacenamiento/02-almacenamiento-de-bloques-y-archivos/).
+- **Copias:** [Backup](/theory/despliegue/operacion/backup/).
+
+## Fuentes
+
+- [AWS — Types of cloud storage](https://aws.amazon.com/what-is/cloud-storage/).
+- [SNIA — Storage Networking Industry Association: What is Object Storage?](https://www.snia.org/education/what-is-object-storage).

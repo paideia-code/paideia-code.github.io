@@ -3,9 +3,48 @@ title: Pruebas de arquitectura
 description: Verificación automatizada de reglas estructurales del sistema.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Pruebas de arquitectura
+<ContentMeta area="Testing y calidad" level="avanzado" type="concepto" />
 
-Estas pruebas comprueban dependencias, límites y convenciones que deben mantenerse en el diseño.
+<KnowledgeBlock kind="summary" title="Pruebas de arquitectura en 30 segundos">
 
+- Las **pruebas de arquitectura** verifican automáticamente reglas estructurales: qué paquetes pueden depender de cuáles, que no haya ciclos, convenciones de nombres.
+- Convierten decisiones documentadas en comprobaciones que fallan en la integración continua si alguien las viola.
+- Herramientas: ArchUnit (Java), dependency-cruiser (JavaScript/TypeScript), import-linter (Python).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas de arquitectura">
+
+Una **prueba de arquitectura** es una prueba automatizada cuyo objeto no es el comportamiento, sino la estructura del código: dependencias, capas, módulos y reglas de diseño.
+
+</KnowledgeBlock>
+
+## Ejemplo con ArchUnit
+
+```java
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El dominio que importaba JPA">
+
+Con prisa, alguien añade anotaciones de JPA a una clase del dominio. La revisión no lo detecta. La regla de ArchUnit sí: la construcción falla con «la clase `Curso` del dominio depende de `jakarta.persistence.Entity`», y el cambio se rehace con un mapeo en infraestructura.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reglas tan estrictas que el equipo las desactiva.
+- Reglas que nadie entiende porque no enlazan con la decisión que protegen.
+
+## Relaciones
+
+- **Concepto:** [Fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/).
+- **Reglas que protegen:** [Inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/) y [Acoplamiento entre paquetes](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/).
+
+## Fuentes
+
+- [ArchUnit — User Guide](https://www.archunit.org/userguide/html/000_Index.html).
+- Neal Ford, Rebecca Parsons y Patrick Kua, *Building Evolutionary Architectures*, 2.ª ed., O'Reilly, 2022.

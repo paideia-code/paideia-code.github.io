@@ -1,0 +1,67 @@
+---
+title: DOM
+description: Modelo de objetos que representa un documento web en el navegador.
+sidebar_position: 4
+slug: /datos-comunicacion/web-presentacion/dom
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="DOM en 30 segundos">
+
+- El **DOM** es el árbol de objetos que el navegador construye a partir del HTML; JavaScript lo lee y modifica para cambiar la página.
+- Ofrece APIs para buscar nodos (`querySelector`), cambiarlos (`textContent`, `classList`) y reaccionar a **eventos** (`addEventListener`).
+- Modificarlo provoca recálculos de estilo y disposición; los frameworks agrupan los cambios para minimizarlos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="DOM">
+
+El **Document Object Model** es una interfaz estándar que representa un documento como un árbol de nodos y permite a los programas acceder y modificar su estructura, contenido y estilos.
+
+</KnowledgeBlock>
+
+## Operaciones básicas
+
+```js
+const lista = document.querySelector('#cursos');
+const item = document.createElement('li');
+item.textContent = curso.nombre;          // texto, no HTML: seguro frente a XSS
+lista.append(item);
+
+lista.addEventListener('click', (e) => {   // delegación de eventos
+  const li = e.target.closest('li');
+  if (li) seleccionar(li.dataset.id);
+});
+```
+
+Los eventos se **propagan**: primero bajan desde la raíz (captura) y luego suben desde el elemento (burbujeo). La **delegación** aprovecha el burbujeo para manejar con un solo listener los eventos de muchos hijos.
+
+Usar `innerHTML` con datos del usuario permite inyectar scripts (XSS); `textContent` inserta texto sin interpretarlo.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una lista lenta">
+
+Insertar 2 000 cursos uno por uno, leyendo `offsetHeight` después de cada inserción, fuerza al navegador a recalcular la disposición 2 000 veces. Construir los nodos en un `DocumentFragment` y añadirlo de una vez, o virtualizar la lista, reduce el trabajo a un recálculo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- `innerHTML` con contenido no confiable.
+- Un listener por elemento en listas grandes.
+- Mezclar lecturas y escrituras de disposición en bucles.
+
+## Relaciones
+
+- **Origen:** [HTML](/theory/datos-comunicacion/web-presentacion/html/).
+- **Eventos:** [Programación dirigida por eventos](/theory/programacion-lenguajes/modelos-ejecucion/event-driven/).
+- **Seguridad:** [Codificación de salida](/theory/diseno-arquitectura/tecnicas/seguridad/codificacion-salida/).
+
+## Fuentes
+
+- [WHATWG — DOM Living Standard](https://dom.spec.whatwg.org/).
+- [MDN — Document Object Model](https://developer.mozilla.org/es/docs/Web/API/Document_Object_Model).

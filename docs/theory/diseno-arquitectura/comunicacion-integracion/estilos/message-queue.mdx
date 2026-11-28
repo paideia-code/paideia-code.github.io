@@ -1,0 +1,101 @@
+---
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/escalabilidad/message-queue
+title: "Nivelación de carga mediante colas"
+description: "Poner una cola entre quien produce trabajo y quien lo procesa, para que los picos esperen en la cola en lugar de saturar al servicio."
+sidebar_position: 3
+learning_id: design-patrones-escalabilidad-message-queue
+learning_type: patrón
+---
+
+import {briefBank} from './message-queue-questions';
+import {queueLevelingExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Nivelación de carga con colas en 30 segundos">
+
+- Una **cola** guarda las tareas y los consumidores las procesan a su ritmo.
+- Un pico de 10 000 peticiones no satura el servicio: se acumula en la cola y se procesa en minutos.
+- El coste es la **latencia**: el trabajo no se hace al instante, y hay que vigilar que la cola no crezca sin control.
+
+</KnowledgeBlock>
+
+## El problema
+
+El último día del semestre, 15 000 estudiantes aprueban cursos en una hora y se piden 15 000 certificados. El generador de PDF procesa 20 por segundo. Si cada petición llamara directamente al generador, este recibiría 4 por segundo de media pero picos de 200, y fallaría justo en el peor momento.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Nivelación de carga con colas">
+El patrón **Queue-Based Load Leveling** (nivelación de carga basada en colas) introduce una cola entre productores y consumidores. Los productores encolan tareas al ritmo que sea; los consumidores las retiran al ritmo que pueden sostener. La cola actúa como un amortiguador.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  P1[Notas] --> Q[["Cola<br/>certificados"]]
+  P2[Reintentos] --> Q
+  Q --> C1[Generador 1]
+  Q --> C2[Generador 2]
+  Q --> C3[Generador 3]
+```
+
+La cola convierte un problema de **capacidad máxima** en uno de **capacidad media**: el servicio solo necesita procesar el promedio, no el pico. Si el promedio también supera la capacidad, la cola crece sin parar y hay que agregar consumidores ([consumidores competidores](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/)) o reducir el trabajo.
+
+Por eso hay que **vigilar la profundidad de la cola y la antigüedad del mensaje más viejo**: son las señales de que los consumidores no dan abasto. Muchas plataformas escalan los consumidores automáticamente según esas métricas.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Encolar el pedido y procesarlo a ritmo controlado"
+  java={queueLevelingExample.java}
+  typescript={queueLevelingExample.typescript}
+/>
+
+La respuesta `202 Accepted` con una URL para consultar el estado es la forma honesta de decirle al cliente que el trabajo se hará, pero todavía no está hecho. La interfaz puede mostrar «Tu certificado se está generando» y actualizarse cuando esté listo.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| La carga llega en picos y el procesamiento tiene capacidad limitada. | El cliente necesita el resultado al instante. |
+| El trabajo puede esperar segundos o minutos. | La carga media ya supera la capacidad: la cola solo retrasa el problema. |
+| Quieres proteger un servicio lento o costoso (generación de PDF, ERP). | Las tareas tienen plazos estrictos que la espera en cola podría incumplir. |
+
+## Errores comunes
+
+- **No vigilar la profundidad ni la antigüedad** de la cola.
+- **Consumidores que acaparan mensajes** (*prefetch* alto) y dejan a otros sin trabajo.
+- **Mensajes sin caducidad** que se procesan cuando ya no tienen sentido.
+- **Prometer al usuario un resultado inmediato** que en realidad está en cola.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Nivelación de carga con colas">
+Ganamos **resistencia a picos** y un servicio dimensionado para la carga media. Pagamos con latencia variable, un componente más que operar y la necesidad de comunicar al usuario que el trabajo está pendiente.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Estilo de:** [mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/).
+- **Se escala con:** [consumidores competidores](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/).
+- **Se complementa con:** [backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/) y [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/).
+- **Atributos:** [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/) y [disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Microsoft — Patrón Queue-Based Load Leveling](https://learn.microsoft.com/es-es/azure/architecture/patterns/queue-based-load-leveling).
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003. [Catálogo en línea](https://www.enterpriseintegrationpatterns.com/patterns/messaging/).
+- [AWS — Amazon SQS, guía para desarrolladores](https://docs.aws.amazon.com/es_es/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html).

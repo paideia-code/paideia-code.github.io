@@ -3,9 +3,63 @@ title: Pruebas end-to-end
 description: Verificación de un flujo completo a través del sistema.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Pruebas end-to-end
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Las pruebas end-to-end ejercitan un recorrido representativo desde la entrada hasta el resultado.
+<KnowledgeBlock kind="summary" title="Pruebas end-to-end en 30 segundos">
 
+- Una **prueba end-to-end** recorre un flujo completo como lo haría un usuario: interfaz, API, base de datos e integraciones.
+- Da la mayor confianza de que «todo funciona junto», pero es la más lenta, costosa y propensa a la inestabilidad.
+- Se reservan para los **flujos críticos** y se escriben con selectores robustos y esperas por condiciones, no por tiempo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas end-to-end">
+
+Una **prueba E2E** valida un recorrido de negocio a través de todas las capas del sistema desplegado, normalmente automatizando un navegador o un cliente real.
+
+</KnowledgeBlock>
+
+## Ejemplo con Playwright
+
+```ts
+test('un estudiante se inscribe en un curso con cupos', async ({ page }) => {
+  await page.goto('/cursos');
+  await page.getByRole('link', { name: 'Redes' }).click();
+  await page.getByRole('button', { name: 'Inscribirme' }).click();
+  await expect(page.getByRole('status')).toHaveText('Inscripción confirmada');
+});
+```
+
+| Práctica | Por qué |
+|---|---|
+| Selectores por rol y texto accesible | sobreviven a cambios de estilo y estructura |
+| Esperar condiciones (`expect(...).toHaveText`) | evita `sleep` arbitrarios |
+| Datos propios por prueba | independencia y repetibilidad |
+| Pocas y críticas | cada una cuesta minutos y mantenimiento |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un sleep que falla los lunes">
+
+Una prueba espera 2 segundos tras pulsar «Inscribirme». Los lunes, con más carga en el entorno de pruebas, la respuesta tarda 2,5 y la prueba falla. Esperar a que aparezca el mensaje de confirmación, con un tiempo máximo generoso, elimina el fallo intermitente.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar E2E para probar reglas de negocio en detalle.
+- Selectores frágiles por clases CSS o posiciones.
+- Pruebas que dependen unas de otras o de datos compartidos.
+
+## Relaciones
+
+- **Reparto:** [Pirámide de pruebas](/theory/testing-calidad/fundamentos/test-pyramid/).
+- **Problema típico:** [Flaky tests](/theory/testing-calidad/problemas/flaky-tests/).
+
+## Fuentes
+
+- [Playwright — Documentation](https://playwright.dev/docs/intro).
+- [Martin Fowler — Broad Stack Test](https://martinfowler.com/bliki/BroadStackTest.html).

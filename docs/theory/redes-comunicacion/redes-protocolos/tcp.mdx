@@ -1,0 +1,69 @@
+---
+title: TCP
+description: Protocolo de transporte orientado a conexión y fiable.
+sidebar_position: 3
+slug: /datos-comunicacion/redes-protocolos/tcp
+---
+
+<ContentMeta area="Redes y comunicación" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="TCP en 30 segundos">
+
+- **TCP** ofrece un flujo de bytes **fiable y ordenado** entre dos procesos sobre una red que pierde y desordena paquetes.
+- Abre la conexión con un saludo en tres pasos (SYN, SYN-ACK, ACK) y confirma, retransmite y reordena los datos.
+- Controla el **flujo** (no saturar al receptor) y la **congestión** (no saturar la red); por eso su velocidad arranca baja y crece.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="TCP">
+
+El **Transmission Control Protocol** es un protocolo de transporte orientado a conexión. Identifica cada conexión por la tupla IP y puerto de origen y destino, y numera los bytes para detectar pérdidas y reordenar.
+
+</KnowledgeBlock>
+
+## Ciclo de una conexión
+
+```mermaid
+sequenceDiagram
+  participant C as Cliente
+  participant S as Servidor
+  C->>S: SYN
+  S->>C: SYN-ACK
+  C->>S: ACK
+  C->>S: datos
+  S->>C: ACK
+  C->>S: FIN
+  S->>C: ACK y FIN
+  C->>S: ACK
+```
+
+Abrir una conexión cuesta al menos un viaje de ida y vuelta (RTT) antes de enviar datos; por eso se **reutilizan** conexiones (keep-alive, pools). TCP entrega un **flujo**, no mensajes: la aplicación debe delimitar dónde empieza y termina cada uno.
+
+Errores típicos a nivel de socket: `connection refused` (nadie escucha en ese puerto), `connection timed out` (no llega respuesta, a menudo un firewall) y `connection reset` (el otro extremo cortó).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Agotar puertos con conexiones cortas">
+
+Un servicio abre una conexión nueva a la API de pagos por cada petición y la cierra. Con 2 000 peticiones por segundo, miles de conexiones quedan en `TIME_WAIT` y aparecen errores al abrir nuevas. Un pool de conexiones persistentes elimina el problema y además ahorra el saludo inicial en cada petición.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Suponer que un `send` exitoso significa que el otro lado recibió y procesó el dato.
+- Leer de un socket esperando recibir un mensaje completo por llamada.
+- No configurar timeouts de conexión y de lectura.
+
+## Relaciones
+
+- **Alternativa sin conexión:** [UDP](/theory/datos-comunicacion/redes-protocolos/udp/).
+- **Lo usan:** [HTTP](/theory/datos-comunicacion/redes-protocolos/http/), [TLS](/theory/datos-comunicacion/redes-protocolos/tls/) y [WebSocket](/theory/datos-comunicacion/redes-protocolos/websocket/).
+- **En diseño:** [timeouts explícitos](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/).
+
+## Fuentes
+
+- [RFC 9293 — Transmission Control Protocol](https://www.rfc-editor.org/rfc/rfc9293).
+- Kurose y Ross, *Computer Networking*, 8.ª ed., capítulo 3.

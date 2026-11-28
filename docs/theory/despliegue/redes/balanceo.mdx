@@ -3,7 +3,59 @@ title: Balanceo
 description: Distribución de tráfico entre instancias o destinos disponibles.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-El balanceo reparte solicitudes y puede aportar comprobaciones de salud, terminación TLS y alta disponibilidad.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Balanceo en 30 segundos">
+
+- Un **balanceador de carga** reparte las peticiones entre varias instancias de un servicio y deja de enviar a las que no responden.
+- Los de **capa 4** reparten conexiones TCP/UDP; los de **capa 7** entienden HTTP y pueden enrutar por ruta, cabecera o host, y terminar TLS.
+- Es la pieza que permite escalar horizontalmente y desplegar sin cortar el servicio.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Balanceo">
+
+Un **balanceador** es un proxy (hardware, software o servicio gestionado) que recibe tráfico en un punto de entrada y lo distribuye entre destinos sanos según un algoritmo.
+
+</KnowledgeBlock>
+
+## Opciones
+
+| Aspecto | Opciones |
+|---|---|
+| Capa | 4 (TCP/UDP) o 7 (HTTP/gRPC) |
+| Algoritmo | round robin, menos conexiones, hash por cliente |
+| Salud | comprobaciones activas a `/salud` y retirada automática |
+| TLS | terminar en el balanceador o pasar hasta el destino |
+| Sesiones | preferir servicios sin estado frente a la afinidad (*sticky sessions*) |
+| Drenaje | dejar terminar las peticiones en curso antes de retirar una instancia |
+
+Ejemplos: Nginx, HAProxy, Envoy, y servicios gestionados como ALB/NLB de AWS o los balanceadores de Kubernetes (Service e Ingress).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un despliegue sin cortes">
+
+Al desplegar una versión nueva, el balanceador deja de enviar tráfico a cada instancia vieja (drenaje de 30 segundos), espera a que la nueva pase la comprobación de salud y solo entonces la incluye. Los estudiantes no ven errores durante el despliegue.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Comprobaciones de salud que solo miran si el proceso existe.
+- Afinidad de sesión que impide repartir carga y perder instancias.
+- Timeouts del balanceador inferiores al de las operaciones legítimas largas.
+
+## Relaciones
+
+- **En diseño:** [Balanceo de carga](/theory/diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga/) y [Health check](/theory/diseno-arquitectura/patrones/observabilidad/health-check/).
+- **Sin estado:** [Stateless](/theory/diseno-arquitectura/principios/escalabilidad/stateless/).
+- **En AWS:** [DNS, balanceo y CDN](/theory/nube/aws/03-redes/03-dns-balanceo-y-cdn/).
+
+## Fuentes
+
+- [NGINX — HTTP Load Balancing](https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/).
+- [AWS — Elastic Load Balancing](https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html).

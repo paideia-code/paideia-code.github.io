@@ -1,0 +1,72 @@
+---
+title: Terraform
+description: Herramienta declarativa para aprovisionar y gestionar infraestructura.
+sidebar_position: 4
+slug: /tecnologias/herramientas-infraestructura/terraform
+---
+
+<ContentMeta area="Despliegue y operación" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Terraform en 30 segundos">
+
+- **Terraform** describe infraestructura en **HCL** y la crea en cualquier proveedor que tenga un *provider* (AWS, Azure, GCP, Kubernetes, GitHub…).
+- Su ciclo es `init`, `plan` (qué cambiará) y `apply` (aplicarlo); el **estado** guarda la correspondencia entre el código y los recursos reales.
+- **OpenTofu** es una bifurcación de código abierto compatible.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Terraform">
+
+**Terraform**, de HashiCorp, es una herramienta declarativa de infraestructura como código. Construye un grafo de dependencias entre recursos y calcula el orden de creación, modificación y destrucción.
+
+</KnowledgeBlock>
+
+## Ejemplo
+
+```hcl
+resource "aws_s3_bucket" "certificados" {
+  bucket = "paideia-certificados-${var.entorno}"
+}
+
+resource "aws_s3_bucket_public_access_block" "certificados" {
+  bucket                  = aws_s3_bucket.certificados.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+```
+
+| Concepto | Para qué |
+|---|---|
+| Provider | conecta con una API (AWS, GitHub…) |
+| Resource / data | crear recursos / leer existentes |
+| Variables y outputs | parametrizar y exponer valores |
+| Módulos | reutilizar bloques de infraestructura |
+| Estado remoto con bloqueo | trabajar en equipo sin corromper el estado |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un plan que avisa">
+
+Un cambio de nombre en un recurso de base de datos aparece en el `plan` como «destruir y crear». Leer el plan en la pull request evita borrar la base de producción; se usa un bloque `moved` para renombrar sin recrear.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Estado local en el portátil de alguien.
+- Aplicar sin revisar el plan.
+- Secretos en texto plano en variables o en el estado sin cifrar.
+
+## Relaciones
+
+- **Práctica:** [Infraestructura como código](/theory/despliegue/infraestructura/infraestructura-como-codigo/).
+- **Alternativa de configuración:** [Ansible](/theory/tecnologias/herramientas-infraestructura/ansible/).
+
+## Fuentes
+
+- [HashiCorp — Terraform Documentation](https://developer.hashicorp.com/terraform/docs).
+- [OpenTofu — Documentation](https://opentofu.org/docs/).

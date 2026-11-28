@@ -1,0 +1,107 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Estilo de arquitectura
+title: "Microkernel (plugins)"
+description: "Un núcleo pequeño y estable al que se agregan funcionalidades como plugins a través de puntos de extensión."
+sidebar_position: 3
+learning_id: design-sistemas-microkernel
+learning_type: lección
+---
+
+import {briefBank} from './microkernel-questions';
+import {microkernelExample} from '@site/src/data/examples/sistemas';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="arquitectura" />
+
+<KnowledgeBlock kind="summary" title="Microkernel en 30 segundos">
+
+- Un **núcleo** mínimo contiene lo esencial y define **puntos de extensión**.
+- Las funcionalidades variables se agregan como **plugins** que implementan esos puntos.
+- El núcleo no conoce los plugins concretos: se descubren o registran al iniciar.
+
+</KnowledgeBlock>
+
+## El problema
+
+Cada universidad que usa la plataforma quiere algo distinto: una exige integrarse con su sistema de notas, otra quiere un tipo de evaluación con código ejecutable, otra un método de pago local. Si cada pedido se programa dentro del producto, el código se llena de `if (universidad == ...)` y cada cliente recibe funcionalidades que no usa.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Microkernel">
+La **arquitectura de microkernel** (o de *plugins*) separa un **núcleo** estable, con la funcionalidad mínima, de un conjunto de **plugins** independientes que la amplían. El núcleo expone puntos de extensión y un registro; los plugins se conectan sin que el núcleo cambie. Mark Richards la describe como uno de los estilos clásicos de arquitectura.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph Núcleo
+    K[Plataforma de cursos<br/>cursos, inscripciones, usuarios]
+    R[(Registro de plugins)]
+    E1{{TipoDeEvaluacion}}
+    E2{{MedioDePago}}
+    E3{{ExportadorDeNotas}}
+  end
+  P1[Evaluación con código] -.implementa.-> E1
+  P2[Pago con Webpay] -.implementa.-> E2
+  P3[Exportar a sistema U. de Chile] -.implementa.-> E3
+  K --> R
+```
+
+Los puntos de extensión son contratos, normalmente interfaces o eventos, que el núcleo define y los plugins implementan. El núcleo descubre los plugins disponibles (por configuración, por un registro o con mecanismos como `ServiceLoader` en Java) y los usa sin conocer sus clases.
+
+Es el estilo de los navegadores, los IDE (VS Code, IntelliJ, Eclipse), los sistemas de gestión de contenidos y herramientas como Docusaurus, Webpack o ESLint. También aparece dentro de sistemas más grandes: un módulo puede ser un microkernel aunque el resto no lo sea.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un punto de extensión para medios de pago"
+  java={microkernelExample.java}
+  typescript={microkernelExample.typescript}
+/>
+
+El contrato del punto de extensión es la pieza más delicada. Cada plugin existente depende de él, así que debe evolucionar de forma [compatible](/theory/diseno-arquitectura/principios/interoperabilidad/evolucion-compatible/) y con versiones. También hay que decidir cuánto se confía en un plugin: uno de terceros puede necesitar aislamiento (otro proceso, permisos limitados).
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El producto se adapta a muchos clientes con necesidades distintas. | Todas las funcionalidades son para todos los usuarios. |
+| Terceros o equipos externos deben poder extender el sistema. | Los puntos de extensión no son claros y cambiarían a menudo. |
+| El núcleo es estable y lo variable está bien delimitado. | Los plugins necesitan comunicarse mucho entre sí: el núcleo termina siendo un bus complejo. |
+
+## Errores comunes
+
+- **Núcleo que crece** hasta incluir lógica de cada plugin.
+- **Contratos de extensión inestables**, que rompen los plugins en cada versión.
+- **Plugins que dependen unos de otros** sin que el núcleo lo gestione.
+- **Ejecutar plugins de terceros sin aislamiento** ni límites de permisos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Microkernel">
+Ganamos **extensibilidad** y un producto que se adapta sin bifurcarse. Pagamos con el diseño y la estabilidad de los contratos de extensión, y con pruebas que deben cubrir muchas combinaciones de plugins.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Aplica:** [abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/) a escala de sistema.
+- **Se construye con:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/), [Abstract Factory](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/abstract-factory/) y [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/).
+- **Alternativa:** [monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/), cuando los módulos son internos y no extensibles por terceros.
+- **Exige:** [evolución compatible](/theory/diseno-arquitectura/principios/interoperabilidad/evolucion-compatible/) de los contratos.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Mark Richards y Neal Ford, *Fundamentals of Software Architecture*, O'Reilly, 2020, capítulo 12.
+- [Mark Richards — Software Architecture Patterns](https://www.oreilly.com/library/view/software-architecture-patterns/9781491971437/), O'Reilly, 2015.
+- [Java — ServiceLoader](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ServiceLoader.html).

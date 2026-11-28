@@ -1,9 +1,59 @@
 ---
-title: Serverless
+title: "Serverless"
 description: Modelo de ejecución donde la plataforma gestiona gran parte de la infraestructura.
-sidebar_position: 4
+sidebar_position: 3
 ---
-<UnderConstruction />
 
-Serverless permite ejecutar funciones o servicios sin administrar directamente servidores, aunque mantiene decisiones operativas importantes.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Serverless en 30 segundos">
+
+- En **serverless**, la plataforma ejecuta tu código **bajo demanda** y escala automáticamente, incluso a cero; no gestionas servidores.
+- Se paga por uso (invocaciones y tiempo de ejecución), lo que favorece cargas variables o esporádicas.
+- A cambio: **arranques en frío**, límites de duración y memoria, y más dependencia del proveedor.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Serverless">
+
+**Serverless** es un modelo de ejecución en el que el proveedor asigna recursos dinámicamente para cada evento o petición. Incluye funciones (FaaS, como AWS Lambda) y contenedores gestionados con escala a cero (como Cloud Run).
+
+</KnowledgeBlock>
+
+## Cuándo encaja
+
+| Encaja | No encaja |
+|---|---|
+| tráfico irregular o con picos | carga constante y alta (sale más caro) |
+| procesar eventos (archivos subidos, mensajes) | procesos largos de horas |
+| tareas programadas | latencia muy estricta en frío |
+| prototipos y APIs pequeñas | conexiones persistentes (WebSocket) sin soporte específico |
+
+Cuidados propios: conexiones a bases de datos (muchas instancias pueden agotar el límite; usar un proxy de conexiones), idempotencia (los eventos pueden repetirse) y límites de concurrencia para no saturar dependencias.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Miniaturas de imágenes">
+
+Cada vez que un docente sube una imagen a un curso, una función genera miniaturas. Hay picos los lunes y casi nada el fin de semana. La función escala sola con los picos y no cuesta nada cuando no hay subidas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Funciones que abren una conexión nueva a la base de datos en cada invocación.
+- Lógica de negocio dispersa en decenas de funciones sin estructura.
+- No limitar la concurrencia frente a dependencias frágiles.
+
+## Relaciones
+
+- **Arquitectura:** [Serverless](/theory/diseno-arquitectura/arquitectura/serverless/).
+- **En AWS:** [AWS Lambda](/theory/nube/aws/06-aplicaciones/01-lambda/).
+- **Arranque:** [Lenguajes compilados e interpretados](/theory/programacion-lenguajes/lenguajes/compilados-interpretados/).
+
+## Fuentes
+
+- [CNCF — Serverless Whitepaper](https://github.com/cncf/wg-serverless/tree/master/whitepapers/serverless-overview).
+- [AWS Lambda — Developer Guide](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html).

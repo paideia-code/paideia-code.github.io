@@ -3,9 +3,58 @@ title: Refinamiento
 description: Clarificación y preparación colaborativa del trabajo futuro.
 sidebar_position: 1
 ---
-<UnderConstruction />
 
-# Refinamiento
+<ContentMeta area="Metodologías y prácticas" level="básico" type="concepto" />
 
-El refinamiento reduce incertidumbre al aclarar alcance, dependencias y criterios antes de ejecutar trabajo.
+<KnowledgeBlock kind="summary" title="Refinamiento en 30 segundos">
 
+- El **refinamiento** prepara el trabajo futuro: aclara el problema, divide elementos grandes, añade criterios de aceptación y descubre dependencias y riesgos.
+- Es una actividad **continua** y colaborativa entre negocio, desarrollo y pruebas, no una reunión para estimar.
+- Un elemento está listo para empezar cuando el equipo entiende qué resolver y cómo sabrá que lo resolvió.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Refinamiento">
+
+El **refinamiento del backlog** es el acto de añadir detalle, estimaciones y orden a los elementos de trabajo pendientes para que puedan seleccionarse en una planificación.
+
+</KnowledgeBlock>
+
+## Qué produce
+
+| Resultado | Ejemplo |
+|---|---|
+| Problema claro | «los estudiantes no saben por qué se rechaza su inscripción» |
+| Criterios de aceptación | ejemplos Dado, Cuando, Entonces |
+| Tamaño adecuado | partes que caben en pocos días |
+| Dependencias | «necesita el nuevo endpoint de prerrequisitos» |
+| Preguntas abiertas | qué pasa con inscripciones condicionales |
+
+Técnicas útiles: *Example Mapping* (reglas, ejemplos y preguntas), *Story Mapping* (recorrido del usuario) y dividir por reglas, por datos o por flujo en lugar de por capas técnicas.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Dividir una historia grande">
+
+«Rediseñar la inscripción» no cabe en un sprint. Refinándola salen partes verticales: «ver el motivo de rechazo», «inscribirse en lista de espera», «inscripción condicional», cada una con sus ejemplos y entregable por separado.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Refinar solo con desarrolladores.
+- Elementos que llegan a la planificación sin criterios de aceptación.
+- Dividir por capas («hacer el backend», «hacer el frontend»).
+
+## Relaciones
+
+- **Produce:** [Criterios de aceptación](/theory/testing-calidad/fundamentos/criterios-aceptacion/).
+- **Alimenta:** [Planificación](/theory/metodologias-practicas/colaboracion/planificacion/).
+- **Ejemplos:** [BDD](/theory/testing-calidad/practicas/bdd/).
+
+## Fuentes
+
+- [La Guía de Scrum — Product Backlog Refinement](https://scrumguides.org/scrum-guide.html#product-backlog).
+- Matt Wynne, [«Introducing Example Mapping»](https://cucumber.io/blog/bdd/example-mapping-introduction/), 2015.

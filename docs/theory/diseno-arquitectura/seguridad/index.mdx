@@ -1,0 +1,33 @@
+---
+title: Seguridad
+description: "Técnicas para proteger entradas, identidades, sesiones, datos y secretos."
+sidebar_position: 13
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Seguridad"
+  description="Técnicas para proteger entradas, identidades, sesiones, datos y secretos."
+/>
+
+La seguridad empieza por saber qué se protege y de quién: por eso la sección abre con el modelado de amenazas. Luego sigue el recorrido de una petición: validar lo que entra, controlar quién la hace y qué puede hacer, y proteger los datos y secretos que toca.
+
+## Temas
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Modelado de amenazas](/theory/diseno-arquitectura/tecnicas/seguridad/modelado-amenazas/) | Técnica | Pensar de forma sistemática qué puede salir mal en un diseño antes de construirlo, y decidir qué hacer con cada riesgo. |
+| [Validación de entradas en límites de confianza](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/) | Técnica | Comprobar tipo, forma y rango de todo lo que entra desde fuera, en el punto donde entra, antes de usarlo. |
+| [Consultas parametrizadas](/theory/diseno-arquitectura/tecnicas/seguridad/consultas-parametrizadas/) | Técnica | Enviar los datos a la base separados del texto de la consulta, para que nunca se interpreten como código SQL. |
+| [Codificación de salida según el contexto](/theory/diseno-arquitectura/tecnicas/seguridad/codificacion-salida/) | Técnica | Codificar los datos al insertarlos en HTML, atributos, JavaScript o URLs, para que el navegador los trate como texto y no como código. |
+| [Control de acceso por roles, atributos y relaciones](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/) | Técnica | Decidir en el servidor si cada usuario puede hacer cada acción sobre cada recurso, con un modelo de permisos explícito. |
+| [Autenticación multifactor](/theory/diseno-arquitectura/tecnicas/seguridad/autenticacion-multifactor/) | Técnica | Pedir más de un tipo de prueba de identidad al iniciar sesión, para que una contraseña robada no baste para entrar. |
+| [Gestión segura de sesiones](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-sesiones/) | Técnica | Crear, proteger, renovar y terminar las sesiones de los usuarios para que nadie pueda robarlas ni reutilizarlas. |
+| [Almacenamiento de contraseñas mediante hash](/theory/diseno-arquitectura/tecnicas/seguridad/hash-contrasenas/) | Técnica | Guardar las contraseñas con un algoritmo lento y con sal, para que una filtración de la base no revele las contraseñas. |
+| [Phantom Token](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/) | Patrón | Entregar a los clientes tokens opacos y convertirlos en el gateway en tokens con datos, para no exponer información ni perder la revocación. |
+| [Cifrado de datos almacenados](/theory/diseno-arquitectura/tecnicas/seguridad/cifrado-datos/) | Técnica | Cifrar los datos en disco y, para los más sensibles, en la aplicación, gestionando bien las claves. |
+| [Protección del transporte mediante TLS](/theory/diseno-arquitectura/tecnicas/seguridad/tls/) | Técnica | Cifrar y autenticar toda comunicación por red con TLS, también dentro de la red interna. |
+| [Gestión de secretos](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-secretos/) | Técnica | Guardar contraseñas, claves y tokens fuera del código, con acceso mínimo, auditoría y rotación. |

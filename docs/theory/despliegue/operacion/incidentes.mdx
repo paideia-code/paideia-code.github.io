@@ -3,7 +3,63 @@ title: Incidentes
 description: Gestión coordinada de eventos que degradan o interrumpen un servicio.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-La gestión de incidentes prioriza restaurar el servicio, coordinar decisiones y aprender del evento.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Incidentes en 30 segundos">
+
+- Un **incidente** es una interrupción o degradación del servicio que requiere una respuesta coordinada.
+- La prioridad es **mitigar** (restaurar el servicio), no encontrar la causa: revertir, desactivar, desviar tráfico.
+- Se organiza con roles claros (responsable del incidente, comunicación, operaciones), un canal único y, al final, un **postmortem sin culpables**.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Incidentes">
+
+La **gestión de incidentes** es el proceso de detectar, responder, comunicar, resolver y aprender de los eventos que afectan a la disponibilidad, rendimiento o seguridad de un servicio.
+
+</KnowledgeBlock>
+
+## Ciclo
+
+| Fase | Qué se hace |
+|---|---|
+| Detección | alerta o aviso de usuarios |
+| Clasificación | severidad según impacto |
+| Respuesta | abrir canal, asignar roles, mitigar |
+| Comunicación | estado a usuarios e interesados a intervalos regulares |
+| Resolución | servicio restaurado y estable |
+| Postmortem | cronología, causas, qué funcionó, acciones con responsable |
+
+| Severidad (ejemplo) | Criterio |
+|---|---|
+| SEV1 | servicio principal caído para todos |
+| SEV2 | función importante degradada o una parte de usuarios afectada |
+| SEV3 | impacto menor con alternativa |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Mitigar primero">
+
+Durante la apertura de inscripciones, los errores suben al 30 % tras un despliegue. En lugar de depurar en caliente, el responsable ordena revertir: en 4 minutos el servicio se recupera. La causa (una consulta sin índice) se investiga después y el postmortem añade una prueba de rendimiento al pipeline.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Buscar la causa raíz antes de mitigar.
+- Varias personas haciendo cambios sin coordinación.
+- Postmortems que buscan culpables.
+
+## Relaciones
+
+- **Mitigación:** [Rollback](/theory/despliegue/operacion/rollback/) y [Degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Aprender:** [Retrospectivas](/theory/metodologias-practicas/colaboracion/retrospectivas/).
+- **Detección:** [Alertas](/theory/despliegue/operacion/alertas/).
+
+## Fuentes
+
+- [Google SRE Book — Managing Incidents](https://sre.google/sre-book/managing-incidents/).
+- [PagerDuty — Incident Response Documentation](https://response.pagerduty.com/).

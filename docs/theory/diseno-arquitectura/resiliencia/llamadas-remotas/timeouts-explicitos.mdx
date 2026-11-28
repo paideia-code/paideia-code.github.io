@@ -1,0 +1,111 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos
+title: "Timeouts explícitos"
+description: "Poner un límite de espera a cada llamada remota, para que un servicio lento no deje al resto esperando indefinidamente."
+sidebar_position: 1
+learning_id: design-tecnicas-resiliencia-timeouts-explicitos
+learning_type: técnica
+---
+
+import {briefBank} from './timeouts-explicitos-questions';
+import {timeoutExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Timeouts explícitos en 30 segundos">
+
+- Toda llamada por red debe tener un **límite de tiempo**: conexión, lectura y total.
+- Sin timeout, un servicio lento retiene hilos y conexiones hasta agotarlos, y el fallo se propaga.
+- Los timeouts deben ser **coherentes en la cadena**: cada salto, menor que el de quien lo llama.
+
+</KnowledgeBlock>
+
+## El problema
+
+El servicio de valoraciones empieza a tardar 60 segundos por un problema de su base de datos. La API llama a valoraciones sin timeout (el cliente HTTP por defecto espera indefinidamente). En dos minutos, los 200 hilos de la API están esperando a valoraciones, y la API deja de responder **todo**, incluida la inscripción, que no tiene nada que ver con valoraciones.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Timeouts explícitos">
+Un **timeout explícito** es el tiempo máximo que un componente está dispuesto a esperar una respuesta. Al vencer, abandona la espera, libera los recursos y trata el resultado como desconocido. Michael Nygard lo considera el primer patrón de estabilidad: sin él, ningún otro funciona.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant W as Web (timeout 5 s)
+  participant API as API (timeout 1 s)
+  participant V as Valoraciones
+  W->>API: GET /cursos/42
+  API->>V: GET /valoraciones (≤ 500 ms)
+  Note over V: lento…
+  API--xV: timeout a los 500 ms
+  API-->>W: 200 sin valoración (en 600 ms)
+```
+
+Hay varios timeouts distintos y conviene configurarlos todos:
+
+| Timeout | Qué limita | Valor orientativo |
+|---|---|---|
+| **De conexión** | Cuánto esperar para establecer la conexión. | Corto: 100–500 ms en red interna. |
+| **De lectura** | Cuánto esperar entre bytes de la respuesta. | Según la operación. |
+| **Total o *deadline*** | Toda la operación, incluidos reintentos. | El presupuesto que tiene quien llama. |
+| **De la conexión al pool** | Cuánto esperar por una conexión libre del pool. | Corto: si no hay, fallar rápido. |
+
+Cómo elegir el valor: medir la latencia real (p99) y poner el timeout un poco por encima. Un timeout de 30 s «por si acaso» no protege de nada. Y en una cadena, cada salto necesita **menos** tiempo que su llamador; si no, el llamador abandona mientras el llamado sigue trabajando. Una técnica es propagar el *deadline*: «me quedan 800 ms», y cada salto usa lo que queda.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Timeouts de conexión, lectura y total"
+  java={timeoutExample.java}
+  typescript={timeoutExample.typescript}
+/>
+
+El timeout solo dice «dejé de esperar», no «la operación falló». Si la llamada cambiaba algo (un cobro), el otro lado pudo completarla. Antes de reintentar hay que asegurarse de que sea [idempotente](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/).
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Siempre que haya una llamada por red, a una base de datos o a un recurso compartido. | Nunca está de más; lo que varía es el valor. |
+| Llamas a servicios cuya latencia no controlas. | — |
+| Tienes un presupuesto de tiempo para responder al usuario. | — |
+
+## Errores comunes
+
+- **Usar los valores por defecto** de las librerías, que a menudo son infinitos o de minutos.
+- **Timeouts mayores que los del llamador**, de modo que el trabajo continúa cuando nadie espera la respuesta.
+- **Tratar el timeout como fallo seguro** y ejecutar compensaciones de algo que pudo completarse.
+- **Olvidar el timeout del pool** de conexiones.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Timeouts explícitos">
+Ganamos **fallos acotados**: un servicio lento no arrastra a los demás. Pagamos con resultados desconocidos que hay que manejar y con el riesgo de abandonar operaciones que habrían terminado un poco más tarde.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Base de:** [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/) y [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/).
+- **Se combina con:** [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Exige:** [idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/) para reintentar.
+- **Principio:** [limitar la propagación de fallos](/theory/diseno-arquitectura/principios/resiliencia/limitar-propagacion-fallos/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Michael T. Nygard, *Release It!*, 2.ª ed., Pragmatic Bookshelf, 2018, capítulo 5.
+- [AWS Builders' Library — Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/).
+- [gRPC — Deadlines](https://grpc.io/docs/guides/deadlines/).

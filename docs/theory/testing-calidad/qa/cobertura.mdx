@@ -3,9 +3,56 @@ title: Cobertura
 description: Medida de qué partes del código o comportamiento ejercen las pruebas.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Cobertura
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-La cobertura aporta una señal de alcance, pero no demuestra por sí sola que las pruebas sean adecuadas.
+<KnowledgeBlock kind="summary" title="Cobertura en 30 segundos">
 
+- La **cobertura** mide qué parte del código (líneas, ramas, condiciones) se **ejecuta** durante las pruebas.
+- Una cobertura baja señala código sin probar; una alta **no** garantiza que las pruebas comprueben lo correcto.
+- Úsala para encontrar huecos en código importante, no como objetivo a perseguir.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Cobertura">
+
+La **cobertura de código** es el porcentaje de elementos del código (sentencias, ramas, funciones, condiciones) ejercitados por un conjunto de pruebas.
+
+</KnowledgeBlock>
+
+## Tipos
+
+| Tipo | Mide | Ejemplo de hueco que revela |
+|---|---|---|
+| Sentencias / líneas | líneas ejecutadas | una función nunca llamada |
+| Ramas | cada salida de `if` y `switch` | el `else` nunca probado |
+| Condiciones | cada subcondición verdadera y falsa | `a && b` con `b` siempre verdadero |
+| Funciones | funciones llamadas | código muerto |
+
+Un objetivo razonable es exigir que el **código nuevo** tenga buena cobertura de ramas, en lugar de una cifra global que incentiva pruebas vacías.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El 85 % engañoso">
+
+El proyecto exige 85 % de cobertura. Para llegar, se añaden pruebas que llaman a los getters y constructores. La cobertura sube; el cálculo de becas, el código más delicado, sigue con su rama de «beca parcial» sin probar. Revisar el informe por ramas en los módulos críticos reorienta el esfuerzo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Fijar un porcentaje global como objetivo.
+- Confundir «ejecutado» con «verificado».
+
+## Relaciones
+
+- **Mejor medida de calidad de pruebas:** [Pruebas de mutación](/theory/testing-calidad/tipos-pruebas/mutacion/).
+- **Herramientas:** [Herramientas de cobertura](/theory/tecnologias/herramientas-testing/coverage-tools/).
+- **Problema:** [Falsos negativos](/theory/testing-calidad/problemas/falsos-negativos/).
+
+## Fuentes
+
+- [Martin Fowler — Test Coverage](https://martinfowler.com/bliki/TestCoverage.html).
+- [Google Testing Blog — Code Coverage Best Practices](https://testing.googleblog.com/2020/08/code-coverage-best-practices.html).

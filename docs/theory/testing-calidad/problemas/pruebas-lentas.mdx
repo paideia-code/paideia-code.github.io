@@ -3,9 +3,58 @@ title: Pruebas lentas
 description: Pruebas cuyo coste retrasa el feedback del equipo.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Pruebas lentas
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Las pruebas lentas deben medirse y optimizarse sin eliminar la evidencia que aporta su alcance.
+<KnowledgeBlock kind="summary" title="Pruebas lentas en 30 segundos">
 
+- Las **pruebas lentas** retrasan el feedback: si tardan 40 minutos, se ejecutan menos y los defectos se descubren tarde.
+- Causas habituales: demasiadas pruebas E2E, levantar el contexto completo en cada prueba, esperas fijas, datos voluminosos y ejecución secuencial.
+- Se mejoran **midiendo** cuáles tardan más y atacando esas primero.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas lentas">
+
+Una prueba (o un conjunto) es **lenta** cuando su duración reduce la frecuencia con que el equipo la ejecuta o el tiempo de respuesta ante un cambio.
+
+</KnowledgeBlock>
+
+## Palancas
+
+| Palanca | Efecto |
+|---|---|
+| Bajar comprobaciones al nivel unitario | de segundos a milisegundos |
+| Reutilizar contexto y contenedores entre pruebas | menos arranques |
+| Ejecutar en paralelo | aprovechar núcleos y máquinas |
+| Ejecutar primero lo afectado por el cambio | feedback temprano |
+| Quitar `sleep` | esperar condiciones |
+| Datos mínimos | menos preparación |
+
+Objetivo orientativo: las pruebas que se ejecutan en cada cambio deberían terminar en **menos de 10 minutos**; las más largas, en una etapa posterior del pipeline.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="De 35 a 7 minutos">
+
+El informe de duración muestra que el 70 % del tiempo lo consumen 30 pruebas que arrancan la aplicación completa para comprobar validaciones. Moviendo esas validaciones a pruebas unitarias y reutilizando un contenedor de base de datos para el resto, el conjunto baja de 35 a 7 minutos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Aceptar la lentitud como inevitable.
+- Paralelizar pruebas que comparten estado y volverlas inestables.
+
+## Relaciones
+
+- **Reparto:** [Pirámide de pruebas](/theory/testing-calidad/fundamentos/test-pyramid/).
+- **Herramientas:** [Test runners](/theory/tecnologias/herramientas-testing/test-runners/).
+- **Pipeline:** [Pipelines](/theory/despliegue/entrega-continua/pipelines/).
+
+## Fuentes
+
+- [Martin Fowler — The Practical Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html).
+- [Gradle — Test execution and parallelism](https://docs.gradle.org/current/userguide/performance.html#parallel_test_execution).

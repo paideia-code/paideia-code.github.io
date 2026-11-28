@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+slug: /diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias
+title: Inyección de dependencias
+description: "Que un objeto reciba desde fuera los colaboradores que necesita, en lugar de crearlos él mismo, para poder combinarlo y probarlo libremente."
+sidebar_position: 4
+learning_id: design-dependency-injection
+learning_type: lección
+---
+
+import {dependencyInjectionBank} from './inyeccion-dependencias-questions';
+import {inyeccionDependenciasExample} from '@site/src/data/examples/aplicacion';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Inyección de dependencias en 30 segundos">
+
+- Con **inyección de dependencias**, un objeto **declara** lo que necesita (normalmente en su constructor) y **alguien de fuera** se lo entrega.
+- El objeto no sabe qué implementación concreta recibe: en producción, la real; en pruebas, una en memoria.
+- Las piezas se arman en un **punto de composición**, a mano o con un contenedor (Spring, NestJS).
+
+</KnowledgeBlock>
+
+## El problema
+
+`InscripcionServicio` crea dentro de su constructor un `SeccionesPostgres(new DataSource(URL))` y un `CobrosTransbank(CLAVE)`. Para probar la regla de lista de espera hay que tener PostgreSQL y una clave del proveedor de pagos. Para usar otro proveedor en una universidad socia, hay que modificar el servicio.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Inyección de dependencias">
+La **inyección de dependencias** (término de Martin Fowler, 2004) es una técnica en la que un objeto recibe sus dependencias desde fuera en lugar de construirlas o buscarlas. Es la forma más común de aplicar la [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/) y la **inversión de control**: no es el objeto quien controla la creación de sus colaboradores.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  C["Punto de composición<br/>(main / contenedor)"] -->|crea| R[SeccionesPostgres]
+  C -->|crea| P[CobrosTransbank]
+  C -->|"crea e inyecta R y P"| S[InscripcionServicio]
+  T["Prueba"] -->|"inyecta en memoria"| S2[InscripcionServicio]
+```
+
+Formas de inyectar:
+
+| Forma | Cómo | Cuándo |
+|---|---|---|
+| **Por constructor** | Las dependencias son parámetros del constructor. | **Por defecto**: el objeto nace completo y sus dependencias son visibles e inmutables. |
+| Por método (*setter*) | Se asignan después de crear el objeto. | Dependencias opcionales o con ciclos inevitables. |
+| Por parámetro | Se pasan en cada llamada. | Dependencias que cambian por llamada (el reloj de una operación concreta). |
+
+Inyección sin contenedor (**manual**) es perfectamente válida: un `main` que crea los objetos en orden. Un **contenedor** (Spring, Guice, NestJS, InversifyJS) automatiza ese armado, gestiona ciclos de vida (singleton, por petición) y configuraciones por entorno.
+
+Antipatrones: el **Service Locator** (el objeto pide sus dependencias a un registro global: oculta lo que necesita), la **inyección por campo** con anotaciones (no se puede crear el objeto sin el contenedor) y constructores con **diez dependencias** (señal de que la clase hace demasiado).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Constructor, composición y prueba"
+  java={inyeccionDependenciasExample.java}
+  typescript={inyeccionDependenciasExample.typescript}
+/>
+
+El servicio no cambió para soportar otro proveedor de pagos ni para ser probado: cambió **quién lo arma**. Inyectar el reloj permite probar exactamente el último minuto antes del cierre de inscripciones.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Un objeto usa colaboradores con implementaciones intercambiables. | Las dependencias son valores simples o de la librería estándar sin variantes. |
+| Quieres probar sin infraestructura. | — |
+| La aplicación tiene varios entornos o variantes. | — |
+
+## Errores comunes
+
+- **Service Locator** o registros globales.
+- **Inyección por campo** que obliga a usar el contenedor en las pruebas.
+- **Constructores con demasiadas dependencias.**
+- **Crear dependencias con `new`** dentro de la lógica.
+- **Configuración del contenedor dispersa** y difícil de seguir.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Inyección de dependencias">
+Ganamos **objetos combinables y fáciles de probar**, con dependencias visibles. Pagamos con un punto de composición que mantener y, con contenedores, algo de «magia» que hay que aprender.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Aplica:** [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/).
+- **Arquitecturas:** [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) y [clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+- **Entorno:** [aislar dependencias del entorno](/theory/diseno-arquitectura/principios/portabilidad/aislar-dependencias-entorno/).
+- **Patrón relacionado:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={dependencyInjectionBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — Inversion of Control Containers and the Dependency Injection pattern](https://martinfowler.com/articles/injection.html), 2004.
+- Mark Seemann y Steven van Deursen, *Dependency Injection Principles, Practices, and Patterns*, Manning, 2019.
+- [Spring — Dependency Injection](https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html).

@@ -3,9 +3,61 @@ title: Programación declarativa
 description: Paradigma que expresa qué resultado se desea sin detallar todos los pasos.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Programación declarativa
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-La programación declarativa describe propiedades o resultados deseados y deja al lenguaje o runtime decidir parte del procedimiento.
+<KnowledgeBlock kind="summary" title="Programación declarativa en 30 segundos">
 
+- La **programación declarativa** describe **qué** resultado se quiere y deja al sistema decidir **cómo** obtenerlo.
+- Ejemplos: SQL, HTML, CSS, expresiones regulares, configuraciones de infraestructura y la programación funcional y lógica.
+- Suele ser más corta y fácil de razonar; a cambio, controlas menos el rendimiento y los detalles.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Programación declarativa">
+
+La **programación declarativa** expresa la lógica de un cálculo sin describir su flujo de control. El programa es una especificación del resultado; un motor (base de datos, navegador, orquestador) la ejecuta.
+
+</KnowledgeBlock>
+
+## Imperativo frente a declarativo
+
+```ts
+// imperativo
+const resultado = [];
+for (const c of cursos) if (c.cupos > 0) resultado.push(c.nombre);
+
+// declarativo
+const resultado2 = cursos.filter(c => c.cupos > 0).map(c => c.nombre);
+```
+
+```sql
+SELECT nombre FROM curso WHERE cupos > 0;
+```
+
+En SQL ni siquiera decimos si se usa un índice; el planificador lo decide. En Kubernetes o Terraform declaramos el **estado deseado** y la herramienta calcula las acciones para alcanzarlo.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Infraestructura declarada">
+
+Declarar «quiero 3 réplicas del servicio de inscripciones» en lugar de escribir un script que arranque servidores uno a uno tiene una ventaja clave: si una réplica muere, el sistema detecta la diferencia con el estado deseado y la recrea, sin que nadie ejecute de nuevo el script.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Pensar que declarativo implica eficiente: una consulta SQL mal planteada sigue siendo lenta.
+- Esconder lógica imperativa compleja dentro de una configuración «declarativa» (plantillas con bucles y condiciones anidadas).
+
+## Relaciones
+
+- **Formas:** [Programación funcional](/theory/programacion-lenguajes/paradigmas/funcional/), [lógica](/theory/programacion-lenguajes/paradigmas/logico/) y [lenguajes de dominio específico](/theory/programacion-lenguajes/lenguajes/lenguajes-dominio-especifico/).
+- **En infraestructura:** [Infraestructura como código](/theory/despliegue/infraestructura/infraestructura-como-codigo/).
+
+## Fuentes
+
+- Peter Van Roy y Seif Haridi, *Concepts, Techniques, and Models of Computer Programming*, MIT Press, 2004, capítulo 2.
+- [Kubernetes — Declarative management](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/).

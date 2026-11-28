@@ -3,9 +3,56 @@ title: Aseguramiento de calidad
 description: Actividades preventivas que hacen más fiable el proceso.
 sidebar_position: 1
 ---
-<UnderConstruction />
 
-# Aseguramiento de calidad
+<ContentMeta area="Testing y calidad" level="básico" type="concepto" />
 
-El aseguramiento de calidad mejora procesos y prácticas para prevenir defectos, no solo detectarlos.
+<KnowledgeBlock kind="summary" title="Aseguramiento de calidad en 30 segundos">
 
+- El **aseguramiento de la calidad** (QA) se centra en el **proceso**: actividades que previenen defectos antes de que existan.
+- Incluye estándares de código, revisiones, definiciones de terminado, automatización, formación y análisis de incidentes para mejorar.
+- Su pregunta es «¿nuestra forma de trabajar produce software de calidad de forma consistente?».
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Aseguramiento de calidad">
+
+El **aseguramiento de la calidad** es el conjunto planificado de actividades que da confianza en que el proceso de desarrollo producirá un producto que cumple los requisitos de calidad.
+
+</KnowledgeBlock>
+
+## Prácticas de aseguramiento
+
+| Práctica | Previene |
+|---|---|
+| Definición de terminado | entregar trabajo sin pruebas, documentación o revisión |
+| Revisión de código | defectos y diseño confuso |
+| Análisis estático y formato automático | clases enteras de errores |
+| Plantillas y listas de comprobación | olvidos recurrentes |
+| Postmortems sin culpables | repetir el mismo incidente |
+| Formación y pares | errores por desconocimiento |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El mismo error tres veces">
+
+Tres incidentes en un trimestre tienen la misma causa: migraciones de base de datos que bloquean tablas en horas punta. En lugar de corregir cada vez, el equipo añade una comprobación automática en el pipeline que detecta migraciones bloqueantes y una sección en la lista de revisión. Es aseguramiento: cambia el proceso para que el defecto no se produzca.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reducir QA a «el equipo que prueba al final».
+- Procesos pesados que nadie sigue.
+
+## Relaciones
+
+- **Complemento:** [Control de calidad](/theory/testing-calidad/qa/control-calidad/).
+- **Revisión:** [Code review](/theory/metodologias-practicas/practicas-ingenieria/code-review/).
+- **Ciclo:** [Calidad en el ciclo de vida](/theory/testing-calidad/qa/calidad-ciclo-vida/).
+
+## Fuentes
+
+- [ISO 9001 — Quality management systems](https://www.iso.org/standard/62085.html).
+- [Google SRE — Postmortem Culture](https://sre.google/sre-book/postmortem-culture/).

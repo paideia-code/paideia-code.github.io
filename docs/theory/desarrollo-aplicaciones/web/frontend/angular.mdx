@@ -1,0 +1,62 @@
+---
+title: Angular
+description: Framework web para construir aplicaciones con TypeScript.
+sidebar_position: 11
+slug: /tecnologias/frameworks/angular
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Angular en 30 segundos">
+
+- **Angular** es un framework completo de Google para aplicaciones web con TypeScript: componentes, router, formularios, cliente HTTP e inyección de dependencias incluidos.
+- Las versiones recientes usan **componentes standalone**, **signals** para el estado reactivo y una sintaxis de control de flujo en plantillas (`@if`, `@for`).
+- Encaja en aplicaciones grandes y equipos que valoran convenciones y herramientas integradas (Angular CLI).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Angular">
+
+**Angular** es una plataforma de desarrollo frontend que ofrece, en un solo paquete coherente, todo lo necesario para construir aplicaciones de una sola página, con un compilador que transforma las plantillas en código eficiente.
+
+</KnowledgeBlock>
+
+## Piezas principales
+
+| Pieza | Para qué |
+|---|---|
+| Componente | vista con plantilla, estilos y lógica |
+| Signals | estado reactivo con actualizaciones finas |
+| Servicios + inyección | lógica compartida y acceso a datos |
+| Router | rutas, carga diferida y guards |
+| Formularios reactivos | formularios tipados con validación |
+| `HttpClient` | peticiones HTTP con interceptores (basado en RxJS) |
+
+```ts
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Interceptor de autenticación">
+
+Un interceptor de `HttpClient` añade el token a cada petición y, ante un `401`, intenta renovarlo una vez antes de redirigir al login. Ningún componente necesita saber cómo funciona la autenticación.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Suscripciones manuales sin cancelar.
+- Lógica de negocio en componentes en lugar de servicios.
+- Detección de cambios costosa por funciones llamadas en la plantilla.
+
+## Relaciones
+
+- **Lenguaje:** [TypeScript](/theory/tecnologias/lenguajes/typescript/).
+- **Flujos:** [RxJS](/theory/tecnologias/librerias/rxjs/).
+- **Alternativa:** [React](/theory/tecnologias/frameworks/react/).
+
+## Fuentes
+
+- [Angular — Documentation](https://angular.dev/overview).
+- [Angular — Signals](https://angular.dev/guide/signals).

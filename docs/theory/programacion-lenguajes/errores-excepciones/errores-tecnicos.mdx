@@ -3,9 +3,56 @@ title: Errores técnicos
 description: Fallos causados por infraestructura, recursos o condiciones de ejecución.
 sidebar_position: 6
 ---
-<UnderConstruction />
 
-# Errores técnicos
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Un error técnico procede del entorno o de la implementación, como una caída de red, falta de memoria o dependencia no disponible.
+<KnowledgeBlock kind="summary" title="Errores técnicos en 30 segundos">
 
+- Un **error técnico** proviene de la infraestructura o del entorno: red, base de datos, disco, memoria, un servicio externo.
+- No dice nada del negocio; el usuario no puede corregirlo, y a menudo es **transitorio**.
+- Se maneja con resiliencia (timeouts, reintentos, degradación), se registra con contexto y, si persiste, se alerta.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Errores técnicos">
+
+Un **error técnico** es un fallo en los medios que el sistema usa para cumplir su función, no en las reglas que aplica. La misma operación podría funcionar si se repite más tarde o en otra instancia.
+
+</KnowledgeBlock>
+
+## Transitorio o permanente
+
+| Error | Transitorio | Respuesta |
+|---|---|---|
+| Timeout de red, `503`, conexión reiniciada | probablemente | reintento con espera y límite |
+| Credencial inválida, tabla inexistente | no | fallar, alertar, corregir configuración |
+| Disco lleno | no, hasta que alguien actúe | alertar, rechazar escrituras |
+| Interbloqueo en la base de datos | sí | reintentar la transacción |
+
+Ante el usuario, el error técnico se presenta de forma genérica («No pudimos completar la operación, inténtalo en unos minutos») con un identificador de correlación; el detalle va a los logs.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Pagos no disponible">
+
+El proveedor de pagos responde `503` durante 2 minutos. El sistema reintenta tres veces con espera creciente; como sigue fallando, guarda la inscripción como «pago pendiente» y avisa al estudiante. El error técnico queda registrado con su causa, y la alerta solo salta si la tasa de fallos supera el umbral durante 5 minutos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Mostrar detalles técnicos al usuario.
+- Reintentar errores permanentes.
+- No distinguir técnico de dominio en métricas y alertas.
+
+## Relaciones
+
+- **Contraste:** [Errores de dominio](/theory/programacion-lenguajes/errores-excepciones/errores-dominio/).
+- **Resiliencia:** [Retry](/theory/diseno-arquitectura/patrones/resiliencia/retry/), [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) y [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/).
+
+## Fuentes
+
+- Michael T. Nygard, *Release It!*, 2.ª ed., Pragmatic Bookshelf, 2018, capítulo 4.
+- [Microsoft — Transient fault handling](https://learn.microsoft.com/es-es/azure/architecture/best-practices/transient-faults).

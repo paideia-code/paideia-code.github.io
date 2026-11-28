@@ -1,0 +1,127 @@
+---
+title: Persistencia y durabilidad de mensajes
+description: "Configurar el broker para que los mensajes sobrevivan a reinicios y fallos, y saber qué ocurre con ellos en cada caso."
+sidebar_position: 2
+learning_id: design-tecnicas-patrones-confiabilidad-persistencia-mensajes
+learning_type: técnica
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas-patrones/confiabilidad/persistencia-mensajes
+---
+
+import {briefBank} from './persistencia-mensajes-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Persistencia de mensajes en 30 segundos">
+
+- Un mensaje solo está a salvo si el broker lo **escribió en disco** (y, mejor, en varias réplicas) antes de confirmarlo.
+- Hace falta que la **cola o topic sea durable** y que el **mensaje sea persistente**: una cosa sin la otra no basta.
+- La persistencia cuesta latencia y almacenamiento; hay que decidir también **cuánto tiempo** se conservan los mensajes.
+
+</KnowledgeBlock>
+
+## El problema
+
+Durante una actualización, el broker de la plataforma se reinició. Al volver, la cola de certificados estaba vacía: los 3 000 mensajes pendientes se habían perdido. La cola estaba declarada como durable, pero los mensajes se publicaban como transitorios, así que solo vivían en memoria.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Persistencia de mensajes">
+La **persistencia de mensajes** asegura que los mensajes aceptados por el broker sobrevivan a reinicios o caídas. Implica que el almacén del broker los guarde en disco y, para tolerar la pérdida de un nodo, que los replique antes de confirmar al productor.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant P as Productor
+  participant B1 as Broker (líder)
+  participant B2 as Réplica
+  P->>B1: publicar (persistente)
+  B1->>B1: escribir en disco
+  B1->>B2: replicar
+  B2-->>B1: ok
+  B1-->>P: confirmación
+```
+
+| Aspecto | RabbitMQ | Kafka |
+|---|---|---|
+| Durabilidad de la estructura | Cola `durable` (mejor, *quorum queue*). | Los topics son siempre persistentes. |
+| Persistencia del mensaje | `delivery_mode = 2` (persistente). | Todos los mensajes se escriben en el log. |
+| Replicación | Quorum queues replican en varios nodos. | `replication.factor` ≥ 3 y `min.insync.replicas` ≥ 2. |
+| Confirmación al productor | *Publisher confirms*. | `acks=all`. |
+| Retención | Hasta que se consume (o TTL). | Por tiempo o tamaño, aunque se haya consumido. |
+
+La diferencia de **retención** es importante: en una cola clásica el mensaje desaparece al consumirse; en Kafka permanece días o semanas, lo que permite que un consumidor nuevo reprocese la historia.
+
+
+
+## Configuración mínima para mensajes de negocio
+
+**RabbitMQ (Spring AMQP):**
+
+```java
+@Bean Queue certificados() {
+  return QueueBuilder.durable("certificados")
+      .quorum()                               // replicada en varios nodos
+      .deadLetterExchange("dlx")
+      .build();
+}
+// RabbitTemplate envía mensajes persistentes por defecto (MessageDeliveryMode.PERSISTENT)
+// spring.rabbitmq.publisher-confirm-type: correlated
+```
+
+**Kafka:**
+
+```properties
+# topic
+replication.factor=3
+min.insync.replicas=2
+retention.ms=604800000        # 7 días
+
+# productor
+acks=all
+enable.idempotence=true
+```
+
+Con `replication.factor=3` y `min.insync.replicas=2`, Kafka confirma una escritura cuando al menos dos réplicas la tienen: puede perderse un nodo sin perder mensajes.
+
+## Cuándo exigirla
+
+| Exígela cuando… | Puedes relajarla cuando… |
+|---|---|
+| El mensaje representa un hecho o una orden de negocio. | Son métricas o telemetría que pueden perderse. |
+| Reconstruir el mensaje perdido sería difícil o imposible. | El mensaje se regenera fácilmente desde otra fuente. |
+| Hay consumidores que pueden estar caídos un tiempo. | La latencia mínima es crítica y el dato es efímero. |
+
+## Errores comunes
+
+- **Cola durable con mensajes transitorios** (o al revés).
+- **Una sola réplica** en producción.
+- **No usar confirmaciones del productor**, de modo que el productor cree enviado lo que el broker nunca guardó.
+- **Retención demasiado corta** en Kafka, perdiendo mensajes que un consumidor caído aún no leía.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Persistencia de mensajes">
+Ganamos **durabilidad**: los mensajes sobreviven a reinicios y caídas. Pagamos con más latencia de publicación, más disco y más nodos que operar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Base de las:** [garantías de entrega](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/).
+- **Se complementa con:** [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+- **Aplica:** [replicación](/theory/diseno-arquitectura/tecnicas/disponibilidad/replicacion/) al broker.
+- **Atributo:** [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [RabbitMQ — Quorum Queues](https://www.rabbitmq.com/docs/quorum-queues).
+- [Apache Kafka — replicación](https://kafka.apache.org/documentation/#replication).
+- [RabbitMQ — Reliability guide](https://www.rabbitmq.com/docs/reliability).

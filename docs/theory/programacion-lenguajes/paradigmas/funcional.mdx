@@ -1,11 +1,66 @@
 ---
-title: Functional Programming
+title: "Programación funcional"
 description: Paradigma basado en funciones, composición e inmutabilidad.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Functional Programming
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Functional Programming trata las funciones como valores y favorece composición, transparencia referencial e inmutabilidad para controlar efectos.
+<KnowledgeBlock kind="summary" title="Programación funcional en 30 segundos">
 
+- La **programación funcional** construye programas componiendo **funciones puras** sobre **valores inmutables**.
+- Una función pura devuelve siempre lo mismo para la misma entrada y no tiene efectos secundarios: se prueba, se reutiliza y se paraleliza con facilidad.
+- Herramientas clave: funciones de orden superior (`map`, `filter`, `reduce`), composición, tipos algebraicos y *pattern matching*.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Programación funcional">
+
+La **programación funcional** trata el cálculo como la evaluación de funciones matemáticas y evita el estado mutable. Los efectos (E/S, tiempo, aleatoriedad) existen, pero se aíslan en los bordes del programa.
+
+</KnowledgeBlock>
+
+## Ideas principales
+
+| Idea | Qué significa |
+|---|---|
+| Pureza | sin efectos secundarios ni dependencia de estado externo |
+| Inmutabilidad | en vez de modificar, se crean valores nuevos |
+| Funciones de primera clase | se pasan y devuelven como cualquier valor |
+| Composición | funciones pequeñas que se encadenan |
+| Transparencia referencial | una llamada puede sustituirse por su resultado |
+
+```ts
+const promedio = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const aprobados = (notas: Nota[]) => notas.filter(n => n.valor >= 4.0);
+const promedioAprobados = (notas: Nota[]) => promedio(aprobados(notas).map(n => n.valor));
+```
+
+Un estilo útil en cualquier lenguaje es «**núcleo funcional, cáscara imperativa**»: la lógica de negocio es pura y la capa exterior lee, llama y escribe.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Calcular el acta sin efectos">
+
+La función que calcula la nota final recibe las evaluaciones y las ponderaciones y devuelve el resultado, sin leer de la base de datos ni escribir logs. Probarla es pasar datos y comparar; el servicio que la rodea se encarga de cargar y guardar.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Llamar «funcional» a código con `map` que modifica variables externas dentro del callback.
+- Copiar estructuras enormes en cada paso sin estructuras persistentes, con coste de rendimiento.
+- Cadenas de composición tan largas que nadie entiende el flujo.
+
+## Relaciones
+
+- **Principio:** [Inmutabilidad](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inmutabilidad/).
+- **Es una forma de:** [Programación declarativa](/theory/programacion-lenguajes/paradigmas/declarativo/).
+- **Lo aplican:** [Streams](/theory/programacion-lenguajes/modelos-ejecucion/streams/) y [programación reactiva](/theory/programacion-lenguajes/modelos-ejecucion/reactive-programming/).
+
+## Fuentes
+
+- Abelson y Sussman, [*Structure and Interpretation of Computer Programs*](https://mitpress.mit.edu/9780262510875/structure-and-interpretation-of-computer-programs/), 2.ª ed., MIT Press, 1996.
+- John Hughes, «Why Functional Programming Matters», *The Computer Journal*, 1989.

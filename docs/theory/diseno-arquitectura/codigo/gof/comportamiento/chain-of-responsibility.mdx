@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Chain of Responsibility"
+description: "Pasar una petición por una cadena de manejadores, donde cada uno decide si la atiende o la deja seguir."
+sidebar_position: 6
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/chain-of-responsibility
+learning_id: design-patrones-mantenibilidad-chain-of-responsibility
+learning_type: patrón
+---
+
+import {briefBank} from './chain-of-responsibility-questions';
+import {chainExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Chain of Responsibility en 30 segundos">
+
+- Una petición debe pasar por varias comprobaciones o posibles manejadores.
+- Cada manejador hace su parte y decide si corta la cadena o la pasa al siguiente.
+- Se agregan, quitan o reordenan pasos sin tocar a quien envía la petición.
+
+</KnowledgeBlock>
+
+## El problema
+
+Antes de confirmar una inscripción hay que comprobar varias cosas: que el curso admita inscripciones, que haya cupo, que Ana cumpla los requisitos previos, que no tenga deudas y, para cursos de empresa, que su organización tenga licencias. Cada regla puede rechazar con un motivo distinto.
+
+Un método con todas las reglas seguidas crece sin control, y las empresas piden activar o desactivar reglas según su contrato.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Chain of Responsibility">
+**Chain of Responsibility** evita acoplar al emisor de una petición con su receptor, dando a varios objetos la oportunidad de atenderla. Los manejadores forman una cadena y la petición la recorre hasta que alguno la resuelve o la corta.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Regla {
+    <<interface>>
+    +evaluar(solicitud) Resultado
+  }
+  class CursoAbierto
+  class HayCupo
+  class RequisitosPrevios
+  class SinDeuda
+  Regla <|.. CursoAbierto
+  Regla <|.. HayCupo
+  Regla <|.. RequisitosPrevios
+  Regla <|.. SinDeuda
+  class Validador {
+    -reglas: List~Regla~
+    +validar(solicitud) Resultado
+  }
+  Validador --> Regla
+```
+
+La versión del libro enlaza cada manejador con el siguiente. Hoy es más común una **lista** de manejadores que se recorre en orden, como los middlewares de un servidor web o los filtros de seguridad de Spring. La idea es la misma: cada paso es independiente y la composición se arma desde afuera.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Reglas independientes evaluadas en orden"
+  java={chainExample.java}
+  typescript={chainExample.typescript}
+/>
+
+El orden importa por dos razones: el mensaje que ve Ana (el primer rechazo) y el coste. Las reglas baratas, como «curso abierto», van antes que las que consultan otros servicios.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una petición pasa por varios pasos o reglas que pueden detenerla. | Siempre hay un único manejador conocido: una llamada directa basta. |
+| Las reglas cambian según el cliente, el entorno o la configuración. | Necesitas todas las respuestas, no solo la primera: eso es una lista de validaciones que acumula errores. |
+| Quieres que cada paso sea pequeño y se pruebe por separado. | El flujo tiene ramas y dependencias entre pasos; un proceso explícito será más legible. |
+
+## Errores comunes
+
+- **Peticiones que nadie atiende** y terminan en silencio al final de la cadena.
+- **Pasos que dependen de efectos de otros** (uno modifica la petición y el siguiente lo asume), lo que vuelve frágil el orden.
+- **Cadenas difíciles de depurar** porque no se registra qué eslabón decidió.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Chain of Responsibility">
+Ganamos **flexibilidad** para componer y reordenar pasos, y cada regla queda aislada. Pagamos con flujo menos visible y sin garantía de que la petición sea atendida, salvo que se diseñe explícitamente.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se parece a:** [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/): también encadena objetos; el decorador siempre delega y agrega comportamiento.
+- **Se combina con:** [Command](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/command/) para pasar comandos por validadores y manejadores.
+- **Se usa en:** [validación en los límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/) y en middlewares HTTP.
+- **Se relaciona con:** [Pipes and Filters](/theory/diseno-arquitectura/patrones/integracion-mensajeria/pipes-and-filters/), donde cada paso transforma los datos en vez de decidir si sigue.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Chain of Responsibility](https://refactoring.guru/es/design-patterns/chain-of-responsibility).

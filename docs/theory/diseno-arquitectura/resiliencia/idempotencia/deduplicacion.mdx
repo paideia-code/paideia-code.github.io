@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/confiabilidad/deduplicacion
+title: "Deduplicación"
+description: "Detectar y descartar datos o peticiones repetidas, eligiendo bien qué cuenta como «lo mismo» y durante cuánto tiempo."
+sidebar_position: 3
+learning_id: design-tecnicas-confiabilidad-deduplicacion
+learning_type: técnica
+---
+
+import {briefBank} from './deduplicacion-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Deduplicación en 30 segundos">
+
+- **Deduplicar** es reconocer que dos entradas representan lo mismo y conservar solo una.
+- Lo difícil es definir la **identidad**: ¿el mismo id, el mismo contenido, la misma persona en otro formato?
+- Siempre hay una **ventana**: cuánto tiempo se recuerdan las entradas vistas.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma importa cada noche las matrículas del ERP. A veces el ERP reenvía el archivo completo, a veces solo los cambios, y a veces un mismo estudiante aparece con su RUT en formatos distintos. Además, los formularios de inscripción reciben dobles envíos cuando la red es lenta. En cada caso hay duplicados, pero de tipos diferentes.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Deduplicación">
+La **deduplicación** identifica entradas repetidas según una **clave de identidad** y descarta o fusiona las repeticiones. Puede aplicarse a peticiones (dobles clics), mensajes (reentregas), registros (importaciones) o entidades (la misma persona en dos sistemas).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  E[Entrada] --> K["Calcular clave<br/>de identidad"]
+  K --> V{"¿Vista en la<br/>ventana?"}
+  V -- no --> P[Procesar y recordar]
+  V -- sí --> D[Descartar o fusionar]
+```
+
+| Qué se deduplica | Clave de identidad | Dónde |
+|---|---|---|
+| Doble envío de un formulario | [Clave de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/) generada al abrir el formulario. | API. |
+| Mensajes reentregados | Id del mensaje asignado por el productor. | [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/). |
+| Filas de una importación | Clave natural normalizada (RUT + código de asignatura + periodo). | Carga de datos, con `UPSERT`. |
+| Personas o entidades | Combinación de atributos normalizados, a veces con coincidencia aproximada. | Proceso de calidad de datos, con revisión humana. |
+
+La clave debe calcularse sobre datos **normalizados** ([mapeo y normalización](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/mapeo-normalizacion/)): si no, `12.345.678-5` y `12345678-5` parecen distintos. Y la **ventana** debe cubrir el tiempo en que pueden llegar repeticiones: minutos para clics, días para mensajes, indefinida para entidades.
+
+
+
+## Importar matrículas sin duplicar
+
+Una importación idempotente usa la clave natural con una restricción única y `UPSERT`:
+
+```sql
+ALTER TABLE matriculas
+  ADD CONSTRAINT matricula_unica UNIQUE (estudiante_rut, curso_id, periodo);
+
+INSERT INTO matriculas (estudiante_rut, curso_id, periodo, estado, actualizado_en)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (estudiante_rut, curso_id, periodo)
+DO UPDATE SET estado = EXCLUDED.estado, actualizado_en = EXCLUDED.actualizado_en
+WHERE matriculas.actualizado_en < EXCLUDED.actualizado_en;   -- no retroceder a datos viejos
+```
+
+Importar el mismo archivo dos veces deja el mismo resultado. La condición `WHERE` evita que un archivo antiguo, procesado tarde, sobrescriba un estado más reciente.
+
+Para entidades (la misma persona con datos ligeramente distintos), la deduplicación automática es arriesgada: conviene proponer coincidencias y que una persona confirme la fusión.
+
+## Qué tipo de deduplicación necesitas
+
+| Si los duplicados vienen de… | Aplica… |
+|---|---|
+| Reintentos o dobles clics. | Claves de idempotencia en la API. |
+| Reentregas del broker. | Idempotent Receiver. |
+| Importaciones repetidas o solapadas. | UPSERT con clave natural normalizada. |
+
+## Errores comunes
+
+- **Deduplicar por datos sin normalizar.**
+- **Ventana demasiado corta** para el tipo de repetición.
+- **Fusionar entidades automáticamente** con coincidencias aproximadas, mezclando personas distintas.
+- **Comprobar y luego insertar** sin restricción única.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Deduplicación">
+Ganamos **datos sin repeticiones** y procesos que se pueden repetir sin miedo. Pagamos con claves de identidad que hay que definir bien, almacenamiento para recordar lo visto y, en el caso de entidades, revisión humana.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Formas concretas:** [claves de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/) e [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+- **Requiere:** [normalización](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/mapeo-normalizacion/).
+- **Se garantiza con:** [restricciones únicas](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [PostgreSQL — INSERT … ON CONFLICT](https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT).
+- [Enterprise Integration Patterns — Idempotent Receiver](https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html).

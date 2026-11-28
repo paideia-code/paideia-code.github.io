@@ -1,0 +1,73 @@
+---
+title: TypeScript
+description: Lenguaje que añade tipado estático y herramientas de desarrollo al ecosistema JavaScript.
+sidebar_position: 10
+slug: /tecnologias/lenguajes/typescript
+---
+
+<ContentMeta area="Programación y lenguajes" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="TypeScript en 30 segundos">
+
+- **TypeScript** es JavaScript con un sistema de tipos estático y **estructural** que se elimina al compilar.
+- Detecta errores antes de ejecutar y mejora el autocompletado y las refactorizaciones en frontend y backend (Node.js).
+- Su sistema de tipos es muy expresivo (uniones, tipos literales, genéricos, tipos condicionales), pero no comprueba datos en tiempo de ejecución.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="TypeScript">
+
+**TypeScript** es un superconjunto tipado de JavaScript desarrollado por Microsoft. Todo JavaScript válido es TypeScript válido; el compilador (`tsc`) comprueba los tipos y emite JavaScript estándar.
+
+</KnowledgeBlock>
+
+## Características clave
+
+| Rasgo | En TypeScript |
+|---|---|
+| Ejecución | se transpila a JavaScript |
+| Tipos | estáticos, estructurales, graduales (`any`, `unknown`) |
+| Modelado | uniones discriminadas, tipos literales, genéricos |
+| Configuración | `tsconfig.json`; `strict` recomendado |
+| Usos | Angular, React, Node.js, NestJS |
+
+```ts
+type Estado = { tipo: 'pendiente' } | { tipo: 'aprobada'; nota: number } | { tipo: 'reprobada'; nota: number };
+
+function etiqueta(e: Estado): string {
+  switch (e.tipo) {
+    case 'pendiente': return 'Sin evaluar';
+    case 'aprobada': return `Aprobada con ${e.nota}`;
+    case 'reprobada': return `Reprobada con ${e.nota}`;
+  }
+}
+```
+
+La unión discriminada obliga a tratar todos los casos: si se añade un estado nuevo, el compilador señala los `switch` incompletos.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una respuesta de API que cambió">
+
+El backend renombra `fechaInicio` a `inicio`. El tipo `Curso` del frontend sigue diciendo `fechaInicio`, y TypeScript no lo nota, porque los tipos no existen al ejecutar. La solución es generar los tipos desde el contrato (OpenAPI) o validar las respuestas con un esquema en tiempo de ejecución.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar `any` en lugar de `unknown` para datos externos.
+- Confiar en `as Tipo` para «convertir» datos: solo silencia al compilador.
+- Desactivar `strict` para avanzar más rápido.
+
+## Relaciones
+
+- **Sobre:** [Tipado gradual](/theory/programacion-lenguajes/lenguajes/tipado-gradual/).
+- **Frameworks:** [Angular](/theory/tecnologias/frameworks/angular/), [React](/theory/tecnologias/frameworks/react/) y [NestJS](/theory/tecnologias/frameworks/nestjs/).
+- **Contratos:** [OpenAPI](/theory/datos-comunicacion/apis-contratos/openapi/).
+
+## Fuentes
+
+- [TypeScript — Documentation](https://www.typescriptlang.org/docs/).
+- [TypeScript Handbook — Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html).

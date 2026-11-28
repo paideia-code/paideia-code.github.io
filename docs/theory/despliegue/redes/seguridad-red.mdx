@@ -1,9 +1,62 @@
 ---
-title: Seguridad de red
+title: "Seguridad de red"
 description: Controles para proteger el tráfico, los límites y la exposición de una red.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-La seguridad de red combina segmentación, filtrado, cifrado y observación del tráfico.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Seguridad de red en 30 segundos">
+
+- La **seguridad de red** limita qué tráfico puede llegar a cada componente: solo los puertos y orígenes necesarios.
+- Se aplica en capas: reglas de subred, **grupos de seguridad** por recurso, **WAF** para tráfico HTTP y cifrado en tránsito.
+- El modelo de **confianza cero** no confía en la red interna: cada llamada se autentica y autoriza.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Seguridad de red">
+
+La **seguridad de red** es el conjunto de controles que restringen, filtran, cifran y vigilan el tráfico entre los componentes de un sistema y con el exterior.
+
+</KnowledgeBlock>
+
+## Controles por capa
+
+| Control | Ejemplo |
+|---|---|
+| Segmentación | subredes públicas, privadas y de datos |
+| Firewall con estado por recurso | la base de datos acepta 5432 solo desde el grupo de la aplicación |
+| Listas de control por subred | bloqueo de rangos |
+| WAF | filtrar inyecciones y bots en HTTP |
+| Protección DDoS | absorber ataques volumétricos |
+| Cifrado en tránsito | TLS y mTLS entre servicios |
+| Registros de flujo | auditar y detectar tráfico anómalo |
+
+Las reglas se definen por **referencia a otros grupos** (no por IP) siempre que se pueda: «la API puede hablar con la base de datos», no «10.0.3.17 puede hablar con 10.0.5.4».
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="SSH abierto al mundo">
+
+Un grupo de seguridad permite el puerto 22 desde `0.0.0.0/0` «temporalmente». Meses después, los registros muestran miles de intentos de acceso diarios. Cerrar el puerto y acceder con un servicio de sesiones gestionado (sin SSH expuesto) elimina esa superficie.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reglas `0.0.0.0/0` para puertos administrativos.
+- Confiar en que la red interna es segura.
+- Reglas sin descripción ni responsable.
+
+## Relaciones
+
+- **Principios:** [Defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/) y [Reducir la superficie de ataque](/theory/diseno-arquitectura/principios/seguridad/reducir-superficie-ataque/).
+- **En AWS:** [Routing, conectividad y seguridad de red](/theory/nube/aws/03-redes/02-routing-y-seguridad/).
+- **Cifrado:** [TLS](/theory/datos-comunicacion/redes-protocolos/tls/).
+
+## Fuentes
+
+- [NIST SP 800-207 — Zero Trust Architecture](https://csrc.nist.gov/pubs/sp/800/207/final).
+- [OWASP — Web Application Firewall](https://owasp.org/www-community/Web_Application_Firewall).

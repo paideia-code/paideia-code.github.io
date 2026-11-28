@@ -1,0 +1,69 @@
+---
+title: XPath
+description: Lenguaje para seleccionar nodos en documentos estructurados.
+sidebar_position: 2
+slug: /datos-comunicacion/consulta-transformacion/xpath
+---
+
+<ContentMeta area="Datos y persistencia" level="intermedio" type="lenguaje" />
+
+<KnowledgeBlock kind="summary" title="XPath en 30 segundos">
+
+- **XPath** es un lenguaje de expresiones para **seleccionar nodos** de un documento XML (o HTML) navegando su árbol.
+- Usa rutas (`/acta/estudiante`), predicados (`[@nota >= 4]`) y funciones (`count()`, `contains()`).
+- Es la base de XSLT y XQuery, y lo usan herramientas de pruebas web y de extracción de datos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="XPath">
+
+**XPath** es un lenguaje del W3C para direccionar partes de un documento XML. Una expresión se evalúa sobre un nodo de contexto y devuelve nodos, cadenas, números o booleanos.
+
+</KnowledgeBlock>
+
+## Expresiones habituales
+
+Documento:
+
+```xml
+<acta curso="redes">
+  <estudiante id="17" nota="6.2">Ana</estudiante>
+  <estudiante id="21" nota="3.8">Luis</estudiante>
+</acta>
+```
+
+| Expresión | Resultado |
+|---|---|
+| `/acta/estudiante` | los dos elementos `estudiante` |
+| `//estudiante[@nota >= 4]` | Ana |
+| `count(//estudiante)` | 2 |
+| `/acta/@curso` | `redes` |
+| `//estudiante[contains(., 'Lu')]/@id` | `21` |
+
+`/` parte de la raíz, `//` busca a cualquier profundidad, `@` selecciona atributos y `.` es el nodo actual. Con espacios de nombres hay que declarar prefijos en el evaluador.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Extraer aprobados de un acta recibida">
+
+Un convenio envía actas en XML. En lugar de recorrer el árbol a mano, la integración evalúa `//estudiante[@nota >= 4]/@id` y obtiene los identificadores de los aprobados. Si el XML usa un espacio de nombres y la expresión no lo declara, el resultado es vacío sin error.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Ignorar espacios de nombres.
+- Usar `//` en documentos enormes cuando la ruta es conocida (recorre todo).
+- Construir expresiones XPath concatenando datos del usuario (inyección XPath).
+
+## Relaciones
+
+- **Formato:** [XML](/theory/datos-comunicacion/representacion-datos/xml/).
+- **Consulta completa:** [XQuery](/theory/datos-comunicacion/consulta-transformacion/xquery/).
+
+## Fuentes
+
+- [W3C — XML Path Language (XPath) 3.1](https://www.w3.org/TR/xpath-31/).
+- [MDN — XPath](https://developer.mozilla.org/en-US/docs/Web/XPath).

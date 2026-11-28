@@ -1,0 +1,105 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/resiliencia/circuit-breaker
+title: Circuit Breaker
+description: "Dejar de llamar a un servicio que está fallando durante un tiempo, para no esperar en vano ni empeorar su recuperación."
+sidebar_position: 3
+learning_id: design-circuit-breaker
+learning_type: lección
+---
+
+import {circuitBreakerBank} from './circuit-breaker-questions';
+import {circuitBreakerExample} from '@site/src/data/examples/transversales';
+import CircuitBreakerDemo from '@site/src/components/CircuitBreakerDemo';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Circuit Breaker en 30 segundos">
+
+- Si un servicio falla una y otra vez, seguir llamándolo solo **suma esperas** y carga.
+- El **Circuit Breaker** cuenta los fallos; al superar un umbral, **se abre** y rechaza las llamadas al instante durante un tiempo.
+- Luego deja pasar unas pocas de prueba (**semiabierto**): si funcionan, se cierra; si no, vuelve a abrirse.
+
+</KnowledgeBlock>
+
+## El problema
+
+El proveedor de pagos tiene una caída de 10 minutos. Cada intento de inscripción espera 2 segundos de timeout, reintenta dos veces y falla: 6 segundos por estudiante para obtener un error. Mientras tanto, los hilos de la API se ocupan esperando, y cuando el proveedor empieza a recuperarse, recibe de golpe todas las peticiones acumuladas y vuelve a caer.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Circuit Breaker">
+El **Circuit Breaker**, popularizado por Michael Nygard en *Release It!*, envuelve las llamadas a un recurso y vigila sus fallos. Funciona como un interruptor eléctrico con tres estados: **cerrado** (las llamadas pasan), **abierto** (se rechazan al instante) y **semiabierto** (se dejan pasar algunas para comprobar si el recurso se recuperó).
+</KnowledgeBlock>
+
+```mermaid
+stateDiagram-v2
+  [*] --> Cerrado
+  Cerrado --> Abierto: tasa de fallos > umbral
+  Abierto --> Semiabierto: pasa el tiempo de espera
+  Semiabierto --> Cerrado: las llamadas de prueba funcionan
+  Semiabierto --> Abierto: alguna falla
+```
+
+Mientras está **abierto**, la respuesta es inmediata: no hay espera ni carga sobre el servicio caído. Eso protege a ambos lados: el cliente responde rápido (con un error claro o una [degradación](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/)) y el servicio tiene tiempo para recuperarse.
+
+Los parámetros clave son: la **ventana** de observación (las últimas N llamadas o segundos), el **umbral** de fallos (por ejemplo, 50 %), el **mínimo de llamadas** antes de evaluar (para no abrir por 1 de 2), el **tiempo abierto** y cuántas llamadas de prueba permite en semiabierto. También conviene contar como fallo las llamadas **lentas**, no solo los errores.
+
+<CircuitBreakerDemo />
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Circuit Breaker con respuesta alternativa"
+  java={circuitBreakerExample.java}
+  typescript={circuitBreakerExample.typescript}
+/>
+
+La respuesta alternativa depende del caso. Aquí la inscripción queda pendiente y se completa cuando pagos vuelve, sin que el estudiante tenga que reintentar. En otros casos lo correcto es un error claro («Los pagos no están disponibles; intenta en unos minutos»). Lo que no conviene es esconder el fallo, y los cambios de estado del circuito deben generar alertas.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Llamas a un servicio remoto que puede caer durante minutos. | El recurso es local y no tiene sentido «esperar a que se recupere». |
+| Fallar rápido es mejor que esperar (hay una alternativa o un error claro). | Cada llamada es independiente y crítica, y no hay alternativa: quizá conviene una cola. |
+| Quieres dar tiempo al servicio caído para recuperarse. | El volumen es tan bajo que la ventana nunca tiene datos suficientes. |
+
+## Errores comunes
+
+- **Un solo circuito para todo** un proveedor, cuando solo falla una de sus operaciones.
+- **Umbrales sin mínimo de llamadas**, que abren el circuito por dos fallos.
+- **No vigilar el estado** del circuito ni alertar cuando se abre.
+- **Respuesta alternativa que oculta el problema** a quien debía saberlo.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Circuit Breaker">
+Ganamos **respuestas rápidas** durante las caídas y protección para el servicio que se recupera. Pagamos con rechazos de llamadas que podrían haber funcionado, parámetros que hay que ajustar y una respuesta alternativa que hay que diseñar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se combina con:** [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/) y [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/).
+- **Su respuesta alternativa es una:** [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Se complementa con:** [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/).
+- **Principio:** [diseñar para el fallo](/theory/diseno-arquitectura/principios/resiliencia/disenar-para-el-fallo/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={circuitBreakerBank} />
+</div>
+
+## Fuentes
+
+- Michael T. Nygard, *Release It!*, 2.ª ed., Pragmatic Bookshelf, 2018, capítulo 5.
+- [Martin Fowler — CircuitBreaker](https://martinfowler.com/bliki/CircuitBreaker.html).
+- [Microsoft — Patrón Circuit Breaker](https://learn.microsoft.com/es-es/azure/architecture/patterns/circuit-breaker).
+- [Resilience4j — CircuitBreaker](https://resilience4j.readme.io/docs/circuitbreaker).

@@ -1,0 +1,104 @@
+---
+title: Dead Letter Queue — DLQ
+description: "Apartar los mensajes que no se pueden procesar tras varios intentos, para que no bloqueen la cola y alguien pueda revisarlos."
+sidebar_position: 4
+learning_id: design-tecnicas-patrones-resiliencia-dead-letter-queue
+learning_type: patrón
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: patron
+slug: /diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue
+---
+
+import {briefBank} from './dead-letter-queue-questions';
+import {dlqExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Dead Letter Queue en 30 segundos">
+
+- Algunos mensajes fallan siempre: datos inválidos, un curso borrado, un error de código.
+- Tras un número limitado de intentos, se mueven a una **cola de mensajes muertos** (DLQ) en lugar de reintentarse para siempre.
+- La DLQ necesita **alertas, herramientas para revisar y reprocesar**, y un responsable.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un mensaje `CursoAprobado` llega con una inscripción que fue borrada. El consumidor falla, el broker lo reentrega, falla otra vez… miles de veces por minuto. Mientras tanto, los mensajes válidos que vienen detrás esperan o se procesan mucho más lento. Un solo mensaje «venenoso» paraliza la generación de certificados.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Dead Letter Queue">
+Una **Dead Letter Queue** (DLQ) es una cola donde el sistema de mensajería coloca los mensajes que no pudieron entregarse o procesarse: superaron el número máximo de intentos, caducaron o fueron rechazados explícitamente. Es un *Dead Letter Channel* en el catálogo de Hohpe y Woolf.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  Q[[certificados]] --> C[Consumidor]
+  C -- "falla (intento 1..3)" --> Q
+  C -- "falla 3 veces" --> DLQ[[certificados.dlq]]
+  DLQ --> A[Alerta]
+  DLQ --> R[Revisión y reprocesamiento]
+```
+
+Conviene distinguir dos tipos de error:
+
+- **Transitorio** (base de datos caída, timeout): vale la pena reintentar con espera creciente.
+- **Permanente** (datos inválidos, entidad inexistente): reintentar no sirve; mejor enviarlo a la DLQ de inmediato.
+
+Un mensaje en la DLQ no es un problema resuelto, es un problema **aparcado**. Hay que vigilar cuántos llegan, conservar el motivo del fallo junto al mensaje y tener una forma de **reprocesarlos** cuando se corrija la causa.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Reintentos limitados y desvío a la DLQ"
+  java={dlqExample.java}
+  typescript={dlqExample.typescript}
+/>
+
+Para reprocesar, una herramienta simple (un script o una pantalla interna) mueve mensajes de la DLQ a la cola principal después de corregir la causa. Antes de reprocesar en masa, conviene probar con un mensaje.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay mensajes que pueden fallar de forma permanente. | El productor puede corregir y reenviar de forma síncrona (una API que responde 400). |
+| Un mensaje fallido no debe bloquear a los demás. | Perder el mensaje es aceptable y basta con registrarlo. |
+| Necesitas investigar y reprocesar fallos. | Nadie va a revisar la DLQ: será un cementerio silencioso. |
+
+## Errores comunes
+
+- **DLQ sin alertas**, que se llena sin que nadie lo note.
+- **Reintentar errores permanentes** antes de desviar, desperdiciando recursos.
+- **Perder el motivo del fallo** al mover el mensaje.
+- **Reprocesar en masa** sin corregir la causa, llenando la DLQ otra vez.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Dead Letter Queue">
+Ganamos **colas que no se bloquean** y fallos visibles para revisar. Pagamos con otra cola que vigilar, procesos de revisión y la responsabilidad de reprocesar o descartar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa:** [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/) con espera creciente.
+- **Parte de las:** [garantías de entrega](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/).
+- **Necesita:** [señales accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/) para su profundidad.
+- **Se reprocesa con:** [receptores idempotentes](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Enterprise Integration Patterns — Dead Letter Channel](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html).
+- [RabbitMQ — Dead Letter Exchanges](https://www.rabbitmq.com/docs/dlx).
+- [AWS — Colas de mensajes fallidos de Amazon SQS](https://docs.aws.amazon.com/es_es/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html).

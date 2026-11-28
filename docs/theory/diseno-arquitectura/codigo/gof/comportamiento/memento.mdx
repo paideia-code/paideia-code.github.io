@@ -1,0 +1,107 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Memento"
+description: "Guardar una instantánea del estado de un objeto para poder restaurarlo, sin exponer su interior."
+sidebar_position: 9
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/memento
+learning_id: design-patrones-mantenibilidad-memento
+learning_type: patrón
+---
+
+import {briefBank} from './memento-questions';
+import {mementoExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Memento en 30 segundos">
+
+- Quieres volver a un estado anterior de un objeto (deshacer, borradores, puntos de control).
+- El propio objeto crea una instantánea opaca de su estado y sabe restaurarla.
+- Quien guarda las instantáneas no puede leerlas ni modificarlas: el encapsulamiento se mantiene.
+
+</KnowledgeBlock>
+
+## El problema
+
+El editor de evaluaciones permite a los profesores experimentar: reordenar preguntas, cambiar puntajes, agregar opciones. Quieren un botón «volver a la versión de hace 10 minutos» y guardado automático de borradores.
+
+Copiar los campos del objeto desde afuera obligaría a hacerlos públicos, y cualquier campo nuevo que se olvide copiar produciría restauraciones incompletas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Memento">
+**Memento** captura y externaliza el estado interno de un objeto sin violar su encapsulamiento, de modo que el objeto pueda volver a ese estado más tarde. El objeto crea el memento; un cuidador (*caretaker*) solo lo guarda.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Evaluacion {
+    -preguntas
+    -puntajes
+    +guardar() Instantanea
+    +restaurar(i)
+  }
+  class Instantanea {
+    -estado (opaco)
+  }
+  class Historial {
+    -pila: Deque~Instantanea~
+    +marcar()
+    +volver()
+  }
+  Evaluacion ..> Instantanea : crea
+  Historial o-- Instantanea : guarda sin leer
+```
+
+Solo `Evaluacion` sabe qué hay dentro de la instantánea. El historial la trata como una caja cerrada. Al agregar un campo a la evaluación, se actualizan `guardar()` y `restaurar()` en la misma clase, lo que reduce el riesgo de olvidarlo.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Instantáneas opacas creadas por el propio objeto"
+  java={mementoExample.java}
+  typescript={mementoExample.typescript}
+/>
+
+Guardar instantáneas completas es simple, pero puede consumir mucha memoria si el objeto es grande o se guarda a menudo. Las alternativas son limitar el historial, guardar solo diferencias o, si los cambios ya se modelan como objetos, deshacer con [Command](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/command/).
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Necesitas restaurar estados anteriores (deshacer, borradores, transacciones locales). | El estado es enorme y se guarda muy seguido: el consumo de memoria será un problema. |
+| No quieres exponer los campos internos para poder copiarlos. | Los cambios ya se modelan como comandos reversibles: deshacer con Command es más barato. |
+| El estado es fácil de copiar en profundidad. | El estado incluye recursos externos (conexiones, archivos abiertos) que no se pueden «volver atrás». |
+
+## Errores comunes
+
+- **Copias superficiales:** la instantánea comparte listas mutables con el objeto vivo y «cambia sola».
+- **Historial sin límite** que crece durante toda la sesión.
+- **Restaurar estado que viola invariantes** actuales (por ejemplo, una versión anterior a una migración de datos).
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Memento">
+Ganamos la capacidad de **volver atrás** sin romper el encapsulamiento. Pagamos con **memoria** y con el trabajo de mantener la copia y la restauración correctas a medida que el objeto evoluciona.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se combina con:** [Command](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/command/) para implementar deshacer.
+- **Se parece a:** [Prototype](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/prototype/): ambos copian estado; Prototype crea objetos nuevos, Memento restaura uno existente.
+- **A escala de datos:** [Event Sourcing](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/event-sourcing/) reconstruye estados pasados a partir de eventos y usa instantáneas para acelerar.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Memento](https://refactoring.guru/es/design-patterns/memento).

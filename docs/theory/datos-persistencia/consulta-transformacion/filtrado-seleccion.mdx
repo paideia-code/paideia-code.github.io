@@ -1,0 +1,69 @@
+---
+title: Filtrado y selección
+description: Técnicas para obtener el subconjunto de datos que interesa.
+sidebar_position: 5
+slug: /datos-comunicacion/consulta-transformacion/filtrado-seleccion
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Filtrado y selección en 30 segundos">
+
+- **Filtrar** es quedarse con las filas o elementos que cumplen una condición; **seleccionar** (o proyectar) es quedarse con los campos que interesan.
+- Conviene hacerlo **lo antes posible y lo más cerca de los datos**: en la base de datos, no en memoria tras traer todo.
+- La paginación es un filtro más: por desplazamiento (`OFFSET`) o, mejor para grandes volúmenes, por **cursor** (`WHERE id > último`).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Filtrado y selección">
+
+El **filtrado** (selección en álgebra relacional) reduce el número de registros según un predicado; la **proyección** reduce el número de atributos. Son las dos operaciones más básicas de cualquier lenguaje de consulta.
+
+</KnowledgeBlock>
+
+## En distintos lenguajes
+
+| Lenguaje | Filtrar | Proyectar |
+|---|---|---|
+| SQL | `WHERE nota >= 4` | `SELECT id, nombre` |
+| Java Streams | `.filter(n -> n.valor() >= 4)` | `.map(Nota::estudiante)` |
+| XPath | `//estudiante[@nota >= 4]` | `/@id` |
+| MongoDB | `{ nota: { $gte: 4 } }` | `{ id: 1, nombre: 1 }` |
+| API REST | `?estado=confirmada` | `?campos=id,nombre` |
+
+## Paginación
+
+```sql
+-- por desplazamiento: lento en páginas altas
+SELECT * FROM inscripcion ORDER BY id LIMIT 50 OFFSET 100000;
+
+-- por cursor: constante, usa el índice
+SELECT * FROM inscripcion WHERE id > 100050 ORDER BY id LIMIT 50;
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Filtrar en memoria">
+
+Un endpoint carga las 300 000 inscripciones del semestre y filtra en Java las del curso pedido. Funciona en pruebas con 200 filas; en producción tarda 4 segundos y usa 600 MB. Mover el filtro a la consulta (`WHERE curso_id = ?`) con un índice lo reduce a milisegundos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Traer todo y filtrar en la aplicación.
+- Paginación con `OFFSET` alto en tablas grandes.
+- Filtros de seguridad (por permisos) aplicados solo en la interfaz.
+
+## Relaciones
+
+- **Lenguajes:** [SQL](/theory/datos-comunicacion/consulta-transformacion/sql/) y [XPath](/theory/datos-comunicacion/consulta-transformacion/xpath/).
+- **Siguiente paso:** [Transformaciones](/theory/datos-comunicacion/consulta-transformacion/transformaciones/).
+- **Rendimiento:** [Evitar trabajo innecesario](/theory/diseno-arquitectura/principios/rendimiento/evitar-trabajo-innecesario/).
+
+## Fuentes
+
+- [PostgreSQL — Queries](https://www.postgresql.org/docs/current/queries.html).
+- [Use The Index, Luke! — Paging Through Results](https://use-the-index-luke.com/sql/partial-results/fetch-next-page).

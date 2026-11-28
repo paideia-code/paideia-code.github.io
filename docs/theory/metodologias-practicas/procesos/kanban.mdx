@@ -1,11 +1,66 @@
 ---
 title: Kanban
 description: Método para gestionar flujo y limitar trabajo en curso.
-sidebar_position: 3
+sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Kanban
+<ContentMeta area="Metodologías y prácticas" level="básico" type="concepto" />
 
-Kanban visualiza el flujo, limita el trabajo en curso y mejora el sistema de entrega continuamente.
+<KnowledgeBlock kind="summary" title="Kanban en 30 segundos">
 
+- **Kanban** gestiona el trabajo como un **flujo continuo** visible en un tablero, sin iteraciones obligatorias.
+- Sus prácticas: visualizar el trabajo, **limitar el trabajo en curso** por columna, gestionar el flujo, hacer explícitas las políticas y mejorar con datos.
+- Se aplica sobre el proceso existente y lo mejora de forma evolutiva.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Kanban">
+
+El **método Kanban** es una estrategia para optimizar el flujo de valor mediante un sistema visual de arrastre (*pull*) con límites de trabajo en curso. Se origina en la producción de Toyota y fue adaptado al trabajo del conocimiento por David J. Anderson.
+
+</KnowledgeBlock>
+
+## Tablero
+
+```mermaid
+flowchart LR
+  P[Pendiente] --> A["Análisis (máx. 2)"]
+  A --> D["Desarrollo (máx. 4)"]
+  D --> R["Revisión (máx. 2)"]
+  R --> T[Terminado]
+```
+
+| Práctica | Ejemplo |
+|---|---|
+| Visualizar | cada tarjeta es un elemento de trabajo, con bloqueos marcados |
+| Limitar WIP | no se tira de una tarjeta nueva si la columna está llena |
+| Gestionar el flujo | revisar tiempo de ciclo y elementos envejecidos |
+| Políticas explícitas | qué significa «listo para revisión» |
+| Mejorar | retrospectivas con datos del flujo |
+
+Kanban encaja bien con trabajo que llega de forma impredecible: soporte, operaciones, mantenimiento.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Revisión como cuello de botella">
+
+La columna «Revisión» acumula 9 tarjetas mientras «Desarrollo» sigue tirando de trabajo. Con un límite de 2 en revisión, al llenarse los desarrolladores dejan de empezar cosas nuevas y revisan. El tiempo de ciclo baja y los cambios llegan antes a producción.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Tablero sin límites de WIP: es solo una lista de tareas.
+- Columnas que reflejan personas en lugar de etapas del trabajo.
+
+## Relaciones
+
+- **Familia:** [Lean](/theory/metodologias-practicas/familias/lean/).
+- **Flujo:** [Gestión del trabajo](/theory/metodologias-practicas/fundamentos/gestion-trabajo/).
+
+## Fuentes
+
+- [The Official Kanban Guide](https://kanban.university/kanban-guide/).
+- David J. Anderson, *Kanban: Successful Evolutionary Change for Your Technology Business*, Blue Hole Press, 2010.

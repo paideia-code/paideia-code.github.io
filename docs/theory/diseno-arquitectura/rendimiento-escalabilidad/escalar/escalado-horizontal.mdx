@@ -1,0 +1,114 @@
+---
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal
+title: "Escalado horizontal"
+description: "Agregar más instancias que repartan la carga, para crecer sin un techo fijo y ganar redundancia a la vez."
+sidebar_position: 3
+learning_id: design-tecnicas-escalabilidad-escalado-horizontal
+learning_type: técnica
+---
+
+import {briefBank} from './escalado-horizontal-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Escalado horizontal en 30 segundos">
+
+- **Escalar horizontalmente** es agregar más nodos iguales que se reparten el trabajo.
+- Exige que las instancias sean **sin estado** (o que el estado se reparta).
+- Puede ser **automático**: más instancias en los picos, menos en las horas tranquilas.
+
+</KnowledgeBlock>
+
+## El problema
+
+La API de la plataforma corre en una instancia. En semana de exámenes no da abasto y en vacaciones está casi ociosa. Una máquina más grande sería cara todo el año, y seguiría siendo un punto único de fallo. Además, la API guarda las sesiones en memoria: si se agregan instancias, cada una conoce solo a sus usuarios.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Escalado horizontal">
+El **escalado horizontal** (*scale out*) aumenta la capacidad agregando nodos. Un [balanceador](/theory/diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga/) reparte las peticiones entre ellos. Funciona de forma natural para componentes **sin estado**; para datos, requiere [replicación](/theory/diseno-arquitectura/tecnicas/disponibilidad/replicacion/) o [particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  U[Usuarios] --> LB[Balanceador]
+  LB --> A1[API 1]
+  LB --> A2[API 2]
+  LB --> A3["API 3 (agregada en el pico)"]
+  A1 & A2 & A3 --> S[(Sesiones en Redis)]
+  A1 & A2 & A3 --> DB[(Base de datos)]
+```
+
+Requisitos para que funcione:
+
+1. **Sin estado local.** Sesiones, archivos subidos y cachés compartidas van a almacenes externos. Cualquier instancia debe poder atender cualquier petición.
+2. **Arranque rápido** y [health checks](/theory/diseno-arquitectura/patrones/observabilidad/health-check/) de preparación, para que una instancia nueva reciba tráfico solo cuando está lista.
+3. **Configuración externa**, igual para todas las instancias ([configuración externa](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/)).
+4. **Los recursos compartidos aguantan**: diez instancias con pools de 30 conexiones son 300 conexiones a la base. A menudo el siguiente cuello es la base.
+
+El **autoescalado** ajusta el número de instancias según una métrica: CPU, peticiones en curso, latencia o el largo de una cola. Escalar por la métrica más cercana al cuello real funciona mejor que escalar siempre por CPU.
+
+
+
+## Autoescalado en Kubernetes
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: api }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: api }
+  minReplicas: 3                           # redundancia mínima
+  maxReplicas: 20                          # techo: protege a la base de datos
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 60 } }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300      # no reducir por un valle breve
+```
+
+`maxReplicas` no es solo un límite de costo: con 20 instancias × 15 conexiones se llega al máximo que acepta la base. Si se necesita más, el cuello ya no es la API.
+
+## ¿Horizontal o vertical?
+
+| Horizontal si… | Vertical si… |
+|---|---|
+| Los componentes son sin estado. | El componente tiene estado que no se reparte fácilmente. |
+| La carga varía mucho en el tiempo. | La carga es estable y cabe en una máquina. |
+| Necesitas redundancia además de capacidad. | Buscas la solución más rápida. |
+
+## Errores comunes
+
+- **Estado en memoria local** que rompe al agregar instancias.
+- **Escalar la API y olvidar la base**, que se convierte en el cuello.
+- **Autoescalar por CPU** cuando el límite es otro.
+- **Sin mínimo de instancias**, perdiendo la redundancia en horas tranquilas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Escalado horizontal">
+Ganamos **capacidad elástica y redundancia**. Pagamos con la obligación de diseñar sin estado, un balanceador, más piezas que operar y presión sobre los recursos compartidos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa:** [escalado vertical](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-vertical/).
+- **Necesita:** [balanceo de carga](/theory/diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga/).
+- **Para colas:** [consumidores competidores](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/).
+- **Para datos:** [replicación](/theory/diseno-arquitectura/tecnicas/disponibilidad/replicacion/) y [particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [The Twelve-Factor App — VI. Processes](https://12factor.net/es/processes).
+- [Kubernetes — Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/).
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 1.

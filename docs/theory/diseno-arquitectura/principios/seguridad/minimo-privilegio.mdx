@@ -1,25 +1,125 @@
 ---
 title: Mínimo privilegio
-description: Principio de seguridad que concede a cada actor únicamente los permisos necesarios para su tarea.
+description: "Dar a cada persona, servicio y proceso solo los permisos que necesita para su tarea, durante el tiempo que la necesita."
 sidebar_position: 2
+learning_id: design-least-privilege
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {leastPrivilegeBank} from './minimo-privilegio-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Mínimo privilegio en 30 segundos">
+
+- Cada actor recibe **solo los permisos necesarios** para su función, y nada más.
+- Así, si un actor se ve comprometido o se equivoca, el **daño posible es pequeño**.
+- Se aplica a personas, servicios, procesos, tokens, usuarios de base de datos y claves de nube, y también en el **tiempo** (permisos temporales).
+
+</KnowledgeBlock>
+
+## El problema
+
+Todos los servicios de la plataforma usan la misma credencial de la nube, con permisos de administrador «para no tener problemas». Una dependencia comprometida en el servicio de miniaturas (que solo necesitaba leer un bucket) permite al atacante borrar las copias de seguridad, leer los secretos de producción y crear máquinas para minar criptomonedas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Mínimo privilegio">
+El **principio de mínimo privilegio**, formulado por Saltzer y Schroeder (1975), dice que *cada programa y cada usuario debe operar con el menor conjunto de privilegios necesario para completar su trabajo*. Limita el daño de errores y de compromisos, y reduce el número de interacciones que hay que auditar.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Mal["Un permiso para todos"]
+    X[Todos los servicios] --> ADM["Administrador de la nube"]
+  end
+  subgraph Bien["Mínimo privilegio"]
+    MI[Miniaturas] --> R1["Leer bucket entregas<br/>Escribir bucket miniaturas"]
+    API[API] --> R2["Leer/escribir su BD<br/>Leer sus secretos"]
+    BK[Copias] --> R3["Escribir bucket copias<br/>(no borrar)"]
+  end
+```
+
+Dónde aplicarlo:
+
+| Actor | Práctica |
+|---|---|
+| **Servicios en la nube** | Una identidad por servicio, con permisos sobre recursos concretos (no `*`). |
+| **Base de datos** | Usuario de aplicación sin DDL ni acceso a otras bases; usuarios de solo lectura para reportes. |
+| **Personas** | Roles según función; acceso a producción solo cuando hace falta (*just-in-time*), con aprobación y auditoría. |
+| **Tokens y claves de API** | Alcances (*scopes*) mínimos y expiración corta. |
+| **Contenedores** | Usuario no root, sin capacidades extra, sistema de archivos de solo lectura. |
+| **Código** | [Control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/) que deniega por defecto. |
+
+En la práctica, los permisos tienden a **crecer** (se agregan y nunca se quitan). Por eso se revisan periódicamente, y las herramientas de la nube (como el análisis de acceso de IAM) ayudan a detectar permisos que nunca se usan.
 
 
-# Mínimo privilegio
 
-## Definición e intención
+## Una política de IAM acotada
 
-Conceder a cada identidad solo las acciones, datos y duración necesarios para su tarea.
+El servicio de miniaturas, con solo lo que necesita:
 
-## Aplicación
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::plataforma-entregas/entregas/*" },
+    { "Effect": "Allow", "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::plataforma-miniaturas/*" }
+  ]
+}
+```
 
-Separa permisos de lectura y escritura, limita el alcance por recurso, usa credenciales distintas por componente y revisa accesos temporales. Deniega por defecto lo que no esté autorizado.
+Y la base de datos:
 
-## Beneficios y trade-offs
+```sql
+CREATE ROLE api_inscripciones LOGIN;
+GRANT SELECT, INSERT, UPDATE ON inscripciones, cursos TO api_inscripciones;
+-- sin DELETE, sin DDL, sin acceso a tablas de pagos
 
-Reduce el impacto de credenciales comprometidas y errores de código. Requiere modelar roles, operar revisiones y resolver excepciones sin convertir cuentas técnicas en permisos globales.
+CREATE ROLE reportes LOGIN;
+GRANT SELECT ON vista_matricula_agregada TO reportes;   -- solo una vista agregada
+```
 
-## Relaciones
+Con esto, la dependencia comprometida en miniaturas solo habría podido leer entregas y escribir miniaturas.
 
-Complementa [defensa en profundidad](./defensa-profundidad), [secure by default](./secure-by-default) y la validación en límites.
+## Por dónde empezar
+
+| Si hoy… | Empieza por… |
+|---|---|
+| Los servicios comparten una credencial amplia. | Una identidad por servicio. |
+| La aplicación usa un usuario administrador de la base. | Un usuario de aplicación con permisos acotados. |
+| Las personas tienen acceso permanente a producción. | Acceso temporal con aprobación. |
+
+## Errores comunes
+
+- **Permisos de administrador** «para que funcione».
+- **Comodines** (`*`) en acciones y recursos.
+- **Permisos que se acumulan** y nunca se revisan.
+- **Credenciales compartidas** entre servicios o personas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Mínimo privilegio">
+Ganamos **daño acotado** ante errores y compromisos. Pagamos con más trabajo para definir y mantener permisos, y con fricción cuando falta uno y hay que pedirlo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **En el código:** [control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/).
+- **Credenciales:** [gestión de secretos](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-secretos/).
+- **Complementa:** [defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/) y [reducir la superficie de ataque](/theory/diseno-arquitectura/principios/seguridad/reducir-superficie-ataque/).
+- **Atributo:** [seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={leastPrivilegeBank} />
+</div>
+
+## Fuentes
+
+- Jerome Saltzer y Michael Schroeder, [«The Protection of Information in Computer Systems»](https://www.cs.virginia.edu/~evans/cs551/saltzer/), *Proceedings of the IEEE*, 1975.
+- [AWS — Security best practices in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html).
+- [NIST — Least privilege (glosario)](https://csrc.nist.gov/glossary/term/least_privilege).

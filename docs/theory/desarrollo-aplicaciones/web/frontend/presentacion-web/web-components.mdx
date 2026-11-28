@@ -1,0 +1,70 @@
+---
+title: Web Components
+description: Estándares del navegador para crear elementos reutilizables.
+sidebar_position: 6
+slug: /datos-comunicacion/web-presentacion/web-components
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Web Components en 30 segundos">
+
+- **Web Components** son estándares del navegador para crear **elementos HTML propios** reutilizables: Custom Elements, Shadow DOM y plantillas.
+- Funcionan sin framework y dentro de cualquiera, lo que los hace útiles para sistemas de diseño compartidos entre equipos y tecnologías.
+- El **Shadow DOM** encapsula estructura y estilos: lo de fuera no rompe lo de dentro.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Web Components">
+
+Los **Web Components** son un conjunto de APIs del navegador que permiten definir etiquetas nuevas (`<paideia-tarjeta>`) con su propio comportamiento, ciclo de vida y estilos encapsulados.
+
+</KnowledgeBlock>
+
+## Piezas
+
+| Pieza | Para qué |
+|---|---|
+| Custom Elements | registrar una etiqueta con una clase JavaScript |
+| Shadow DOM | árbol y estilos encapsulados |
+| `<template>` y `<slot>` | marcado reutilizable y contenido proyectado |
+
+```js
+class PaideiaBadge extends HTMLElement {
+  static observedAttributes = ['estado'];
+  connectedCallback() { this.render(); }
+  attributeChangedCallback() { this.render(); }
+  render() {
+    const root = this.shadowRoot ?? this.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>span{padding:.2rem .5rem;border-radius:1rem}</style><span><slot></slot></span>`;
+  }
+}
+customElements.define('paideia-badge', PaideiaBadge);
+```
+
+Librerías como Lit reducen el código repetitivo de los Web Components.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un sistema de diseño compartido">
+
+El campus usa Angular, el portal de admisión React y el sitio informativo HTML estático. Publicar los componentes básicos (botón, insignia, tarjeta) como Web Components permite que los tres compartan el mismo aspecto y comportamiento con una sola implementación.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Olvidar que el Shadow DOM aísla también estilos globales deseados (tipografía, temas): exponerlos con variables CSS o `::part`.
+- Componentes no accesibles porque la semántica queda dentro del shadow root sin rol ni etiqueta.
+
+## Relaciones
+
+- **Concepto:** [Componentes](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/componentes/).
+- **Base:** [DOM](/theory/datos-comunicacion/web-presentacion/dom/) y [HTML](/theory/datos-comunicacion/web-presentacion/html/).
+
+## Fuentes
+
+- [MDN — Web Components](https://developer.mozilla.org/es/docs/Web/API/Web_components).
+- [Lit — Documentation](https://lit.dev/docs/).

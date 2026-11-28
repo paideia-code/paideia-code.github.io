@@ -1,0 +1,114 @@
+---
+title: Microservicios
+description: "Dividir el sistema en servicios pequeños, desplegables por separado y dueños de sus datos, a cambio de la complejidad de un sistema distribuido."
+sidebar_position: 4
+learning_id: design-architecture-arquitectura-sistema-microservicios
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: arquitectura
+  design_label: Enfoque arquitectónico
+slug: /diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios
+---
+
+import {briefBank} from './microservicios-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="estilo" />
+
+<KnowledgeBlock kind="summary" title="Microservicios en 30 segundos">
+
+- Cada **microservicio** implementa una capacidad de negocio, tiene **sus propios datos** y se **despliega de forma independiente**.
+- Su gran beneficio es **organizacional**: equipos que cambian y despliegan su parte sin coordinar con los demás.
+- Su costo es el de los **sistemas distribuidos**: red, fallos parciales, consistencia eventual, observabilidad y operación de muchas piezas.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma creció a ocho equipos. Todos despliegan el mismo monolito modular, y el tren de despliegue semanal se retrasa porque cualquier equipo puede bloquearlo. El procesamiento de videos necesita máquinas con GPU que el resto no usa. La pregunta ya no es técnica sino de organización: ¿cómo pueden ocho equipos avanzar sin esperarse?
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Microservicios">
+Los **microservicios** son un estilo arquitectónico en el que una aplicación se compone de servicios pequeños y autónomos, organizados alrededor de **capacidades de negocio**, que se despliegan de forma independiente y se comunican por la red. James Lewis y Martin Fowler destacaron sus características: componentes como servicios, organización por capacidades, productos en vez de proyectos, gobernanza y datos descentralizados, y diseño para el fallo.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  GW[API Gateway] --> IN["Inscripciones<br/>equipo A"] & CO["Contenidos<br/>equipo B"] & VI["Videos (GPU)<br/>equipo C"] & PA["Pagos<br/>equipo D"]
+  IN --> DB1[(BD)]
+  CO --> DB2[(BD)]
+  VI --> S3[(Objetos)]
+  PA --> DB3[(BD)]
+  IN -- eventos --> BUS[[Broker]] --> CO & PA
+```
+
+Lo que se gana y lo que se paga:
+
+| Se gana | Se paga |
+|---|---|
+| Despliegue independiente por equipo. | Llamadas por red: latencia, timeouts, fallos parciales. |
+| Escalado por servicio (GPU solo para videos). | Consistencia eventual entre servicios ([Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/), [outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/)). |
+| Aislamiento de fallos (si está bien diseñado). | Observabilidad distribuida ([trazas](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/)). |
+| Libertad tecnológica por servicio. | Operación de muchas piezas (plataforma, CI/CD, monitoreo). |
+| Equipos con propiedad clara. | Contratos entre equipos y su [evolución](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/). |
+
+Condiciones previas que suelen pasarse por alto: **límites de dominio bien entendidos** (un límite equivocado entre servicios es carísimo de mover), **automatización** de despliegue e infraestructura, **observabilidad** madura y **equipos** que puedan ser dueños de un servicio de punta a punta. Sin ellas, el resultado suele ser un **monolito distribuido**.
+
+El tamaño no es el criterio: un servicio debe ser lo bastante pequeño para que un equipo lo entienda y lo cambie, y lo bastante grande para no necesitar coordinarse con otros en cada cambio.
+
+
+
+## Extraer un servicio desde el monolito modular
+
+El módulo de videos se extrae porque tiene una razón concreta (GPU, ciclo de despliegue propio):
+
+1. El módulo ya tiene API (`Videos.procesar`, `Videos.estado`) y datos propios en el monolito modular.
+2. Se crea el servicio con esa misma API por HTTP y eventos; los datos de videos migran a su almacenamiento.
+3. En el monolito, la implementación en proceso de `Videos` se reemplaza por un cliente HTTP, con [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/), [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/) y [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/).
+4. Los eventos en proceso (`VideoProcesado`) pasan a publicarse en el broker con [outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+5. Se despliega con un *feature flag* y se compara el comportamiento; luego se retira el código antiguo.
+
+El resto de los módulos se queda en el monolito mientras no haya una razón para extraerlos.
+
+## ¿Cuándo adoptarlos?
+
+| Considéralos si… | Evítalos si… |
+|---|---|
+| Varios equipos se bloquean al desplegar un sistema común. | El equipo es pequeño. |
+| Partes del sistema tienen necesidades de escala o tecnología distintas. | Los límites del dominio todavía no están claros. |
+| Hay automatización y observabilidad maduras. | No hay capacidad para operar muchas piezas. |
+
+## Errores comunes
+
+- **Empezar con microservicios** sin conocer el dominio.
+- **Base de datos compartida** entre servicios.
+- **Llamadas síncronas en cadena** que suman latencia y fallos.
+- **Servicios que deben desplegarse juntos** (monolito distribuido).
+- **Dividir por capas técnicas** en vez de por capacidades.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Microservicios">
+Ganamos **autonomía de los equipos**, despliegue y escalado independientes. Pagamos con toda la complejidad de un sistema distribuido: red, consistencia, observabilidad y operación.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa:** [monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/).
+- **Integración:** [arquitectura dirigida por eventos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/), [API Gateway](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/) y [coreografía y orquestación](/theory/diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion/).
+- **Datos:** [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/) y [outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+- **Migración:** [Strangler Fig](/theory/diseno-arquitectura/decisiones/strangler-fig/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [James Lewis y Martin Fowler — Microservices](https://martinfowler.com/articles/microservices.html), 2014.
+- Sam Newman, *Building Microservices*, 2.ª ed., O'Reilly, 2021.
+- [Martin Fowler — MicroservicePremium](https://martinfowler.com/bliki/MicroservicePremium.html).
+- [Chris Richardson — microservices.io](https://microservices.io/).

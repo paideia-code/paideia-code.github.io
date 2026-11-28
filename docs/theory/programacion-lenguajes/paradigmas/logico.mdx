@@ -3,9 +3,60 @@ title: Programación lógica
 description: Paradigma que expresa hechos, reglas y relaciones para obtener deducciones.
 sidebar_position: 6
 ---
-<UnderConstruction />
 
-# Programación lógica
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-La programación lógica expresa hechos y reglas; el motor de inferencia busca deducciones que satisfacen una consulta.
+<KnowledgeBlock kind="summary" title="Programación lógica en 30 segundos">
 
+- La **programación lógica** describe el problema con **hechos** y **reglas**, y obtiene respuestas haciendo **consultas** que el motor resuelve por deducción.
+- El lenguaje clásico es **Prolog**; Datalog y los motores de reglas aplican la misma idea.
+- Encaja con problemas de relaciones, restricciones y deducción; es poco natural para cálculos numéricos o E/S.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Programación lógica">
+
+La **programación lógica** es un paradigma declarativo basado en la lógica de predicados. El programa es una base de conocimiento; ejecutar es buscar valores que hagan verdadera una consulta, mediante unificación y retroceso.
+
+</KnowledgeBlock>
+
+## Cómo se ve
+
+```prolog
+requiere(diseno, estructuras).
+requiere(estructuras, programacion).
+requiere(programacion, fundamentos).
+
+necesita(X, Y) :- requiere(X, Y).
+necesita(X, Y) :- requiere(X, Z), necesita(Z, Y).
+
+?- necesita(diseno, fundamentos).
+true.
+```
+
+No escribimos cómo recorrer el grafo de prerrequisitos: definimos qué significa «necesitar» y el motor busca la respuesta con [backtracking](/theory/fundamentos/algoritmos/backtracking/).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Validar requisitos de titulación">
+
+Las reglas de titulación («haber aprobado todas las obligatorias, 30 créditos electivos y la práctica, o una convalidación equivalente») se expresan como reglas lógicas. Consultar si un estudiante puede titularse, o qué le falta, es una consulta al mismo conjunto de reglas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reglas recursivas mal ordenadas que hacen que Prolog no termine.
+- Usar un motor de reglas para lógica que cambia poco y cabe en unas pocas funciones.
+
+## Relaciones
+
+- **Es una forma de:** [Programación declarativa](/theory/programacion-lenguajes/paradigmas/declarativo/).
+- **Patrón relacionado:** [Specification](/theory/diseno-arquitectura/patrones/mantenibilidad/specification/).
+
+## Fuentes
+
+- Leon Sterling y Ehud Shapiro, *The Art of Prolog*, 2.ª ed., MIT Press, 1994.
+- [SWI-Prolog — Manual](https://www.swi-prolog.org/pldoc/doc_for?object=manual).

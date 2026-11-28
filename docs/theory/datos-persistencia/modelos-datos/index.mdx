@@ -1,0 +1,30 @@
+---
+title: Modelos de datos
+description: "Formas de estructurar la información persistente: relacional, documental, clave-valor, columnar y de grafos."
+sidebar_position: 1
+slug: /datos-comunicacion/modelos-datos/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Modelos de datos"
+  description="Formas de estructurar la información persistente: relacional, documental, clave-valor, columnar y de grafos."
+/>
+
+<ContentMeta area="Datos y persistencia" type="índice" />
+
+Un **modelo de datos** define con qué piezas describimos la información (tablas, documentos, pares clave-valor, nodos y aristas) y qué operaciones son naturales sobre ellas. Elegirlo condiciona qué consultas serán fáciles, qué reglas puede garantizar la base de datos y cómo escalará.
+
+Empieza por el modelo relacional, que sigue siendo la opción por defecto para datos con estructura y reglas, y luego compara con los modelos NoSQL.
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Modelo relacional](/theory/datos-comunicacion/modelos-datos/modelo-relacional/) | Datos organizados en tablas relacionadas mediante claves y consultados con álgebra relacional. |
+| [Modelado y normalización](/theory/datos-comunicacion/modelos-datos/modelado-normalizacion/) | Diseño de tablas que evita redundancias y anomalías, y cuándo desnormalizar. |
+| [Modelos NoSQL](/theory/datos-comunicacion/modelos-datos/modelos-nosql/) | Modelos documental, clave-valor, columnar y de grafos, y cuándo elegir cada uno. |
+

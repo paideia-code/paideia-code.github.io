@@ -3,9 +3,57 @@ title: Trunk-based development
 description: Desarrollo con integración frecuente sobre una línea principal.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Trunk-based development
+<ContentMeta area="Metodologías y prácticas" level="intermedio" type="concepto" />
 
-Trunk-based development mantiene ramas de corta duración y una línea principal continuamente integrable.
+<KnowledgeBlock kind="summary" title="Trunk-based development en 30 segundos">
 
+- En **trunk-based development** todo el equipo integra en una sola rama principal (*trunk* o `main`) con cambios pequeños y frecuentes.
+- Las ramas, si existen, viven horas o un día como mucho; el trabajo incompleto se oculta con feature flags o se divide en pasos seguros.
+- Es la forma de trabajo que hace posible la integración continua real.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Trunk-based development">
+
+El **desarrollo basado en tronco** es un modelo de ramas en el que los desarrolladores colaboran sobre una única rama, evitando ramas de larga vida y la consiguiente fusión dolorosa.
+
+</KnowledgeBlock>
+
+## Comparación con ramas de larga vida
+
+| | Trunk-based | Ramas de funcionalidad largas |
+|---|---|---|
+| Duración de ramas | horas | días o semanas |
+| Conflictos | pequeños y frecuentes | grandes y tardíos |
+| Trabajo incompleto | oculto con flags o en pasos compatibles | aislado en la rama |
+| Integración continua | real | solo nominal |
+| Revisión | de cambios pequeños | de cambios enormes |
+
+Técnicas que lo permiten: feature flags, *branch by abstraction* (introducir una abstracción, migrar detrás de ella y retirar lo viejo) y cambios compatibles hacia atrás en cada commit.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Reescribir un módulo sin rama larga">
+
+Para sustituir el cálculo de notas, se introduce una interfaz `CalculadoraNotas` con la implementación actual, se añade la nueva detrás de un flag activado solo en pruebas, se comparan resultados en paralelo y, cuando coinciden, se activa y se borra la antigua. Todo ocurre en `main`, en commits pequeños.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Fusionar a `main` código que rompe la construcción.
+- Dejar flags de trabajo incompleto durante meses.
+
+## Relaciones
+
+- **Habilita:** [Integración continua](/theory/metodologias-practicas/practicas-ingenieria/integracion-continua/).
+- **Herramienta:** [Feature flags](/theory/metodologias-practicas/practicas-ingenieria/feature-flags/).
+- **Control de versiones:** [Git](/theory/tecnologias/herramientas-desarrollo/git/).
+
+## Fuentes
+
+- [Trunk Based Development](https://trunkbaseddevelopment.com/).
+- [Martin Fowler — Branch By Abstraction](https://martinfowler.com/bliki/BranchByAbstraction.html).

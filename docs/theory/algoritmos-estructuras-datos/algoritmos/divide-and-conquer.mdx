@@ -1,0 +1,62 @@
+---
+title: "Divide y vencerás"
+description: Técnica que divide un problema, resuelve sus partes y combina los resultados.
+sidebar_position: 4
+slug: /fundamentos/algoritmos/divide-and-conquer
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Divide y vencerás en 30 segundos">
+
+- **Divide** el problema en subproblemas independientes, **resuelve** cada uno (normalmente de forma recursiva) y **combina** los resultados.
+- Su coste se analiza con una recurrencia como `T(n) = a·T(n/b) + f(n)`, que resuelve el teorema maestro.
+- Funciona cuando los subproblemas **no se solapan**; si se solapan, conviene programación dinámica.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Divide y vencerás">
+
+**Divide y vencerás** (*divide and conquer*) es una técnica de diseño de algoritmos que reduce un problema grande a varios problemas del mismo tipo y menor tamaño, cuyas soluciones se combinan para obtener la del original.
+
+</KnowledgeBlock>
+
+## Cómo funciona
+
+Merge sort es el ejemplo canónico: divide el array en dos mitades, ordena cada una y las **mezcla** en tiempo lineal. Su recurrencia `T(n) = 2T(n/2) + O(n)` da `O(n log n)`.
+
+| Algoritmo | División | Combinación | Coste |
+|---|---|---|---|
+| Búsqueda binaria | una mitad | ninguna | `O(log n)` |
+| Merge sort | dos mitades | mezclar | `O(n log n)` |
+| Quicksort | partición por pivote | ninguna | `O(n log n)` promedio |
+| Karatsuba (multiplicación) | tres productos de mitad de tamaño | sumas | `O(n^1.585)` |
+
+Como los subproblemas son independientes, también se prestan a ejecutarse en [paralelo](/theory/programacion-lenguajes/modelos-ejecucion/paralelismo/): es la idea de fork/join.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Calcular la nota máxima por curso en un archivo enorme">
+
+Un archivo con 100 millones de notas no cabe en memoria. Se divide en bloques, se calcula el máximo de cada bloque por separado (incluso en máquinas distintas) y se combinan los máximos parciales. La operación de combinación, el máximo, es asociativa, y por eso el resultado no depende de cómo se dividan los bloques.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Dividir en partes **desequilibradas** (como un pivote siempre extremo en quicksort), que degrada el coste.
+- Olvidar el coste de **combinar**: si es cuadrático, se pierde la ventaja.
+- Aplicarlo con subproblemas solapados, recalculando lo mismo muchas veces.
+
+## Relaciones
+
+- **Se basa en:** [Recursividad](/theory/fundamentos/algoritmos/recursividad/).
+- **Ejemplos:** [Ordenamiento](/theory/fundamentos/algoritmos/ordenamiento/) y [Búsqueda](/theory/fundamentos/algoritmos/busqueda/).
+- **Se contrasta con:** [Programación dinámica](/theory/fundamentos/algoritmos/programacion-dinamica/).
+
+## Fuentes
+
+- Cormen et al., *Introduction to Algorithms*, 4.ª ed., capítulo 4.
+- [Sedgewick y Wayne — Mergesort](https://algs4.cs.princeton.edu/22mergesort/).

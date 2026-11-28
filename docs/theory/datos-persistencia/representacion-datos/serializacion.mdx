@@ -1,0 +1,63 @@
+---
+title: Serialización
+description: Conversión de estructuras de memoria a una representación transferible.
+sidebar_position: 4
+slug: /datos-comunicacion/representacion-datos/serializacion
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Serialización en 30 segundos">
+
+- **Serializar** es convertir una estructura en memoria (objetos, mapas, listas) en una secuencia de bytes o texto para guardarla o enviarla.
+- Formatos de **texto** (JSON, XML, YAML) son legibles; formatos **binarios** (Protocol Buffers, Avro, MessagePack) son compactos y rápidos.
+- Lo que se serializa es un **contrato**: cambiar un nombre de campo en el código puede romper a todos los consumidores.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Serialización">
+
+La **serialización** es el proceso de codificar el estado de una estructura de datos en un formato que puede almacenarse o transmitirse y reconstruirse después.
+
+</KnowledgeBlock>
+
+## Texto frente a binario
+
+| | Texto (JSON, XML) | Binario (Protobuf, Avro) |
+|---|---|---|
+| Legible por personas | sí | no |
+| Tamaño y velocidad | mayor y más lento | menor y más rápido |
+| Esquema | opcional | normalmente obligatorio |
+| Evolución | por convención | reglas del formato (números de campo) |
+| Uso típico | APIs públicas, configuración | comunicación interna, eventos, almacenamiento |
+
+Evita la **serialización nativa** de un lenguaje (`Serializable` de Java, `pickle` de Python) para datos que cruzan límites de confianza: acopla el formato a las clases y permite ejecutar código al deserializar datos maliciosos.
+
+Separa el **modelo de dominio** del **formato de intercambio**: un DTO específico para la API permite cambiar las clases internas sin cambiar el contrato.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Renombrar un campo interno">
+
+El equipo renombra `fechaIns` a `fechaInscripcion` en la clase Java. Si la clase se serializa directamente, la API cambia y el frontend deja de mostrar la fecha. Con un DTO de respuesta, el renombrado interno no afecta al contrato.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Serializar entidades del dominio o de persistencia directamente en la API.
+- Usar serialización nativa del lenguaje entre sistemas.
+- No definir cómo se representan fechas, decimales e identificadores.
+
+## Relaciones
+
+- **Operación inversa:** [Deserialización](/theory/datos-comunicacion/representacion-datos/deserializacion/).
+- **Patrón:** [DTO](/theory/diseno-arquitectura/patrones/mantenibilidad/dto/).
+- **Evolución:** [Evolución de formatos](/theory/datos-comunicacion/representacion-datos/evolucion-formatos/).
+
+## Fuentes
+
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 4.
+- [Protocol Buffers — Overview](https://protobuf.dev/overview/).

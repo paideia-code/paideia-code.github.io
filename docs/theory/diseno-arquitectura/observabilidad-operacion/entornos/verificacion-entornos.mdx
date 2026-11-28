@@ -1,0 +1,132 @@
+---
+sidebar_custom_props:
+  quality_attribute: portabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/portabilidad/verificacion-entornos
+title: "Verificación en los entornos objetivo"
+description: "Comprobar que el artefacto funciona en un entorno parecido a producción, y que producción quedó bien tras cada despliegue."
+sidebar_position: 3
+learning_id: design-tecnicas-portabilidad-verificacion-entornos
+learning_type: técnica
+---
+
+import {briefBank} from './verificacion-entornos-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Verificación en los entornos objetivo en 30 segundos">
+
+- Las pruebas en la máquina de desarrollo no garantizan que funcione en producción: cambian red, datos, configuración y escala.
+- Se verifica en **entornos parecidos a producción** (staging), con **pruebas de humo** tras cada despliegue y **pruebas de carga** antes de los picos.
+- En producción, los despliegues **graduales** (canary) con métricas son la verificación final.
+
+</KnowledgeBlock>
+
+## El problema
+
+El cambio pasó todas las pruebas del CI. En producción, la API falla al conectarse a la base porque el certificado TLS de producción usa otra autoridad, y nadie lo había probado así. Además, el despliegue fue a todas las instancias a la vez, así que la falla afectó a todos los usuarios durante los 20 minutos que tomó revertir.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Verificación en los entornos objetivo">
+La **verificación en el entorno objetivo** comprueba el comportamiento del sistema en condiciones lo más cercanas posible a las reales: la misma imagen, configuración equivalente, infraestructura parecida y datos representativos. Incluye verificaciones **antes** de producción (staging, pruebas de carga) y **durante** el paso a producción (pruebas de humo, canary, reversión automática).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  CI[CI: pruebas y empaquetado] --> ST["Staging<br/>misma imagen, config equivalente"]
+  ST --> H1[Pruebas de humo + carga]
+  H1 --> C["Canary en producción<br/>5 % del tráfico"]
+  C --> M{"¿Métricas sanas<br/>10 min?"}
+  M -- sí --> T[100 %]
+  M -- no --> R[Revertir automáticamente]
+```
+
+Niveles de verificación:
+
+| Nivel | Qué comprueba | Cuándo |
+|---|---|---|
+| **Paridad de entornos** | Que staging use la misma imagen, versiones de base y broker, TLS y topología que producción. | Siempre. |
+| **Pruebas de humo** | Los caminos críticos básicos: iniciar sesión, ver un curso, entregar. Rápidas, tras cada despliegue. | En staging y en producción. |
+| **Pruebas de carga** | Capacidad y latencia bajo carga realista; el punto de saturación. | Antes de picos y tras cambios grandes. Insumo de la [planificación de capacidad](/theory/diseno-arquitectura/tecnicas/escalabilidad/planificacion-capacidad/). |
+| **Despliegue gradual** | Que la versión nueva no empeore errores ni latencia con tráfico real. | En cada despliegue a producción. |
+| **Simulacros** | [Conmutaciones](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/), restauraciones, caídas de dependencias (ingeniería del caos). | Periódicamente. |
+
+La paridad perfecta es cara; lo importante es que las diferencias sean **conocidas y pequeñas**, y que lo que suele romperse (configuración, certificados, permisos, migraciones) se pruebe igual que en producción.
+
+
+
+## Prueba de humo y canary
+
+Una prueba de humo con k6 tras cada despliegue, que falla el pipeline si algo básico no funciona:
+
+```js
+import http from 'k6/http';
+import { check } from 'k6';
+
+export const options = { vus: 1, iterations: 1, thresholds: { checks: ['rate==1'] } };
+
+export default function () {
+  const base = __ENV.URL_BASE;
+  check(http.get(`${base}/health/ready`), { 'lista': r => r.status === 200 });
+  const login = http.post(`${base}/login`, JSON.stringify({ email: __ENV.USUARIO_HUMO, contrasena: __ENV.CLAVE_HUMO }),
+    { headers: { 'Content-Type': 'application/json' } });
+  check(login, { 'login': r => r.status === 204 });
+  check(http.get(`${base}/cursos?limite=1`), { 'catálogo': r => r.status === 200 });
+}
+```
+
+Y un canary con Argo Rollouts que revierte solo si la tasa de errores sube:
+
+```yaml
+strategy:
+  canary:
+    steps:
+      - setWeight: 5
+      - analysis: { templates: [{ templateName: tasa-errores }] }   # < 1 % durante 10 min
+      - setWeight: 50
+      - pause: { duration: 10m }
+```
+
+La cuenta de humo es de prueba, con permisos mínimos, y sus credenciales vienen del gestor de secretos.
+
+## Qué verificación aplicar
+
+| Para… | Usa… |
+|---|---|
+| Cada despliegue. | Pruebas de humo y despliegue gradual. |
+| Antes de un pico de carga o un cambio de arquitectura. | Pruebas de carga en un entorno con paridad. |
+| Confiar en la recuperación. | Simulacros periódicos. |
+
+## Errores comunes
+
+- **Staging que no se parece a producción** en lo que suele romperse.
+- **Desplegar a todo a la vez** sin canary.
+- **Pruebas de carga en el portátil** o contra datos de juguete.
+- **Sin reversión automática**, dependiendo de que alguien mire.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Verificación en los entornos objetivo">
+Ganamos **problemas detectados antes o con impacto mínimo**. Pagamos con entornos adicionales que cuestan y hay que mantener, y con despliegues algo más lentos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Verifica:** [el artefacto](/theory/diseno-arquitectura/tecnicas/portabilidad/adaptacion-empaquetado/) y [la configuración](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/).
+- **Alimenta la:** [planificación de capacidad](/theory/diseno-arquitectura/tecnicas/escalabilidad/planificacion-capacidad/).
+- **Las métricas del canary vienen de:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/).
+- **Atributo:** [portabilidad](/theory/diseno-arquitectura/atributos-calidad/portabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulos 8 y 27.
+- [Grafana k6 — Documentación](https://grafana.com/docs/k6/latest/).
+- [Argo Rollouts — Canary](https://argoproj.github.io/argo-rollouts/features/canary/).
+- [The Twelve-Factor App — X. Dev/prod parity](https://12factor.net/es/dev-prod-parity).

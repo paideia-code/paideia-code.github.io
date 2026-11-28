@@ -1,0 +1,128 @@
+---
+sidebar_custom_props:
+  quality_attribute: observabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/observabilidad/correlacion
+title: Correlación y propagación de contexto
+description: "Pasar un identificador común de servicio en servicio, para reconstruir el recorrido completo de cada petición."
+sidebar_position: 2
+learning_id: design-operation-correlation
+learning_type: lección
+---
+
+import {operationCorrelationBank} from './correlacion-de-operaciones-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Correlación y propagación de contexto en 30 segundos">
+
+- Cada petición recibe un **id de traza** que viaja con ella por todos los servicios, colas y trabajos.
+- El estándar es la cabecera **W3C `traceparent`**; OpenTelemetry la propaga automáticamente en HTTP y mensajería.
+- Con el contexto propagado, logs y trazas de diez servicios se ven como **una sola historia**.
+
+</KnowledgeBlock>
+
+## El problema
+
+Una entrega de trabajo pasa por la API, se guarda, publica un evento, el servicio de antiplagio la analiza y el de correo notifica al docente. Un docente dice que no recibió la notificación de una entrega de ayer. Hay logs en cinco servicios, pero nada que los una: buscar por hora y por estudiante devuelve cientos de líneas mezcladas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Correlación y propagación de contexto">
+La **propagación de contexto** consiste en transmitir, junto con cada petición o mensaje, los identificadores que la ligan a una operación mayor: el **id de traza** (la operación completa) y el **id de span** (el paso actual). El estándar **W3C Trace Context** define cómo se transmiten en HTTP, y OpenTelemetry los propaga también en mensajería. Es la generalización del [Correlation Identifier](/theory/diseno-arquitectura/patrones/observabilidad/correlation-identifier/) de la mensajería.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  API["API<br/>trace 4bf9…"] -->|"traceparent"| E[[Evento EntregaRecibida<br/>traceparent en cabeceras]]
+  E --> AP["Antiplagio<br/>trace 4bf9…"]
+  E --> CO["Correo<br/>trace 4bf9…"]
+  CO -->|"traceparent"| SMTP[Proveedor de correo]
+```
+
+Cómo se ve la cabecera:
+
+```
+traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+             │  └─ id de traza (16 bytes)        └─ id del span padre └─ muestreada
+             └─ versión
+```
+
+Puntos donde la propagación se suele romper:
+
+- **Mensajería**: el contexto debe ir en las cabeceras del mensaje (OpenTelemetry lo hace con Kafka, RabbitMQ y SQS si se instrumenta el cliente). Para consumidores, el span suele **enlazarse** (*link*) a la traza del productor.
+- **Trabajos asíncronos y programados**: guardar el contexto al encolar el trabajo y restaurarlo al ejecutarlo.
+- **Hilos y promesas**: el contexto vive en variables de hilo o en `AsyncLocalStorage`; los pools de hilos propios deben envolverse.
+- **Llamadas a terceros**: enviar el id permite pedir al proveedor «busca la petición 4bf9…».
+
+El id de traza se devuelve también al usuario en las respuestas de error («Código de error: 4bf92f35»), para que soporte encuentre la traza directamente.
+
+
+
+## Propagar en un evento y devolverlo al usuario
+
+```ts
+import { context, propagation, trace } from '@opentelemetry/api';
+
+// Productor: inyectar el contexto en las cabeceras del mensaje
+const cabeceras: Record<string, string> = {};
+propagation.inject(context.active(), cabeceras);        // añade traceparent y tracestate
+canal.publish('plataforma', 'entregas.recibida', Buffer.from(JSON.stringify(evento)), { headers: cabeceras });
+
+// Consumidor: extraer y continuar la traza
+canal.consume('correo.entregas', msg => {
+  const ctx = propagation.extract(context.active(), msg!.properties.headers ?? {});
+  context.with(ctx, () => tracer.startActiveSpan('notificar-docente', async span => {
+    await correo.notificar(JSON.parse(msg!.content.toString()));
+    span.end();
+    canal.ack(msg!);
+  }));
+});
+
+// Respuestas de error con el id de traza
+app.use((err, req, res, _next) => {
+  const traceId = trace.getActiveSpan()?.spanContext().traceId;
+  res.status(500).json({ error: 'Algo salió mal', codigo: traceId?.slice(0, 8) });
+});
+```
+
+Con la auto-instrumentación de `amqplib` esto ocurre solo; el código manual muestra lo que pasa por debajo.
+
+## Dónde asegurarse de propagar
+
+| En… | Comprueba que… |
+|---|---|
+| Llamadas HTTP y gRPC. | La auto-instrumentación está activa en cliente y servidor. |
+| Mensajes y eventos. | El contexto va en las cabeceras y el consumidor lo extrae. |
+| Trabajos en segundo plano. | El contexto se guarda al encolar y se restaura al ejecutar. |
+
+## Errores comunes
+
+- **Ids propios incompatibles** en cada servicio en lugar del estándar W3C.
+- **Perder el contexto en la mensajería** o en trabajos asíncronos.
+- **Logs sin `trace_id`**, que impiden saltar de la traza al log.
+- **No exponer el id** al usuario ni a soporte.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Correlación y propagación de contexto">
+Ganamos **la historia completa de cada operación** a través de todo el sistema. Pagamos con instrumentación en cada punto de entrada y salida y con cuidado en los lugares donde el contexto se pierde.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Parte de la:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/).
+- **En mensajería:** [Correlation Identifier](/theory/diseno-arquitectura/patrones/observabilidad/correlation-identifier/).
+- **Facilita:** [análisis de cuellos de botella](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={operationCorrelationBank} />
+</div>
+
+## Fuentes
+
+- [W3C — Trace Context](https://www.w3.org/TR/trace-context/).
+- [OpenTelemetry — Context propagation](https://opentelemetry.io/docs/concepts/context-propagation/).
+- [OpenTelemetry — Semantic conventions for messaging](https://opentelemetry.io/docs/specs/semconv/messaging/).

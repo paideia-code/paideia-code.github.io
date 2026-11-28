@@ -1,11 +1,59 @@
 ---
 title: Niveles de abstracción
 description: Distancias entre la expresión del programa y los detalles de la máquina.
-sidebar_position: 2
+sidebar_position: 1
 ---
-<UnderConstruction />
 
-# Niveles de abstracción
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-Los niveles de abstracción ocultan detalles de implementación para permitir expresar soluciones con conceptos más cercanos al problema.
+<KnowledgeBlock kind="summary" title="Niveles de abstracción en 30 segundos">
 
+- Un lenguaje de **bajo nivel** se acerca al hardware (registros, direcciones de memoria); uno de **alto nivel** se acerca al problema (colecciones, objetos, funciones).
+- Subir de nivel aumenta la productividad y la portabilidad, y reduce el control fino sobre memoria y rendimiento.
+- No es una escala binaria: C es de alto nivel frente a ensamblador y de bajo nivel frente a Python.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Niveles de abstracción">
+
+El **nivel de abstracción** de un lenguaje indica cuántos detalles de la máquina oculta. Cada nivel se construye sobre el anterior: el código de alto nivel acaba traducido a instrucciones de máquina.
+
+</KnowledgeBlock>
+
+## Escala aproximada
+
+| Nivel | Ejemplos | Qué gestionas tú | Qué gestiona el lenguaje |
+|---|---|---|---|
+| Código máquina / ensamblador | x86, ARM | registros, saltos, memoria | nada |
+| Sistemas | C, C++, Rust, Zig | memoria (o sus reglas), estructuras | traducción a máquina, tipos |
+| Aplicaciones con runtime | Java, C#, Go | lógica y estructuras | memoria (recolector), hilos, portabilidad |
+| Scripting y dinámicos | Python, JavaScript, Ruby | lógica | casi todo lo demás |
+| Dominio específico | SQL, HTML, expresiones regulares | **qué** quieres | **cómo** obtenerlo |
+
+Rust muestra que la escala no es lineal: ofrece abstracciones de alto nivel (iteradores, genéricos, `Option`) con el control de memoria de un lenguaje de sistemas, gracias a las *abstracciones de coste cero*.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El mismo cálculo en tres niveles">
+
+Sumar las notas de un curso en ensamblador requiere manejar registros y direcciones; en C, un bucle con índices sobre un array cuyo tamaño debemos conocer; en Python, `sum(notas)`. La versión en Python es la más clara y la más lenta por elemento; para 40 notas da igual, para 10⁹ medidas de un sensor quizá no.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Elegir un lenguaje de bajo nivel por rendimiento sin haber medido que hace falta.
+- Suponer que un lenguaje de alto nivel no permite errores de memoria: las fugas por referencias retenidas siguen existiendo.
+
+## Relaciones
+
+- **Traducción:** [Compiladores e intérpretes](/theory/fundamentos/compiladores-e-interpretes/).
+- **Memoria:** [Memoria](/theory/fundamentos/sistemas/memoria/).
+- **Extremo declarativo:** [Lenguajes de dominio específico](/theory/programacion-lenguajes/lenguajes/lenguajes-dominio-especifico/).
+
+## Fuentes
+
+- Robert W. Sebesta, *Concepts of Programming Languages*, 12.ª ed., Pearson, 2019, capítulo 1.
+- [Rust — Zero-cost abstractions (The Rust Book, capítulo 13)](https://doc.rust-lang.org/book/ch13-04-performance.html).

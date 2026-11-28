@@ -1,23 +1,137 @@
 ---
 title: Rendimiento
-description: Comportamiento del sistema en términos de latencia, capacidad y uso de recursos bajo carga.
+description: Evaluar tiempos de respuesta, trabajo completado y recursos bajo una carga definida.
 sidebar_position: 7
+learning_id: design-performance
+learning_type: lección
 ---
-<UnderConstruction />
 
+import LatencyDistributionDemo from '@site/src/components/LatencyDistributionDemo';
+import {performanceBank} from './rendimiento-questions';
 
-# Rendimiento
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
 
-El rendimiento describe cómo responde el sistema bajo una carga concreta: latencia, throughput, consumo de recursos y capacidad. Debe expresarse con escenarios y percentiles, porque una media puede ocultar colas y experiencias muy lentas.
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Interpretar latencia, throughput y recursos, y comparar mejoras sin perder corrección.
+</KnowledgeBlock>
 
-## Aplicación
+## Qué significa rendimiento
 
-Se establecen objetivos medibles, se identifican los cuellos de botella y se comprueba el comportamiento con cargas representativas. Cachés, procesamiento asíncrono, colas y particionamiento pueden mejorar una ruta, pero solo después de medir dónde se concentra el coste.
+<KnowledgeBlock kind="concept" title="Completar trabajo con tiempos y recursos aceptables">
+El **rendimiento** describe cómo responde un sistema bajo una carga concreta:
+cuánto tarda, cuánto trabajo completa y qué recursos utiliza. Necesitamos definir
+la operación, los datos, la carga y el resultado aceptable.
+</KnowledgeBlock>
 
-## Trade-offs y consecuencias
+La escalabilidad estudia cómo cambia ese comportamiento al crecer la carga y
+modificar los recursos. Una consulta rápida aislada no demuestra qué ocurrirá
+con muchas solicitudes simultáneas.
 
-Optimizar latencia puede aumentar consumo, complejidad o inconsistencias de caché; maximizar throughput puede elevar la latencia de cada petición. Reservar capacidad mejora los picos, pero encarece la operación. El objetivo no es la velocidad aislada, sino cumplir los objetivos de servicio dentro de un presupuesto de recursos.
+| Medida | Qué observar |
+|---|---|
+| Latencia | Duración entre dos puntos de observación definidos. |
+| Throughput | Trabajo completado por unidad de tiempo; declarar si incluye errores. |
+| Errores | Peticiones que no cumplen el resultado esperado. |
+| Recursos y saturación | CPU, memoria, conexiones, disco y dependencias, con sus límites. |
 
-## Relaciones
+Estas medidas se interpretan juntas: una CPU poco ocupada puede corresponder a
+un proceso que espera a la base de datos. La guía de
+[monitorización de Google SRE](https://sre.google/sre-book/monitoring-distributed-systems/)
+profundiza en las señales útiles para observar un servicio.
 
-Se relaciona con backpressure, timeouts, colas y estrategias de escalabilidad: las colas absorben variación, backpressure limita la sobrecarga y el escalado aporta capacidad con costes y límites propios.
+<KnowledgeBlock kind="example" title="Medir las fichas del catálogo">
+
+Retomamos los objetivos ficticios de Escalabilidad: 100 peticiones por segundo
+durante 15 minutos, al menos el 95 % de las respuestas en un segundo o menos y
+fallos técnicos por debajo del 1 %.
+
+Medimos desde que el cliente envía la petición hasta recibir la ficha completa.
+El renderizado y los vídeos quedan fuera.
+
+En una ventana ilustrativa de un minuto entran y terminan 6 000 peticiones:
+5 988 correctas y 12 fallidas. El throughput de respuestas correctas es
+**99,8 por segundo**; los fallos representan **0,2 %**. Aún necesitamos las
+duraciones para evaluar el objetivo de tiempo.
+
+</KnowledgeBlock>
+
+## Mirar más allá de la media
+
+Los **percentiles** sitúan umbrales en las observaciones ordenadas. p50 es la
+mediana; p95 y p99 ayudan a estudiar la parte más lenta. Importan el método,
+la población y la ventana.
+[Google SRE — objetivos y distribuciones](https://sre.google/sre-book/service-level-objectives/).
+
+<KnowledgeBlock kind="example" title="Cien respuestas correctas con distintas duraciones">
+
+Esta muestra didáctica es independiente de la ventana anterior. Algunas
+consultas devuelven la ficha correcta, pero incumplen el objetivo de tiempo.
+
+<LatencyDistributionDemo />
+
+Una respuesta de error muy rápida tampoco demuestra una mejora del servicio.
+
+</KnowledgeBlock>
+
+## Cambiar donde está el coste
+
+<KnowledgeBlock kind="example" title="La ficha espera a la base">
+
+Una consulta ilustrativa tarda 900 ms: 40 de trabajo local y 860 de espera
+de la base. Investigamos la consulta, los datos y las esperas antes de elegir
+una solución. Acelerar solo los 40 ms deja casi todo el tiempo sin resolver.
+
+Comparamos antes y después con carga, datos, recursos y condiciones de caché
+equivalentes. Registramos duraciones, errores y recursos. Una ejecución más
+rápida no demuestra una mejora sostenida.
+
+</KnowledgeBlock>
+
+[Azure — evaluación de rendimiento](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/performance-test)
+propone contrastar hipótesis con una situación inicial comparable.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="example" title="Reutilizar la ficha pública">
+
+Una caché de título y descripción puede favorecer el **rendimiento**, evitando
+lecturas repetidas. Una edición puede tardar en aparecer y debemos mantener la
+actualización: afecta a la **confiabilidad de la información** y a la
+**mantenibilidad**.
+
+**El compromiso:** aceptar un retraso explícito solo si el producto lo permite
+y la medición justifica la copia. Dejamos fuera de esta caché los permisos y la
+reserva de cupos: la inscripción conserva sus comprobaciones.
+
+</KnowledgeBlock>
+
+## Cómo evaluarlo
+
+Define operación y carga, registra una situación inicial, localiza el coste
+dominante y cambia algo relevante. Compara tiempos, trabajo correcto, errores
+y recursos; documenta los escenarios que no se han evaluado.
+
+## Todo lo que agrupa este atributo
+
+[Ver sus principios, técnicas y patrones en una misma vista](/theory/diseno-arquitectura/#rendimiento). Los enlaces incluyen las entradas de Libros que se estudian desde este atributo.
+
+## Para profundizar
+
+- [Medición de latencia](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/): intervalos y distribuciones.
+- [Análisis de cuellos de botella](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/): localizar el límite.
+
+## Comprobar la comprensión
+
+¿Por qué una media de 195 ms puede convivir con consultas de dos segundos?
+¿Qué condiciones conservarías para comparar dos versiones del catálogo?
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={performanceBank} />
+</div>
+
+## Fuentes
+
+- [Google SRE — monitorización](https://sre.google/sre-book/monitoring-distributed-systems/).
+- [Google SRE — objetivos de servicio](https://sre.google/sre-book/service-level-objectives/).
+- [Microsoft — evaluación de rendimiento](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/performance-test).
+- [Microsoft — Cache-Aside](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside).

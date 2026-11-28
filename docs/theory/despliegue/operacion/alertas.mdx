@@ -3,7 +3,57 @@ title: Alertas
 description: Señales accionables que indican una condición operativa relevante.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-Una alerta debe representar una condición que requiere atención y ofrecer contexto para actuar.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Alertas en 30 segundos">
+
+- Una **alerta** avisa a una persona de que algo requiere acción **ahora**; todo lo que no requiere acción inmediata es un aviso o un panel.
+- Las mejores alertas se basan en **síntomas** que sufren los usuarios (errores, latencia, SLO) más que en causas (CPU alta).
+- Demasiadas alertas producen **fatiga**: el equipo deja de reaccionar, incluso a las importantes.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Alertas">
+
+Una **alerta** es una notificación automática generada cuando una condición sobre la telemetría indica un problema que exige intervención humana, enviada por un canal acorde con su urgencia.
+
+</KnowledgeBlock>
+
+## Buenas alertas
+
+| Propiedad | Ejemplo |
+|---|---|
+| Basada en síntomas | «el 2 % de las inscripciones falla durante 5 minutos» |
+| Accionable | enlaza a un *runbook* con los primeros pasos |
+| Con severidad | página por teléfono solo si afecta a usuarios ahora |
+| Con contexto | servicio, panel, despliegues recientes |
+| Revisada | se ajusta o elimina si no llevó a ninguna acción |
+
+Las alertas por **consumo del presupuesto de error** (*burn rate*) avisan cuando, al ritmo actual, se agotará el margen del SLO, combinando ventanas corta y larga para ser rápidas y no ruidosas.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="40 alertas por noche">
+
+La guardia recibe 40 alertas por noche, la mayoría por CPU alta en momentos sin impacto. La persona de guardia las silencia todas y se pierde una caída real. Sustituirlas por dos alertas de síntoma (errores y latencia de inscripción sobre el SLO) y mover la CPU a un panel reduce el ruido a casi cero y nadie vuelve a perder una caída.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Alertar por causas que no afectan a usuarios.
+- Alertas sin runbook ni responsable.
+- Umbrales copiados sin medir el comportamiento normal.
+
+## Relaciones
+
+- **En diseño:** [Señales accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/) y [SLO y presupuesto de error](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+- **Qué hacer después:** [Incidentes](/theory/despliegue/operacion/incidentes/).
+
+## Fuentes
+
+- [Google SRE Workbook — Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/).
+- Rob Ewaschuk, [«My Philosophy on Alerting»](https://docs.google.com/document/d/199PqyG3UsyXlwieHaqbGiWVa8eMWi8zzAn0YfcApr8Q/preview), Google.

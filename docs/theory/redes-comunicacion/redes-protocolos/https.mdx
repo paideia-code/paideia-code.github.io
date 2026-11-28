@@ -1,0 +1,57 @@
+---
+title: HTTPS
+description: HTTP protegido mediante TLS.
+sidebar_position: 8
+slug: /datos-comunicacion/redes-protocolos/https
+---
+
+<ContentMeta area="Redes y comunicación" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="HTTPS en 30 segundos">
+
+- **HTTPS** es HTTP transportado dentro de una conexión TLS, normalmente en el puerto 443.
+- Protege contraseñas, cookies y datos frente a quien observe o manipule la red, y prueba que hablas con el dominio correcto.
+- Hoy es el estándar para cualquier sitio o API; los navegadores marcan HTTP sin cifrar como no seguro.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="HTTPS">
+
+**HTTPS** no es un protocolo distinto: es la misma semántica de HTTP con TLS por debajo. La URL `https://` indica al cliente que debe abrir TLS y verificar el certificado del dominio antes de enviar la petición.
+
+</KnowledgeBlock>
+
+## Lo que protege y lo que no
+
+| Protege | No protege |
+|---|---|
+| contenido de peticiones y respuestas | que el servidor sea honesto o seguro |
+| cookies, cabeceras y ruta de la URL | el nombre del dominio (visible en DNS y en el SNI de TLS) |
+| integridad de lo que descarga el navegador | los datos una vez llegan al servidor |
+
+Dos cabeceras complementan HTTPS: **HSTS** (`Strict-Transport-Security`) obliga al navegador a usar siempre HTTPS con ese dominio, y las cookies con atributo `Secure` solo viajan cifradas.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Terminar TLS en el balanceador">
+
+La plataforma termina HTTPS en el balanceador, que reenvía a la aplicación por HTTP dentro de la red privada. Es habitual, pero la aplicación debe saber que la petición original era segura (cabecera `X-Forwarded-Proto`) para generar enlaces `https://` y marcar las cookies como `Secure`. Si los datos son sensibles, también el tramo interno debe ir cifrado.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Contenido mixto: una página HTTPS que carga scripts por HTTP.
+- Redirigir de HTTP a HTTPS sin HSTS, dejando la primera visita expuesta.
+
+## Relaciones
+
+- **Componentes:** [HTTP](/theory/datos-comunicacion/redes-protocolos/http/) y [TLS](/theory/datos-comunicacion/redes-protocolos/tls/).
+- **En diseño:** [Gestión de sesiones](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-sesiones/).
+
+## Fuentes
+
+- [RFC 9110 — HTTP Semantics, sección 4.2.2 (https URI)](https://www.rfc-editor.org/rfc/rfc9110#section-4.2.2).
+- [MDN — Strict-Transport-Security](https://developer.mozilla.org/es/docs/Web/HTTP/Headers/Strict-Transport-Security).

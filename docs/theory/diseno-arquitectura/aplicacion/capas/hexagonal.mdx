@@ -1,0 +1,121 @@
+---
+title: Hexagonal
+description: "Poner el núcleo de la aplicación en el centro y conectar todo lo externo (HTTP, base de datos, colas) mediante puertos y adaptadores intercambiables."
+sidebar_position: 2
+learning_id: design-hexagonal
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Enfoque arquitectónico
+slug: /diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal
+---
+
+import {hexagonalBank} from './hexagonal-questions';
+import {hexagonalExample} from '@site/src/data/examples/aplicacion';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="estilo" />
+
+<KnowledgeBlock kind="summary" title="Hexagonal en 30 segundos">
+
+- La **arquitectura hexagonal** (puertos y adaptadores) pone la **aplicación en el centro** y trata todo lo externo como intercambiable.
+- El núcleo define **puertos** (interfaces): de **entrada** (lo que ofrece) y de **salida** (lo que necesita).
+- Los **adaptadores** conectan cada tecnología a un puerto: HTTP, CLI, pruebas, PostgreSQL, Kafka, un proveedor de correo.
+
+</KnowledgeBlock>
+
+## El problema
+
+La inscripción debe poder hacerse desde la web, la app móvil, una importación masiva por archivo y la API de una universidad socia. Además, el equipo quiere probar las reglas sin levantar la base ni el proveedor de pagos. Con la lógica dentro de los controladores HTTP, cada canal nuevo duplica reglas, y cada prueba necesita toda la infraestructura.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Hexagonal">
+La **arquitectura hexagonal** (Alistair Cockburn, 2005), también llamada **puertos y adaptadores**, propone que la aplicación pueda ser usada igual por usuarios, programas, pruebas automatizadas o scripts, y desarrollarse y probarse aislada de sus dispositivos y bases de datos. El hexágono no tiene significado especial: solo deja espacio para dibujar varios puertos.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Entrada["Adaptadores de entrada"]
+    W[HTTP web] & M[API móvil] & F[Importación CSV] & T[Pruebas]
+  end
+  subgraph Nucleo["Núcleo de la aplicación"]
+    PE["Puerto de entrada<br/>InscribirEstudiante"] --> CU[Caso de uso + dominio]
+    CU --> PS1["Puerto de salida<br/>Secciones"]
+    CU --> PS2["Puerto de salida<br/>Cobros"]
+  end
+  subgraph Salida["Adaptadores de salida"]
+    PG[(PostgreSQL)] & MEM[(En memoria)] & PAY[Proveedor de pagos]
+  end
+  W & M & F & T --> PE
+  PS1 --> PG & MEM
+  PS2 --> PAY
+```
+
+Elementos:
+
+| Elemento | Qué es | Ejemplo |
+|---|---|---|
+| **Núcleo** | Casos de uso y dominio. No importa nada de infraestructura. | `InscribirEstudiante`, `Seccion`. |
+| **Puerto de entrada** (*driving*) | Interfaz de lo que la aplicación ofrece. | `InscribirEstudiante.ejecutar(comando)`. |
+| **Puerto de salida** (*driven*) | Interfaz de lo que la aplicación necesita, en su lenguaje. | `Secciones`, `Cobros`, `Notificador`. |
+| **Adaptador de entrada** | Traduce un mecanismo externo a una llamada al puerto. | Controlador HTTP, lector de CSV, consumidor de cola. |
+| **Adaptador de salida** | Implementa un puerto de salida con una tecnología. | `SeccionesPostgres`, `CobrosTransbank`. |
+
+La regla de dependencia es una sola: **los adaptadores dependen del núcleo; el núcleo no depende de nada externo**. Las pruebas son un adaptador más: llaman al puerto de entrada y usan adaptadores en memoria para los de salida.
+
+Un error común es crear carpetas `ports/` y `adapters/` sin que las dependencias reales cumplan la regla. Lo que hace hexagonal a una arquitectura son las **flechas del código**, no los nombres de las carpetas; conviene verificarlas con una [fitness function](/theory/diseno-arquitectura/decisiones/fitness-functions/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Puertos en el núcleo, adaptadores alrededor"
+  java={hexagonalExample.java}
+  typescript={hexagonalExample.typescript}
+/>
+
+La web, la API móvil y la importación usan el mismo `InscribirEstudiante`: las reglas existen una vez. La prueba ejercita el caso de uso completo en milisegundos, sin base ni proveedor de pagos.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay varias formas de entrada o salida para la misma lógica. | La aplicación es un CRUD fino sobre la base. |
+| Quieres probar las reglas sin infraestructura. | Los puertos serían interfaces de un solo uso que nunca cambian. |
+| La infraestructura puede cambiar (proveedores, bases). | — |
+
+## Errores comunes
+
+- **Carpetas con nombres hexagonales** y dependencias que no cumplen la regla.
+- **Puertos que copian la tecnología** (`ejecutarSql`, `enviarSoap`).
+- **Entidades del ORM** usadas como modelo del núcleo.
+- **Un puerto por cada método** del adaptador, sin criterio.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Hexagonal">
+Ganamos **un núcleo independiente**, probable en memoria y reutilizable desde cualquier canal. Pagamos con interfaces y adaptadores adicionales, y mapeo entre el modelo del núcleo y el de cada tecnología.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Principio base:** [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/).
+- **Variantes:** [onion](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/onion/) y [clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+- **Comparada con:** [capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/).
+- **Composición:** [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={hexagonalBank} />
+</div>
+
+## Fuentes
+
+- [Alistair Cockburn — Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/), 2005.
+- Alistair Cockburn y Juan Manuel Garrido de Paz, *Hexagonal Architecture Explained*, 2024.
+- Tom Hombergs, *Get Your Hands Dirty on Clean Architecture*, 2.ª ed., Packt, 2023.

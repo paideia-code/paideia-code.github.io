@@ -1,0 +1,66 @@
+---
+title: Formularios
+description: Captura, validación y envío de datos introducidos por usuarios.
+sidebar_position: 5
+slug: /desarrollo-software/tipos-aplicaciones/web/frontend/formularios
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Formularios en 30 segundos">
+
+- Un **formulario** captura datos del usuario, los **valida**, informa de errores y los envía.
+- Validar en el cliente mejora la experiencia; validar en el servidor es **obligatorio** para la seguridad y la integridad.
+- Un buen formulario usa etiquetas visibles, mensajes de error junto al campo, el tipo de entrada adecuado y evita envíos duplicados.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Formularios">
+
+Un **formulario web** es un conjunto de controles de entrada cuyo estado se recoge, valida y transmite como una unidad. Puede ser HTML nativo (`<form>`) o gestionado por el framework (formularios reactivos en Angular, librerías como React Hook Form).
+
+</KnowledgeBlock>
+
+## Buenas prácticas
+
+| Aspecto | Práctica |
+|---|---|
+| Etiquetas | `<label for>` visible, no solo un *placeholder* |
+| Tipo de entrada | `type="email"`, `inputmode="numeric"`, `autocomplete` |
+| Validación | al salir del campo o al enviar, no en cada tecla |
+| Errores | junto al campo, con texto que diga cómo corregir, y anunciados a lectores de pantalla |
+| Envío | desactivar el botón o ignorar repeticiones mientras se envía |
+| Errores del servidor | mapear el error de cada campo al campo correspondiente |
+
+```html
+<label for="email">Correo institucional</label>
+<input id="email" type="email" autocomplete="email" required aria-describedby="email-error">
+<p id="email-error" role="alert">Usa tu correo @paideia.example.</p>
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El RUT rechazado al final">
+
+Un formulario de matrícula de 20 campos solo valida al enviar y muestra «Datos inválidos» arriba. El estudiante no sabe qué corregir. Validar el RUT al salir del campo con un mensaje concreto («El dígito verificador no coincide») y, si el servidor lo rechaza igualmente, señalar ese campo, resuelve la frustración.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Validar solo en el cliente.
+- Placeholder como única etiqueta.
+- Perder lo escrito si el envío falla.
+
+## Relaciones
+
+- **Accesibilidad:** [Accesibilidad](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/accesibilidad/).
+- **Servidor:** [Validación en los límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/).
+- **Errores:** [Gestión de errores](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/gestion-errores/).
+
+## Fuentes
+
+- [MDN — Web forms](https://developer.mozilla.org/es/docs/Learn/Forms).
+- [W3C WAI — Forms Tutorial](https://www.w3.org/WAI/tutorials/forms/).

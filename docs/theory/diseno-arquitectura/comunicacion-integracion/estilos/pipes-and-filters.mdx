@@ -1,0 +1,98 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+title: "Pipes and Filters"
+description: "Dividir un procesamiento en pasos independientes conectados en serie, donde cada uno transforma los datos y los pasa al siguiente."
+sidebar_position: 5
+slug: /diseno-arquitectura/patrones/integracion-mensajeria/pipes-and-filters
+learning_id: design-patrones-mantenibilidad-pipes-and-filters
+learning_type: patrón
+---
+
+import {briefBank} from './pipes-and-filters-questions';
+import {pipesFiltersExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Pipes and Filters en 30 segundos">
+
+- Un procesamiento complejo se divide en **filtros**: pasos pequeños que reciben datos, los transforman y los entregan.
+- Los filtros se conectan por **tuberías** (*pipes*): llamadas, colas o *streams*.
+- Cada paso se prueba, reutiliza y escala por separado.
+
+</KnowledgeBlock>
+
+## El problema
+
+Cuando un profesor sube un video, la plataforma debe comprobar el formato, extraer el audio, generar subtítulos, transcodificar a tres resoluciones, crear la miniatura y publicar. Todo está en un método de 600 líneas: si la transcripción falla, se repite la transcodificación completa; y no hay forma de transcodificar más rápido sin duplicar todo el proceso.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Pipes and Filters">
+**Pipes and Filters** descompone una tarea en una secuencia de **filtros** independientes. Cada filtro tiene una entrada y una salida con un formato acordado, no conoce a los demás y solo hace una transformación. Es el estilo de las tuberías de Unix (`cat | grep | sort`).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  S[Video subido] --> F1[Validar formato] --> F2[Extraer audio] --> F3[Generar subtítulos]
+  F3 --> F4[Transcodificar 3 resoluciones] --> F5[Crear miniatura] --> F6[Publicar]
+```
+
+Si las tuberías son **colas**, cada filtro puede escalar de forma independiente: la transcodificación, que es la etapa lenta, puede tener diez consumidores mientras las demás tienen uno. Y si un paso falla, solo se reintenta ese paso con su entrada, no todo el proceso.
+
+La diferencia con [Chain of Responsibility](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/chain-of-responsibility/) es el propósito: en una cadena, cada eslabón decide si atiende o deja pasar; en Pipes and Filters, **todos** los filtros procesan y transforman.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Filtros componibles y etapas conectadas por colas"
+  java={pipesFiltersExample.java}
+  typescript={pipesFiltersExample.typescript}
+/>
+
+Con filtros del mismo tipo, cambiar el orden o agregar un paso (por ejemplo, detectar contenido inapropiado) es una línea. En la versión con colas, cada etapa guarda su resultado intermedio y puede reintentarse sola.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El procesamiento tiene pasos claros que transforman datos en secuencia. | Los pasos necesitan compartir mucho estado o decidir en conjunto. |
+| Algunos pasos son lentos y deben escalar por separado. | El proceso es corto y simple: un método bien dividido en funciones basta. |
+| Quieres reutilizar o reordenar pasos. | Se necesita una transacción que abarque todo el procesamiento. |
+
+## Errores comunes
+
+- **Filtros que dependen del orden** de forma implícita, sin que su contrato lo diga.
+- **Mensajes enormes** entre etapas (el video completo) en vez de referencias a un almacenamiento.
+- **Sin forma de reprocesar** una etapa con su entrada original.
+- **Demasiadas etapas pequeñas**, donde el coste de las colas supera el trabajo útil.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Pipes and Filters">
+Ganamos **pasos simples, reutilizables y escalables** por separado. Pagamos con la latencia y la sobrecarga de pasar datos entre etapas, y con más difícil manejo de errores que afectan a todo el flujo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se distingue de:** [Chain of Responsibility](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/chain-of-responsibility/).
+- **Se conecta con:** [colas](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/).
+- **Escala con:** [consumidores competidores](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/).
+- **Se parece a:** el [procesamiento por lotes](/theory/diseno-arquitectura/tecnicas/rendimiento/procesamiento-lotes/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003. [Catálogo en línea](https://www.enterpriseintegrationpatterns.com/patterns/messaging/).
+- [Microsoft — Patrón Pipes and Filters](https://learn.microsoft.com/es-es/azure/architecture/patterns/pipes-and-filters).
+- Frank Buschmann y otros, *Pattern-Oriented Software Architecture, Vol. 1*, Wiley, 1996.

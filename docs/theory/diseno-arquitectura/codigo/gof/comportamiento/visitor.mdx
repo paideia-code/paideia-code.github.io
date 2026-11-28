@@ -1,0 +1,113 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Visitor"
+description: "Agregar operaciones nuevas sobre una estructura de objetos sin modificar sus clases."
+sidebar_position: 10
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/visitor
+learning_id: design-patrones-mantenibilidad-visitor
+learning_type: patrón
+---
+
+import {briefBank} from './visitor-questions';
+import {visitorExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Visitor en 30 segundos">
+
+- Tienes una estructura con tipos estables y necesitas agregarle operaciones nuevas con frecuencia.
+- Cada operación se escribe como un visitante con un método por tipo; los elementos solo «aceptan» visitantes.
+- Agregar operaciones es fácil; agregar tipos de elemento obliga a tocar todos los visitantes.
+
+</KnowledgeBlock>
+
+## El problema
+
+El contenido de una lección se compone de bloques: texto, video, código y cuestionario. Esos tipos cambian muy poco. Lo que no deja de crecer es la lista de cosas que hacemos con ellos: calcular el tiempo de lectura, exportar a PDF, comprobar accesibilidad, contar palabras para traducción…
+
+Agregar un método por operación a cada tipo de bloque llena las clases de responsabilidades ajenas (¿por qué un bloque de video sabe exportarse a PDF?).
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Visitor">
+**Visitor** representa una operación que se aplica a los elementos de una estructura. Permite definir operaciones nuevas sin cambiar las clases de los elementos, usando [doble despacho](/theory/diseno-arquitectura/tecnicas/mantenibilidad/doble-despacho/): el elemento llama al método del visitante que corresponde a su tipo.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Bloque {
+    <<interface>>
+    +aceptar(v) R
+  }
+  class Texto
+  class Video
+  class Codigo
+  Bloque <|.. Texto
+  Bloque <|.. Video
+  Bloque <|.. Codigo
+  class VisitanteBloque~R~ {
+    <<interface>>
+    +texto(t) R
+    +video(v) R
+    +codigo(c) R
+  }
+  class TiempoLectura
+  class ExportarPdf
+  VisitanteBloque <|.. TiempoLectura
+  VisitanteBloque <|.. ExportarPdf
+```
+
+Cada operación vive en su propia clase y trata todos los tipos de bloque juntos: el cálculo del tiempo de lectura se lee completo en un solo archivo. El coste aparece al agregar un tipo de bloque nuevo, como «diagrama»: hay que agregar un método en la interfaz del visitante y en cada visitante existente.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Operaciones nuevas sin tocar los bloques"
+  java={visitorExample.java}
+  typescript={visitorExample.typescript}
+/>
+
+Con uniones discriminadas (TypeScript) o interfaces `sealed` y *pattern matching* (Java 21), el compilador comprueba que cada operación trate todos los tipos. Así se obtiene el beneficio de Visitor con menos ceremonia. El patrón clásico sigue siendo útil en lenguajes sin esas herramientas y en estructuras como los árboles sintácticos de los compiladores.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Los tipos de elemento son estables y las operaciones cambian a menudo. | Se agregan tipos de elemento con frecuencia: cada uno obliga a tocar todos los visitantes. |
+| Quieres mantener cada operación completa en un solo lugar. | La operación necesita acceder a datos privados de los elementos. |
+| Recorres árboles con nodos heterogéneos (AST, documentos, contenidos). | Tu lenguaje ofrece pattern matching exhaustivo y el código queda más claro sin el patrón. |
+
+## Errores comunes
+
+- **Usarlo con jerarquías que cambian mucho**, lo que convierte cada tipo nuevo en una modificación masiva.
+- **Romper el encapsulamiento** para que los visitantes puedan leer lo que necesitan.
+- **Mezclar recorrido y operación** cuando el recorrido debería ser responsabilidad de la estructura o de un [Iterator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/iterator/).
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Visitor">
+Ganamos facilidad para **agregar operaciones** y cohesión en cada una. Pagamos con dificultad para **agregar tipos** y con una mecánica, el doble despacho, que cuesta entender la primera vez.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se basa en:** el [doble despacho](/theory/diseno-arquitectura/tecnicas/mantenibilidad/doble-despacho/).
+- **Se aplica sobre:** [Composite](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/composite/) y [Interpreter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/interpreter/).
+- **Alternativa:** [Iterator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/iterator/) más condicionales, para estructuras simples.
+- **Principio en tensión:** [Abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/): abierto a operaciones nuevas, cerrado a tipos nuevos.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Visitor](https://refactoring.guru/es/design-patterns/visitor).
+- [TypeScript — uniones discriminadas](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions).

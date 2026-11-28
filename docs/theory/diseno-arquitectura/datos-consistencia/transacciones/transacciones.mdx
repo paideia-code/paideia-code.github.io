@@ -1,0 +1,107 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/confiabilidad/transacciones
+title: "Transacciones"
+description: "Agrupar varios cambios para que se confirmen todos juntos o no se confirme ninguno."
+sidebar_position: 1
+learning_id: design-tecnicas-confiabilidad-transacciones
+learning_type: técnica
+---
+
+import {briefBank} from './transacciones-questions';
+import {txEnrollExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Transacciones en 30 segundos">
+
+- Una **transacción** agrupa cambios que se confirman juntos (*commit*) o se descartan juntos (*rollback*).
+- Garantiza que nunca quede a medias una operación de varios pasos dentro de la misma base de datos.
+- No incluye efectos externos: un correo enviado dentro de la transacción no se «deshace».
+
+</KnowledgeBlock>
+
+## El problema
+
+Inscribir a Ana tiene tres pasos: descontar un cupo del curso, guardar la inscripción y registrar el aviso de bienvenida. Si el segundo paso falla (por ejemplo, porque Ana ya estaba inscrita) y el primero ya se guardó, el curso pierde un cupo que nadie ocupa. Con cientos de inscripciones al día, los cupos «fantasma» se acumulan.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Transacciones">
+Una **transacción** es una unidad de trabajo sobre un recurso transaccional, normalmente una base de datos, con las propiedades **ACID**: **atomicidad** (todo o nada), **consistencia** (respeta las restricciones definidas), **aislamiento** (las transacciones simultáneas no se ven a medias) y **durabilidad** (lo confirmado sobrevive a una caída).
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant S as Servicio
+  participant DB as Base de datos
+  S->>DB: BEGIN
+  S->>DB: UPDATE cursos SET cupos = cupos - 1 WHERE id = ? AND cupos > 0
+  S->>DB: INSERT INTO inscripciones (...)
+  alt todo bien
+    S->>DB: INSERT INTO avisos_pendientes (...)
+    S->>DB: COMMIT
+  else algún paso falla
+    S->>DB: ROLLBACK (el cupo vuelve)
+  end
+```
+
+Todas las escrituras que deben ir juntas tienen que usar **la misma conexión y la misma transacción**. Un error frecuente es que un colaborador abra otra conexión y confirme por su cuenta: el código «parece» transaccional, pero no lo es.
+
+La atomicidad no basta para la concurrencia. Si dos personas piden el último cupo a la vez, ambas transacciones pueden ser atómicas y aun así sobrevender. Por eso el descuento se hace con una **actualización condicional** (`WHERE cupos > 0`) y se comprueba cuántas filas cambió. Ver [control de concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Reservar, inscribir y registrar el aviso en una transacción"
+  java={txEnrollExample.java}
+  typescript={txEnrollExample.typescript}
+/>
+
+El aviso se guarda como una fila pendiente en la misma transacción, en lugar de enviar el correo ahí mismo. Así, si la transacción se revierte, tampoco queda aviso; y si se confirma, un proceso aparte lo enviará. Es el patrón [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varios cambios en la misma base de datos deben quedar todos o ninguno. | Los cambios están en sistemas distintos (otra base, otro servicio): hace falta una [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/) u otra coordinación. |
+| Hay una invariante que depende de varias filas o tablas. | La operación es de solo lectura y no necesita una foto coherente. |
+| Quieres que una regla rechazada no deje cambios parciales. | La transacción tendría que durar mucho (esperar al usuario, llamar a una API externa). |
+
+## Errores comunes
+
+- **Abrir otra conexión** dentro de la operación, que confirma por separado.
+- **Llamar a servicios externos o enviar correos dentro de la transacción**, alargándola y creyendo que se revierten.
+- **Transacciones largas** que retienen bloqueos y degradan a todos.
+- **Creer que la atomicidad evita la sobreventa** sin una condición en la escritura.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Transacciones">
+Ganamos **atomicidad** y la garantía de no dejar estados a medias. Pagamos con bloqueos y coordinación que reducen el rendimiento bajo contención, y con un límite claro: solo cubre lo que está dentro del mismo recurso transaccional.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se complementa con:** [control de concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/) y [restricciones de integridad](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/).
+- **Para efectos externos:** [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+- **Entre servicios:** [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/).
+- **Protege:** las [invariantes](/theory/diseno-arquitectura/principios/confiabilidad/preservar-invariantes/) y la [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [PostgreSQL — transacciones](https://www.postgresql.org/docs/current/tutorial-transactions.html).
+- [Spring — gestión declarativa de transacciones](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html).
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 7.

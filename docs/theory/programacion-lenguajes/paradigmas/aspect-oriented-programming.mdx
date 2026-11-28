@@ -1,11 +1,61 @@
 ---
-title: Aspect-Oriented Programming
+title: "Programación orientada a aspectos"
 description: Paradigma para modularizar comportamientos transversales mediante aspectos.
 sidebar_position: 7
 ---
-<UnderConstruction />
 
-# Aspect-Oriented Programming
+<ContentMeta area="Programación y lenguajes" level="avanzado" type="concepto" />
 
-Aspect-Oriented Programming separa comportamientos transversales, como logging o seguridad, y define dónde se aplican sobre el programa.
+<KnowledgeBlock kind="summary" title="Programación orientada a aspectos en 30 segundos">
 
+- La **programación orientada a aspectos** (AOP) separa preocupaciones **transversales** (logs, transacciones, seguridad, métricas) del código de negocio.
+- Un **aspecto** define **qué** hacer (*advice*) y **dónde** aplicarlo (*pointcut*); el framework lo inserta en esos puntos.
+- Reduce repetición, pero oculta comportamiento: el código ya no dice todo lo que hace.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Programación orientada a aspectos">
+
+La **AOP** es un paradigma que modulariza comportamientos que afectan a muchas partes del programa. En lugar de escribir el mismo código en cada método, se declara una vez y se «teje» en los puntos que cumplen un criterio.
+
+</KnowledgeBlock>
+
+## Vocabulario
+
+| Término | Significado |
+|---|---|
+| Join point | punto de ejecución donde se puede intervenir (una llamada a método) |
+| Pointcut | expresión que selecciona join points |
+| Advice | código a ejecutar antes, después o alrededor |
+| Weaving | inserción del aspecto, al compilar, al cargar o con proxies en tiempo de ejecución |
+
+En Spring, `@Transactional` es AOP: un proxy abre la transacción antes del método y la confirma o revierte después.
+
+```java
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Medir la latencia de los casos de uso">
+
+Se quiere medir cuánto tarda cada caso de uso (inscribir, calificar, emitir certificado). Con un aspecto y una anotación `@Medido` se mide en un solo lugar. El riesgo: alguien llama al método desde la misma clase, el proxy no intercepta la llamada, y la métrica falta sin que nadie lo note.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Llamadas internas que no pasan por el proxy y se saltan el aspecto (típico con `@Transactional`).
+- Esconder lógica de negocio en aspectos.
+- Pointcuts tan amplios que interceptan más de lo previsto.
+
+## Relaciones
+
+- **Principio:** [Separación de responsabilidades](/theory/diseno-arquitectura/principios/mantenibilidad/separacion-responsabilidades/).
+- **Alternativa explícita:** [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/) y [Proxy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/proxy/).
+- **Framework:** [Spring](/theory/tecnologias/frameworks/spring/).
+
+## Fuentes
+
+- Kiczales et al., «Aspect-Oriented Programming», *ECOOP*, 1997.
+- [Spring Framework — Aspect Oriented Programming](https://docs.spring.io/spring-framework/reference/core/aop.html).

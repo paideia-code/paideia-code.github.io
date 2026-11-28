@@ -3,7 +3,58 @@ title: Artefactos
 description: Salidas versionadas y promovibles producidas durante la entrega.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-Un artefacto es una salida identificable que puede probarse y promoverse entre entornos.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Artefactos en 30 segundos">
+
+- Un **artefacto** es el resultado empaquetado de una construcción: una imagen de contenedor, un `.jar`, un paquete npm, un binario.
+- Se construye **una vez**, se versiona de forma inmutable y se **promueve** por los entornos sin reconstruirlo.
+- Se guarda en un **registro** con su procedencia (qué commit, qué pipeline) y, cada vez más, firmado.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Artefactos">
+
+Un **artefacto de despliegue** es la unidad inmutable que se instala o ejecuta en un entorno, identificada por una versión o un hash, y almacenada en un repositorio de artefactos.
+
+</KnowledgeBlock>
+
+## Propiedades
+
+| Propiedad | Práctica |
+|---|---|
+| Inmutable | una versión nunca se sobrescribe |
+| Trazable | etiqueta con versión y commit; metadatos de construcción |
+| Reproducible | dependencias fijadas por archivo de bloqueo |
+| Firmado | firma verificable (por ejemplo, con Sigstore/cosign) |
+| Con inventario | lista de componentes (SBOM) |
+
+Repositorios: registros de contenedores (ECR, GHCR, Harbor), Maven (Nexus, Artifactory, CodeArtifact), npm.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Reconstruir para producción">
+
+El pipeline construía la imagen de nuevo para producción «con las variables de producción». Una dependencia cambió entre ambas construcciones y producción falló con algo que en pruebas funcionaba. Construir una vez y promover la misma imagen, con la configuración aparte, elimina esa clase de errores.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reconstruir por entorno.
+- Etiquetas mutables (`latest`, `stable`) como referencia de despliegue.
+- Artefactos sin vínculo con su commit.
+
+## Relaciones
+
+- **Construcción:** [Herramientas de construcción](/theory/tecnologias/herramientas-desarrollo/build-tools/).
+- **Seguridad:** [Supply chain](/theory/despliegue/seguridad-operativa/supply-chain/).
+- **En AWS:** [AWS CodeArtifact](/theory/nube/aws/06-aplicaciones/05-codeartifact/).
+
+## Fuentes
+
+- Jez Humble y David Farley, *Continuous Delivery*, capítulo 13 («Only build your binaries once»).
+- [Sigstore — Documentation](https://docs.sigstore.dev/).

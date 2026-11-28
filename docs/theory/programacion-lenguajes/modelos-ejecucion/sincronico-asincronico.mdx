@@ -3,9 +3,60 @@ title: Ejecución síncrona y asíncrona
 description: Formas de coordinar una operación con la continuación del flujo.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Ejecución síncrona y asíncrona
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-La ejecución síncrona espera una operación antes de continuar; la asíncrona permite progresar mientras esa operación termina.
+<KnowledgeBlock kind="summary" title="Ejecución síncrona y asíncrona en 30 segundos">
 
+- En ejecución **síncrona**, quien llama espera a que la operación termine antes de continuar.
+- En ejecución **asíncrona**, la operación se inicia y el resultado llega después (callback, promesa, futuro); mientras tanto, se puede hacer otro trabajo.
+- La asincronía no acelera la operación: permite **no desperdiciar** el hilo mientras se espera E/S.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Ejecución síncrona y asíncrona">
+
+Una operación es **síncrona** cuando bloquea a quien la invoca hasta devolver el resultado, y **asíncrona** cuando devuelve el control de inmediato y entrega el resultado más tarde mediante algún mecanismo de notificación.
+
+</KnowledgeBlock>
+
+## Cómo se ve
+
+```ts
+// síncrono en la forma, asíncrono en la ejecución
+async function cargarPanel(id: string) {
+  const [curso, notas] = await Promise.all([api.curso(id), api.notas(id)]);
+  return { curso, notas };
+}
+```
+
+`Promise.all` lanza las dos peticiones a la vez: si cada una tarda 200 ms, el total es unos 200 ms, no 400. `async/await` existe en JavaScript, Python, C#, Rust y Kotlin; Java usa `CompletableFuture` y, desde Java 21, *virtual threads*, que permiten escribir código bloqueante sin bloquear hilos del sistema.
+
+El mismo término se usa entre servicios: una llamada HTTP es síncrona (el cliente espera la respuesta), mientras que publicar un mensaje en una cola es asíncrono.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Enviar el correo de confirmación">
+
+Si la inscripción espera a que el correo se envíe, una lentitud del servidor de correo hace lenta la inscripción. Si se encola el envío y se responde de inmediato, la inscripción tarda lo mismo con o sin problemas de correo; a cambio, hay que manejar el caso en que el envío falla después.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- `await` en secuencia de operaciones independientes que podrían ir en paralelo.
+- Promesas sin manejar el rechazo (`unhandledrejection`).
+- Mezclar código bloqueante dentro de funciones asíncronas.
+
+## Relaciones
+
+- **Fundamento:** [Entrada y salida](/theory/fundamentos/sistemas/entrada-salida/).
+- **Modelo:** [Event-Driven](/theory/programacion-lenguajes/modelos-ejecucion/event-driven/).
+- **Entre servicios:** [Request-Response](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/request-response/) y [mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/).
+
+## Fuentes
+
+- [MDN — Asynchronous JavaScript](https://developer.mozilla.org/es/docs/Learn/JavaScript/Asynchronous).
+- [Python — asyncio](https://docs.python.org/3/library/asyncio.html).

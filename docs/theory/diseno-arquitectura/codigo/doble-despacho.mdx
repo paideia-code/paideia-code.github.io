@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/mantenibilidad/doble-despacho
+title: Doble despacho
+description: "Elegir el comportamiento según el tipo de dos objetos a la vez, mediante dos llamadas encadenadas."
+sidebar_position: 3
+learning_id: design-double-dispatch
+learning_type: lección
+---
+
+import {doubleDispatchBank} from './doble-despacho-questions';
+import {doubleDispatchExample} from '@site/src/data/examples/design';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Doble despacho en 30 segundos">
+
+- A veces el resultado depende de la **combinación** de dos tipos: tipo de lección y tipo de resumen.
+- Java y TypeScript eligen el método solo por el tipo del objeto que recibe la llamada.
+- El doble despacho resuelve el segundo tipo con una segunda llamada: el primer objeto «se presenta» al segundo.
+
+</KnowledgeBlock>
+
+## El problema
+
+Queremos resúmenes de lecciones: uno breve y otro detallado. Hay lecciones de video (con minutos) y de texto (con palabras). El resultado depende de ambos tipos:
+
+| Lección | Resumen breve | Resumen detallado |
+|---|---|---|
+| Video | «12 min» | «Material audiovisual: 12 min» |
+| Texto | «800 palabras» | «Material escrito: 800 palabras» |
+
+Escribirlo con `instanceof` o `switch` anidados funciona, pero cada combinación nueva obliga a buscar todos esos condicionales.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Doble despacho">
+El **doble despacho** selecciona el comportamiento según los tipos dinámicos de dos participantes. En lenguajes de despacho simple se logra con dos llamadas: el primer objeto recibe la operación y delega en el segundo llamando al método específico de su propio tipo.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant C as Cliente
+  participant L as LeccionVideo
+  participant R as ResumenDetallado
+  C->>L: aceptar(resumen)
+  Note over L: 1.er despacho: tipo de la lección
+  L->>R: video(this)
+  Note over R: 2.º despacho: tipo del resumen
+  R-->>C: "Material audiovisual: 12 min"
+```
+
+En la primera llamada, el lenguaje elige `aceptar` de `LeccionVideo` porque ese es el tipo real de la lección. Dentro, la lección sabe que es un video y llama a `resumen.video(this)`. En esa segunda llamada, el lenguaje elige el método del tipo real del resumen. Así, dos despachos simples equivalen a uno doble.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Dos tipos de lección y dos resúmenes"
+  java={doubleDispatchExample.java}
+  typescript={doubleDispatchExample.typescript}
+/>
+
+El coste es asimétrico. Agregar un resumen nuevo (por ejemplo, para lectores de pantalla) es fácil: una clase nueva. Agregar un tipo de lección nuevo (un cuestionario) obliga a agregar un método a la interfaz `Resumen` y a todas sus implementaciones.
+
+Con interfaces `sealed` y *pattern matching* en Java 21, o uniones discriminadas en TypeScript, un `switch` exhaustivo sobre las dos variables logra lo mismo y el compilador avisa de combinaciones olvidadas.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El resultado depende de la combinación de dos jerarquías de tipos. | Solo un tipo varía: el polimorfismo normal basta. |
+| Las operaciones crecen más que los tipos de elemento. | Los tipos de elemento cambian a menudo. |
+| Tu lenguaje no ofrece pattern matching exhaustivo. | Un `switch` exhaustivo sobre tipos sellados es más legible para tu equipo. |
+
+## Errores comunes
+
+- **Confundirlo con sobrecarga:** en Java, elegir entre `video(LeccionVideo)` y `texto(LeccionTexto)` por sobrecarga se decide en compilación, no en ejecución.
+- **Agregar tipos con frecuencia**, lo que obliga a cambiar todas las operaciones.
+- **Usarlo donde una tabla o un mapa resolvería la combinación** de forma más simple.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Doble despacho">
+Ganamos comportamiento por combinación **sin condicionales** y comprobado por el compilador. Pagamos con una mecánica indirecta que cuesta leer y con dificultad para agregar tipos nuevos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Base de:** [Visitor](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/visitor/), que lo aplica a estructuras completas.
+- **Alternativa:** *pattern matching* exhaustivo sobre tipos sellados.
+- **Principio en tensión:** [Abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={doubleDispatchBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610). Capítulo de Visitor.
+- [Java — pattern matching para switch](https://docs.oracle.com/en/java/javase/21/language/pattern-matching-switch.html).

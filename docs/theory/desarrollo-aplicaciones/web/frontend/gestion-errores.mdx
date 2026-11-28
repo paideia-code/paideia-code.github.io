@@ -1,0 +1,62 @@
+---
+title: Gestión de errores
+description: Detección, comunicación y recuperación ante fallos de interfaz.
+sidebar_position: 9
+slug: /desarrollo-software/tipos-aplicaciones/web/frontend/gestion-errores
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Gestión de errores en 30 segundos">
+
+- La interfaz debe distinguir errores **del usuario** (corregibles), **de red o servidor** (reintentables) y **de programación** (bugs).
+- Cada error necesita un mensaje claro, una acción posible (reintentar, corregir, volver) y no perder el trabajo del usuario.
+- Los errores no capturados deben **registrarse** en un servicio de monitorización para que el equipo los vea.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Gestión de errores">
+
+La **gestión de errores en el frontend** abarca detectar fallos (de red, de API, de renderizado), comunicarlos al usuario de forma útil, recuperarse cuando es posible y reportarlos al equipo.
+
+</KnowledgeBlock>
+
+## Estrategia por tipo
+
+| Error | Ejemplo | Qué ve el usuario |
+|---|---|---|
+| Validación (`400`, `422`) | campo inválido | mensaje junto al campo |
+| Regla de negocio (`409`) | curso lleno | explicación y alternativa |
+| Sesión (`401`) | token caducado | volver a iniciar sesión sin perder el formulario |
+| Permiso (`403`) | no es su curso | mensaje claro, sin detalles técnicos |
+| Red o `5xx` | servidor caído | «No pudimos conectar» con botón de reintento |
+| Fallo de renderizado | bug | pantalla de respaldo del componente (*error boundary*) |
+
+Los errores inesperados se envían a una herramienta de monitorización con contexto (ruta, versión, navegador) y sin datos personales.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un error que borra la respuesta">
+
+Un estudiante escribe durante 20 minutos una respuesta y al enviar la sesión ha caducado: la página redirige al login y pierde el texto. Guardar borradores localmente y, ante un `401`, pedir iniciar sesión en un diálogo y reintentar el envío conserva el trabajo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- «Ha ocurrido un error» para todo.
+- Mostrar trazas o mensajes técnicos.
+- Errores silenciosos que dejan la interfaz en un estado inconsistente.
+
+## Relaciones
+
+- **Contexto:** [Consumo de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/consumo-apis/).
+- **Formato de errores:** [Errores de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/errores/).
+- **Clasificación:** [Errores de dominio](/theory/programacion-lenguajes/errores-excepciones/errores-dominio/) y [técnicos](/theory/programacion-lenguajes/errores-excepciones/errores-tecnicos/).
+
+## Fuentes
+
+- [React — Error Boundaries](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary).
+- [Angular — Error handling](https://angular.dev/best-practices/error-handling).

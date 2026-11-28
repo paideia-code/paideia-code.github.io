@@ -1,0 +1,137 @@
+---
+title: Registro de decisiones arquitectónicas (ADR)
+description: "Escribir cada decisión arquitectónica importante en un documento breve con su contexto, alternativas y consecuencias."
+sidebar_position: 1
+learning_id: design-architecture-decisiones-adr
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Diseño y documentación
+slug: /diseno-arquitectura/arquitectura/decisiones/adr
+---
+
+import {briefBank} from './adr-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Registro de decisiones arquitectónicas (ADR) en 30 segundos">
+
+- Un **ADR** es un documento corto que registra **una** decisión: qué se decidió, por qué y qué se acepta a cambio.
+- Vive **junto al código**, numerado, y no se edita una vez aceptado: si la decisión cambia, un ADR nuevo **sustituye** al anterior.
+- Su valor aparece meses después, cuando alguien pregunta «¿por qué está hecho así?».
+
+</KnowledgeBlock>
+
+## El problema
+
+Hace un año el equipo decidió usar una cola para enviar correos en lugar de llamadas directas. Hoy, una persona nueva ve la cola, la considera una complejidad innecesaria y propone quitarla. Nadie recuerda que se agregó porque el proveedor de correo tenía caídas que bloqueaban la inscripción. La discusión se repite desde cero, y casi se reintroduce el problema original.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Registro de decisiones arquitectónicas (ADR)">
+Un **Architecture Decision Record** (Michael Nygard, 2011) es un documento breve que captura una decisión arquitectónica significativa junto con su contexto y sus consecuencias. El conjunto de ADR de un sistema forma su **registro de decisiones**: la historia de por qué la arquitectura es como es.
+</KnowledgeBlock>
+
+```mermaid
+stateDiagram-v2
+  [*] --> Propuesto
+  Propuesto --> Aceptado: revisión del equipo
+  Propuesto --> Rechazado
+  Aceptado --> Sustituido: un ADR nuevo lo reemplaza
+  Aceptado --> Obsoleto: deja de aplicar
+```
+
+Qué merece un ADR: decisiones **difíciles de revertir** o que **afectan a varios equipos**: estilo de arquitectura, límites entre módulos o servicios, base de datos, formato de los contratos, estrategia de autenticación, uso de una cola. No hace falta para elegir una librería de fechas.
+
+Estructura habitual (la plantilla de Nygard, a veces ampliada con MADR):
+
+| Sección | Contenido |
+|---|---|
+| **Título y número** | «ADR-0007: Enviar correos mediante una cola». |
+| **Estado** | Propuesto, aceptado, rechazado, sustituido por ADR-0012. |
+| **Contexto** | El problema y las fuerzas en juego: requisitos, restricciones, [atributos de calidad](/theory/diseno-arquitectura/atributos-calidad/) prioritarios. |
+| **Alternativas** | Las opciones consideradas, con sus pros y contras. |
+| **Decisión** | La opción elegida, en voz activa: «Usaremos…». |
+| **Consecuencias** | Lo que mejora, lo que empeora y los riesgos que se aceptan. |
+
+Reglas prácticas: **uno por decisión**; corto (una o dos páginas); en el repositorio (`docs/adr/`), revisado en un pull request como el código; e **inmutable** una vez aceptado. Si una consecuencia se puede verificar automáticamente, conviene convertirla en una [fitness function](/theory/diseno-arquitectura/decisiones/fitness-functions/).
+
+
+
+## Un ADR completo
+
+```markdown
+# ADR-0007: Enviar correos de notificación mediante una cola
+
+Estado: Aceptado (2026-03-12)
+Decisores: equipo de inscripciones, equipo de plataforma
+
+## Contexto
+La inscripción llama al proveedor de correo de forma síncrona. En febrero hubo
+tres caídas del proveedor (de 15 a 40 minutos) que bloquearon las inscripciones,
+aunque el correo de confirmación no es esencial para completarlas.
+Prioridad: disponibilidad de la inscripción sobre inmediatez del correo.
+
+## Alternativas
+1. Timeout corto y descartar el correo si falla. Simple; se pierden correos.
+2. Cola con RabbitMQ (ya operado por el equipo de plataforma) y un consumidor
+   con reintentos. La inscripción no depende del proveedor.
+3. Cambiar de proveedor. No resuelve la dependencia síncrona.
+
+## Decisión
+Usaremos la alternativa 2. La inscripción publica `ConfirmacionSolicitada`
+mediante un outbox transaccional; un consumidor envía el correo con reintentos
+y lo deriva a una DLQ tras 5 intentos.
+
+## Consecuencias
++ Una caída del proveedor ya no afecta a la inscripción.
++ Los correos se reintentan sin intervención.
+− El correo puede llegar con minutos de retraso.
+− Un componente más que vigilar (cola, consumidor, DLQ).
+Verificación: fitness function que impide importar el cliente de correo desde
+el módulo de inscripciones.
+```
+
+La persona nueva del problema habría leído esto en dos minutos.
+
+## ¿Merece un ADR?
+
+| Escribe un ADR si la decisión… | No hace falta si… |
+|---|---|
+| Es costosa de revertir. | Se puede cambiar en una tarde sin afectar a nadie. |
+| Afecta a varios equipos o a contratos públicos. | Es local a un módulo y evidente al leer el código. |
+| Tuvo alternativas razonables que se descartaron. | No hubo alternativas reales. |
+
+## Errores comunes
+
+- **Documentos largos** que nadie lee ni escribe.
+- **Escribir el ADR después**, como justificación, sin alternativas reales.
+- **Editar ADR aceptados** en lugar de sustituirlos.
+- **Guardarlos lejos del código** (una wiki que se desactualiza).
+- **Omitir las consecuencias negativas.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Registro de decisiones arquitectónicas (ADR)">
+Ganamos **memoria del equipo**: las decisiones se entienden y se revisan con su contexto. Pagamos con el hábito de escribir y revisar una página por cada decisión importante.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa:** [vistas y modelo C4](/theory/diseno-arquitectura/arquitectura/decisiones/vistas-documentacion/).
+- **Las consecuencias verificables, como:** [fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/).
+- **Registra los pasos de una:** [evolución de la arquitectura](/theory/diseno-arquitectura/arquitectura/decisiones/evolucion-arquitectura/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Michael Nygard — Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions).
+- [ADR GitHub organization — plantillas y herramientas](https://adr.github.io/).
+- [MADR — Markdown Architectural Decision Records](https://adr.github.io/madr/).
+- [AWS — ADR process](https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html).

@@ -1,0 +1,105 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+title: "CQRS"
+description: "Separar el modelo que cambia datos (comandos) del modelo que los consulta (lecturas), para que cada uno se optimice por su lado."
+sidebar_position: 4
+slug: /diseno-arquitectura/patrones/escalabilidad/cqrs
+learning_id: design-patrones-mantenibilidad-cqrs
+learning_type: patrón
+---
+
+import {briefBank} from './cqrs-questions';
+import {cqrsExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="CQRS en 30 segundos">
+
+- **CQRS** separa el modelo de **escritura** (comandos que cambian estado) del de **lectura** (consultas).
+- Cada lado se diseña para su trabajo: reglas e invariantes en uno, consultas rápidas y cómodas en el otro.
+- Puede usar la misma base o bases distintas; con bases distintas, las lecturas quedan **eventualmente consistentes**.
+
+</KnowledgeBlock>
+
+## El problema
+
+El modelo `Curso` tiene las reglas para publicar, inscribir y cerrar. Pero el panel del profesor necesita «inscritos por semana, progreso medio y valoración», y el catálogo, «cursos con filtros por tema, nivel y precio». Cada nueva pantalla agrega consultas complejas y campos calculados al modelo de dominio, que termina siendo malo tanto para escribir como para leer.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="CQRS">
+**CQRS** (*Command Query Responsibility Segregation*), descrito por Greg Young, lleva la idea de [CQS](/theory/diseno-arquitectura/principios/mantenibilidad/cqs/) al nivel de la arquitectura: un modelo para los **comandos** (cambiar estado respetando las reglas) y otro para las **consultas** (devolver datos en la forma que las pantallas necesitan).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  UI[Interfaz] -->|comandos| W[Modelo de escritura<br/>agregados y reglas]
+  W --> DBW[(Base de escritura)]
+  DBW -->|eventos / proyección| DBR[(Modelos de lectura)]
+  UI -->|consultas| R[Consultas simples<br/>sin reglas]
+  R --> DBR
+```
+
+Hay tres niveles de CQRS, de menos a más complejo:
+
+1. **Separar en el código:** clases de comando y clases de consulta, sobre la misma base. Las consultas usan SQL directo o vistas, sin pasar por el modelo de dominio. Suele ser suficiente.
+2. **Modelos de lectura en la misma base:** tablas o [vistas materializadas](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/materialized-view/) diseñadas para cada pantalla.
+3. **Bases separadas:** la escritura publica eventos y unos proyectores construyen modelos de lectura en otro almacenamiento (por ejemplo, un buscador). Las lecturas quedan atrasadas unos milisegundos o segundos.
+
+Martin Fowler advierte que CQRS añade complejidad y solo conviene en partes concretas del sistema, no en todo.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Comandos con reglas y consultas directas a un modelo de lectura"
+  java={cqrsExample.java}
+  typescript={cqrsExample.typescript}
+/>
+
+El proyector es idempotente (`ON CONFLICT ... DO UPDATE`) porque los eventos pueden llegar más de una vez. Y la interfaz debe estar preparada para el retraso: tras publicar, el curso puede tardar un instante en aparecer en el catálogo.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Lecturas y escrituras tienen necesidades muy distintas (forma, volumen, rendimiento). | El dominio es un CRUD simple: CQRS solo agrega piezas. |
+| Hay muchas más lecturas que escrituras y conviene escalarlas por separado. | Las pantallas necesitan ver sus propios cambios al instante y no puedes manejar el retraso. |
+| Las consultas están deformando el modelo de dominio. | El equipo no tiene experiencia con consistencia eventual y el beneficio es pequeño. |
+
+## Errores comunes
+
+- **Aplicarlo a todo el sistema** en lugar de a las partes que lo necesitan.
+- **Ignorar el retraso** de los modelos de lectura en la experiencia de usuario.
+- **Proyectores no idempotentes**, que duplican filas al reprocesar eventos.
+- **Confundirlo con Event Sourcing**: se usan juntos a menudo, pero son independientes.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de CQRS">
+Ganamos **modelos más simples** cada uno en su lado y lecturas que escalan por separado. Pagamos con más piezas (proyectores, modelos de lectura), sincronización y, si hay bases separadas, consistencia eventual.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Aplica:** [CQS](/theory/diseno-arquitectura/principios/mantenibilidad/cqs/) a nivel de arquitectura.
+- **Se combina con:** [Event Sourcing](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/event-sourcing/) y [vistas materializadas](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/materialized-view/).
+- **Publica con:** [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+- **Implica:** [consistencia eventual](/theory/diseno-arquitectura/datos-consistencia/consistencia-distribuida/cap-pacelc/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — CQRS](https://martinfowler.com/bliki/CQRS.html).
+- [Greg Young — CQRS Documents](https://cqrs.files.wordpress.com/2010/11/cqrs_documents.pdf) (PDF).
+- [Microsoft — Patrón CQRS](https://learn.microsoft.com/es-es/azure/architecture/patterns/cqrs).

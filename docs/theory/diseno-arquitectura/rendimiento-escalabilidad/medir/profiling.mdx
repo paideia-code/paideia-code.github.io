@@ -1,0 +1,123 @@
+---
+sidebar_custom_props:
+  quality_attribute: rendimiento
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/rendimiento/profiling
+title: "Profiling"
+description: "Medir en qué funciones gasta un programa su tiempo o su memoria, para optimizar el código que realmente importa."
+sidebar_position: 2
+learning_id: design-tecnicas-rendimiento-profiling
+learning_type: técnica
+---
+
+import {briefBank} from './profiling-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Profiling en 30 segundos">
+
+- Un **profiler** muestra qué funciones consumen CPU, memoria o tiempo de espera.
+- El resultado se lee como **flame graph**: el ancho de cada barra es la proporción del tiempo.
+- Se perfila con **carga realista**; un profiler con poca sobrecarga puede correr incluso en producción.
+
+</KnowledgeBlock>
+
+## El problema
+
+La generación de certificados en PDF tarda 3 segundos. El equipo sospecha de la librería de PDF y empieza a evaluar alternativas. Un profiling de diez minutos revela que el 70 % del tiempo se va en descargar el logo de la universidad desde el almacenamiento en **cada** certificado. La librería era inocente.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Profiling">
+El **profiling** es la medición del uso de recursos de un programa, desglosado por función. Un profiler de **muestreo** toma, muchas veces por segundo, una instantánea de la pila de llamadas: las funciones que aparecen más a menudo son las que más tiempo consumen. Brendan Gregg popularizó los **flame graphs** para visualizar esas muestras.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  M["generarCertificado · 100 %"] --> L["descargarLogo · 70 %"]
+  M --> P["renderPdf · 22 %"]
+  M --> O["otros · 8 %"]
+  L --> H["http.get · 68 %"]
+```
+
+Tipos de profiling:
+
+| Tipo | Pregunta | Herramientas |
+|---|---|---|
+| **CPU** | ¿Qué código consume procesador? | async-profiler, JFR (Java); `--cpu-prof`, Chrome DevTools (Node.js). |
+| **Tiempo real** (*wall clock*) | ¿Dónde se espera, incluida la E/S? | async-profiler en modo `wall`. |
+| **Memoria** | ¿Qué reserva más memoria o la retiene? | JFR, heap dumps; `--heap-prof`, snapshots de heap. |
+| **Bloqueos** | ¿Dónde compiten los hilos por un lock? | JFR, async-profiler en modo `lock`. |
+
+Cómo leer un flame graph: el eje vertical es la pila (abajo quien llama, arriba lo llamado); el **ancho** es la proporción de muestras. Se buscan las mesetas anchas. El color no significa nada en el formato clásico.
+
+El **profiling continuo** (Pyroscope, Parca, Datadog) toma muestras en producción con una sobrecarga de alrededor del 1 % y permite comparar versiones.
+
+
+
+## Perfilar un servicio
+
+**Java, con async-profiler** (sin reiniciar el proceso):
+
+```bash
+# 30 s de CPU, salida como flame graph HTML
+asprof -d 30 -e cpu -f /tmp/cpu.html $(pgrep -f plataforma-api)
+# Tiempo real, para ver esperas de E/S
+asprof -d 30 -e wall -f /tmp/wall.html $(pgrep -f plataforma-api)
+```
+
+**Java, con JFR** (incluido en la JDK):
+
+```bash
+jcmd $(pgrep -f plataforma-api) JFR.start duration=60s filename=/tmp/api.jfr
+# Abrir api.jfr en JDK Mission Control
+```
+
+**Node.js**:
+
+```bash
+node --cpu-prof --cpu-prof-dir=/tmp/perfil dist/server.js
+# Abrir el .cpuprofile en Chrome DevTools > Performance, o convertirlo con speedscope
+```
+
+Siempre bajo **carga realista** (una prueba de carga o tráfico real): perfilar un servicio ocioso solo muestra el arranque y el recolector de basura.
+
+## Cuándo perfilar
+
+| Perfila cuando… | No hace falta cuando… |
+|---|---|
+| Ya sabes qué operación es lenta y quieres saber por qué. | Todavía no sabes qué es lento: empieza por métricas y trazas. |
+| El cuello es CPU, memoria o bloqueos dentro de un proceso. | El tiempo se va en otro servicio o en la base: usa trazas y EXPLAIN. |
+| Quieres comparar dos versiones del código. | — |
+
+## Errores comunes
+
+- **Perfilar sin carga** o con datos de juguete.
+- **Optimizar funciones estrechas** del flame graph, que no cambian el total.
+- **Mirar solo CPU** cuando el problema es espera de E/S.
+- **Profilers instrumentados con mucha sobrecarga** que distorsionan los resultados.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Profiling">
+Ganamos **precisión**: saber exactamente qué código optimizar. Pagamos con herramientas que hay que aprender y una sobrecarga (pequeña con muestreo) durante la medición.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Después de:** [localizar el cuello de botella](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/).
+- **Complementa a:** [medición de latencia](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/).
+- **Parte de:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) cuando es continuo.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Brendan Gregg — Flame Graphs](https://www.brendangregg.com/flamegraphs.html).
+- [async-profiler](https://github.com/async-profiler/async-profiler).
+- [Node.js — Profiling Node.js Applications](https://nodejs.org/en/learn/getting-started/profiling).
+- Brendan Gregg, *Systems Performance*, 2.ª ed., Addison-Wesley, 2020.

@@ -1,11 +1,58 @@
 ---
-title: Lenguajes compilados e interpretados
+title: "Lenguajes compilados e interpretados"
 description: Diferencias entre traducir programas antes de ejecutarlos y ejecutarlos mediante un intérprete.
-sidebar_position: 3
+sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Lenguajes compilados e interpretados
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-Un lenguaje puede traducirse antes de ejecutar el programa, interpretarse durante la ejecución o combinar ambas estrategias mediante un runtime.
+<KnowledgeBlock kind="summary" title="Lenguajes compilados e interpretados en 30 segundos">
 
+- Compilar o interpretar es una propiedad de la **implementación**, no del lenguaje: existen intérpretes de C y compiladores de Python.
+- Un **compilador** traduce todo el programa antes de ejecutarlo; un **intérprete** lo ejecuta leyéndolo directamente o desde una representación intermedia.
+- Muchos entornos combinan ambos: Java compila a *bytecode* y la JVM lo interpreta y compila **JIT** las partes más usadas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Lenguajes compilados e interpretados">
+
+Un lenguaje se llama **compilado** cuando su implementación habitual traduce el código fuente a código máquina (o a otro lenguaje) antes de ejecutarlo, e **interpretado** cuando lo habitual es ejecutarlo con un programa que lo lee y ejecuta al vuelo.
+
+</KnowledgeBlock>
+
+## Modelos de ejecución
+
+| Modelo | Ejemplos | Arranque | Rendimiento sostenido | Distribución |
+|---|---|---|---|---|
+| Compilación anticipada (AOT) a máquina | C, Go, Rust | inmediato | alto | un binario por plataforma |
+| Bytecode + máquina virtual con JIT | Java, C#, Kotlin | más lento (calentamiento) | alto tras calentar | un artefacto para varias plataformas |
+| Intérprete con bytecode interno | Python (CPython), Ruby | rápido | menor | el código fuente y el intérprete |
+| Motor JIT | JavaScript (V8) | rápido | alto en código caliente | el código fuente |
+| Transpilación | TypeScript → JavaScript | según el destino | según el destino | el resultado traducido |
+
+El JIT puede optimizar con información que el compilador anticipado no tiene (qué ramas se usan de verdad); a cambio, consume memoria y tarda en «calentar». Por eso existen compiladores AOT para Java (GraalVM Native Image) cuando el arranque importa, como en funciones serverless.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Elegir para una función serverless">
+
+Una función que se ejecuta pocas veces y debe responder en menos de 200 ms desde frío sufre con el arranque de la JVM. Un binario Go o una imagen nativa de GraalVM arrancan en milisegundos. Para un servicio que corre semanas sin reiniciarse, el calentamiento del JIT es irrelevante.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Decir «Python es interpretado y por eso no se compila nunca»: CPython compila a bytecode (`.pyc`).
+- Medir el rendimiento de código JIT sin calentamiento previo.
+
+## Relaciones
+
+- **Cómo funcionan por dentro:** [Compiladores](/theory/fundamentos/compiladores-e-interpretes/compiladores/) e [Intérpretes](/theory/fundamentos/compiladores-e-interpretes/interpretes/).
+- **Entorno de ejecución:** [Runtime](/theory/fundamentos/compiladores-e-interpretes/runtime/).
+
+## Fuentes
+
+- Robert Nystrom, [*Crafting Interpreters*](https://craftinginterpreters.com/a-map-of-the-territory.html), capítulo 2.
+- [Oracle — The Java Virtual Machine Specification](https://docs.oracle.com/javase/specs/jvms/se21/html/index.html).

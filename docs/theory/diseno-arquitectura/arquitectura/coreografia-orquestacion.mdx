@@ -1,0 +1,116 @@
+---
+title: Coreografía y orquestación
+description: "Dos formas de coordinar un proceso que abarca varios servicios: que cada uno reaccione a eventos, o que un coordinador dirija los pasos."
+sidebar_position: 7
+learning_id: design-arquitectura-colaboracion-coreografia-orquestacion
+learning_type: enfoque de coordinación
+sidebar_custom_props:
+  design_kind: arquitectura
+  quality_attribute: mantenibilidad
+  design_label: Forma de coordinación
+slug: /diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion
+---
+
+import {briefBank} from './coreografia-orquestacion-questions';
+import {coreografiaExample} from '@site/src/data/examples/sistemas';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="estilo" />
+
+<KnowledgeBlock kind="summary" title="Coreografía y orquestación en 30 segundos">
+
+- En la **coreografía**, cada servicio reacciona a eventos y publica los suyos; **nadie dirige** el proceso completo.
+- En la **orquestación**, un **coordinador** conoce el proceso, envía comandos a cada servicio y decide el siguiente paso.
+- La coreografía desacopla más; la orquestación hace el proceso **visible y controlable**. Muchos sistemas usan ambas.
+
+</KnowledgeBlock>
+
+## El problema
+
+La inscripción con pago tiene cinco pasos: reservar cupo, cobrar, confirmar, preparar el aula y notificar. Si el cobro falla, hay que liberar el cupo. Con eventos encadenados (cada servicio reacciona al anterior), el proceso funciona, pero nadie puede responder «¿en qué paso está la inscripción de Ana?» ni cambiar el orden de los pasos sin tocar tres servicios.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Coreografía y orquestación">
+La **coreografía** y la **orquestación** son dos estilos de coordinación de procesos distribuidos, y las dos formas de implementar una [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/). En la coreografía, la lógica del proceso está **distribuida** entre los participantes, que se comunican por eventos. En la orquestación, está **centralizada** en un orquestador que invoca a los participantes y mantiene el estado del proceso.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph Coreografia["Coreografía"]
+    I1[Inscripciones] -- CupoReservado --> P1[Pagos]
+    P1 -- PagoAceptado --> I1
+    I1 -- InscripcionConfirmada --> C1[Contenidos] & N1[Notificaciones]
+  end
+  subgraph Orquestacion["Orquestación"]
+    O["Orquestador<br/>proceso de inscripción"] -->|reservar| I2[Inscripciones]
+    O -->|cobrar| P2[Pagos]
+    O -->|preparar| C2[Contenidos]
+    O -->|notificar| N2[Notificaciones]
+  end
+```
+
+| | Coreografía | Orquestación |
+|---|---|---|
+| Lógica del proceso | Repartida entre servicios. | En el orquestador. |
+| Acoplamiento | Bajo: cada uno conoce eventos, no a los demás. | El orquestador conoce a todos los participantes. |
+| Visibilidad | Difícil ver el proceso completo. | Estado del proceso explícito y consultable. |
+| Cambiar el proceso | Tocar varios servicios. | Cambiar el orquestador. |
+| Compensaciones | Cada servicio reacciona a fallos ajenos. | El orquestador las dirige. |
+| Riesgo | Cadenas de eventos enredadas. | Orquestador que acumula lógica de negocio ajena. |
+
+Guía práctica: **coreografía** para reacciones simples e independientes (notificar, actualizar estadísticas); **orquestación** para procesos de negocio con varios pasos, orden, plazos y compensaciones (inscripción con pago, emisión de títulos). Motores como Temporal, Camunda o AWS Step Functions aportan durabilidad, reintentos y visibilidad al orquestador.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="El proceso de inscripción como orquestación"
+  java={coreografiaExample.java}
+  typescript={coreografiaExample.typescript}
+/>
+
+El proceso se lee de arriba abajo, con su compensación a la vista. Cada actividad llama a un servicio, que sigue siendo dueño de su lógica: el orquestador decide el **orden**, no las reglas de cupo ni de cobro. Las reacciones secundarias (analítica, gamificación) siguen siendo coreografía sobre `InscripcionConfirmada`.
+
+## ¿Cuál usar?
+
+| Coreografía si… | Orquestación si… |
+|---|---|
+| Las reacciones son independientes entre sí. | El proceso tiene orden, plazos y compensaciones. |
+| Quieres máximo desacoplamiento. | Necesitas saber en qué estado está cada instancia. |
+| El proceso tiene pocos pasos. | El proceso cambia a menudo. |
+
+## Errores comunes
+
+- **Coreografía para procesos largos**, imposible de seguir.
+- **Orquestador con reglas de negocio** que pertenecen a los servicios.
+- **Orquestador sin durabilidad**, que pierde el estado al reiniciarse.
+- **Compensaciones no idempotentes.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Coreografía y orquestación">
+La coreografía gana **desacoplamiento** y paga con **visibilidad**; la orquestación gana **control y visibilidad** y paga con un **componente central** que conoce a todos. Elegir por proceso, no para todo el sistema.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Implementan una:** [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/).
+- **Base:** [arquitectura dirigida por eventos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/).
+- **Necesitan:** [idempotencia](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/) y [outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+- **Estilo:** [microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Sam Newman, *Building Microservices*, 2.ª ed., O'Reilly, 2021, capítulo 6.
+- [Chris Richardson — Pattern: Saga](https://microservices.io/patterns/data/saga.html).
+- [Temporal — Documentación](https://docs.temporal.io/).
+- [Microsoft — Saga distributed transactions pattern](https://learn.microsoft.com/es-es/azure/architecture/patterns/saga).

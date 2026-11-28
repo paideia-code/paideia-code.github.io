@@ -1,0 +1,59 @@
+---
+title: Modelo TCP/IP
+description: Modelo por capas que organiza la comunicación en redes.
+sidebar_position: 1
+slug: /datos-comunicacion/redes-protocolos/modelo-tcp-ip
+---
+
+<ContentMeta area="Redes y comunicación" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Modelo TCP/IP en 30 segundos">
+
+- El modelo **TCP/IP** organiza la comunicación en cuatro capas: enlace, red (IP), transporte (TCP/UDP) y aplicación.
+- Cada capa **encapsula** los datos de la superior añadiendo su cabecera, y la capa par del otro extremo la quita.
+- El modelo **OSI** de siete capas se usa como vocabulario («un balanceador de capa 4 o de capa 7»), aunque Internet sigue TCP/IP.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Modelo TCP/IP">
+
+El **modelo TCP/IP** es la arquitectura de protocolos de Internet. Divide el problema de comunicar programas en capas independientes, de modo que una aplicación no necesita saber si viaja por fibra o Wi-Fi.
+
+</KnowledgeBlock>
+
+## Capas y responsabilidades
+
+| Capa TCP/IP | Equivalente OSI | Responsabilidad | Ejemplos | Identificador |
+|---|---|---|---|---|
+| Aplicación | 5–7 | significado de los mensajes | HTTP, DNS, SMTP | URL, nombres |
+| Transporte | 4 | comunicación entre procesos | TCP, UDP | puerto |
+| Red | 3 | entrega entre redes | IPv4, IPv6, ICMP | dirección IP |
+| Enlace | 1–2 | entrega en la red local | Ethernet, Wi-Fi | dirección MAC |
+
+Cada capa añade su cabecera: un segmento TCP viaja dentro de un paquete IP, que viaja dentro de una trama Ethernet. Los routers solo miran hasta la capa de red; un balanceador de capa 4 mira IP y puerto; uno de capa 7 entiende HTTP y puede decidir por ruta o cabecera.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Diagnosticar por capas">
+
+Un estudiante no puede abrir la plataforma. Si `ping` a la IP funciona pero el puerto 443 no responde, el problema es de transporte (servicio caído o firewall). Si el puerto responde pero el navegador avisa de un certificado inválido, es TLS. Si la página responde con `502`, la red funciona y el fallo está en la aplicación o en un proxy.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Pensar que el modelo OSI describe protocolos reales en uso: es un modelo de referencia.
+- Diagnosticar en la capa de aplicación un problema de DNS o de conexión.
+
+## Relaciones
+
+- **Capa de red:** [IP y direccionamiento](/theory/datos-comunicacion/redes-protocolos/ip/).
+- **Capa de transporte:** [TCP](/theory/datos-comunicacion/redes-protocolos/tcp/) y [UDP](/theory/datos-comunicacion/redes-protocolos/udp/).
+- **Capa de aplicación:** [HTTP](/theory/datos-comunicacion/redes-protocolos/http/).
+
+## Fuentes
+
+- [RFC 1122 — Requirements for Internet Hosts](https://www.rfc-editor.org/rfc/rfc1122).
+- Kurose y Ross, *Computer Networking: A Top-Down Approach*, 8.ª ed., Pearson, 2021, capítulo 1.

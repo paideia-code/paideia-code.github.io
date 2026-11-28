@@ -1,0 +1,126 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/mantenibilidad/dao
+title: "DAO — Data Access Object"
+description: "Un objeto que encapsula el acceso a una fuente de datos (normalmente una tabla), separando el SQL del resto de la aplicación."
+sidebar_position: 3
+learning_id: design-patrones-mantenibilidad-dao
+learning_type: patrón
+---
+
+import {briefBank} from './dao-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="DAO — Data Access Object en 30 segundos">
+
+- Un **DAO** agrupa las operaciones de acceso a datos de una entidad o tabla: crear, leer, actualizar, borrar y consultas específicas.
+- Su objetivo es **separar el código de persistencia** (SQL, conexiones, mapeo) de la lógica de negocio.
+- Está orientado a **datos y tablas**; el [Repository] está orientado a **agregados** y al lenguaje del dominio.
+
+</KnowledgeBlock>
+
+## El problema
+
+En un módulo de reportes de la plataforma, cada clase abre conexiones JDBC, construye SQL y recorre `ResultSet` a mano. El mismo código de mapeo de una fila de `inscripciones` aparece en doce lugares, y un cambio de columna obliga a revisar todos. No hay un modelo de dominio rico: los reportes solo leen y agregan datos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="DAO — Data Access Object">
+El patrón **Data Access Object** (Core J2EE Patterns, Sun Microsystems) abstrae y encapsula todo el acceso a una fuente de datos. El DAO gestiona la conexión con la fuente para obtener y guardar datos, y ofrece a sus clientes una interfaz que oculta los detalles de la tecnología de persistencia.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  S[Servicio de reportes] --> DAO["InscripcionDao<br/>contarPorEstado · listarPorPeriodo · insertar"]
+  DAO --> J[JDBC / SQL]
+  J --> T[(tabla inscripciones)]
+```
+
+DAO y Repository se confunden a menudo. La diferencia está en la orientación:
+
+| | DAO | Repository |
+|---|---|---|
+| Orientado a | Tablas y operaciones de datos. | Agregados del dominio. |
+| Lenguaje | Persistencia: `insert`, `update`, `findByEstado`. | Dominio: `guardar`, `abiertasEn(periodo)`. |
+| Devuelve | Filas o DTO, a veces parciales. | Agregados completos y consistentes. |
+| Granularidad | Uno por tabla. | Uno por agregado (puede abarcar varias tablas). |
+| Encaja en | Aplicaciones centradas en datos, reportes, CRUD. | Dominios ricos (DDD). |
+
+Ambos pueden convivir: un repositorio puede usar uno o varios DAO por dentro. Y para lecturas complejas (reportes, pantallas), un DAO o un servicio de consultas que devuelve DTO de lectura es más honesto que forzar un repositorio.
+
+
+
+## Un DAO para reportes
+
+```java
+public interface InscripcionDao {
+  Map<String, Long> contarPorEstado(String periodo);
+  List<FilaInscripcion> listarPorSeccion(String seccionId, int limite, String despuesDe);
+}
+
+@Repository
+class InscripcionDaoJdbc implements InscripcionDao {
+  private final JdbcClient jdbc;
+
+  public Map<String, Long> contarPorEstado(String periodo) {
+    return jdbc.sql("""
+        SELECT estado, count(*) AS n FROM inscripciones i JOIN secciones s ON s.id = i.seccion_id
+        WHERE s.periodo = :periodo GROUP BY estado""")
+      .param("periodo", periodo)
+      .query((rs, n) -> Map.entry(rs.getString("estado"), rs.getLong("n")))
+      .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+  }
+
+  public List<FilaInscripcion> listarPorSeccion(String seccionId, int limite, String despuesDe) {
+    return jdbc.sql("""
+        SELECT id, estudiante_id, estado, creada_en FROM inscripciones
+        WHERE seccion_id = :s AND id > :despues ORDER BY id LIMIT :limite""")
+      .param("s", seccionId).param("despues", despuesDe).param("limite", limite)
+      .query(FilaInscripcion.class).list();
+  }
+}
+```
+
+El SQL, el mapeo y la paginación viven en un solo lugar. El servicio de reportes recibe filas simples, que es lo que necesita.
+
+## ¿DAO o Repository?
+
+| Usa DAO si… | Usa Repository si… |
+|---|---|
+| La aplicación es centrada en datos (reportes, CRUD). | Hay agregados con invariantes. |
+| Necesitas consultas de lectura con proyecciones. | Quieres hablar el lenguaje del dominio. |
+| No hay un modelo de dominio rico. | — |
+
+## Errores comunes
+
+- **SQL repartido** por los servicios en lugar de en el DAO.
+- **DAO con lógica de negocio.**
+- **Llamar «repositorio» a un DAO genérico** y viceversa, confundiendo al equipo.
+- **Un DAO que devuelve entidades a medias** usadas luego como si estuvieran completas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de DAO — Data Access Object">
+Ganamos **persistencia encapsulada** y SQL en un solo lugar. Pagamos con una capa más y, si se abusa, con DAO genéricos que no expresan nada del negocio.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Comparado con:** [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/).
+- **Devuelve:** [DTO](/theory/diseno-arquitectura/patrones/mantenibilidad/dto/).
+- **En capas:** [arquitectura en capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/).
+- **Lecturas:** [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Oracle — Core J2EE Patterns: Data Access Object](https://www.oracle.com/java/technologies/dataaccessobject.html).
+- Martin Fowler, *Patterns of Enterprise Application Architecture*, Addison-Wesley, 2002.

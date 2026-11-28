@@ -3,9 +3,56 @@ title: Pruebas exploratorias
 description: Aprendizaje y evaluación guiados por la investigación del tester.
 sidebar_position: 6
 ---
-<UnderConstruction />
 
-# Pruebas exploratorias
+<ContentMeta area="Testing y calidad" level="básico" type="concepto" />
 
-Las pruebas exploratorias combinan diseño y ejecución para descubrir riesgos no previstos.
+<KnowledgeBlock kind="summary" title="Pruebas exploratorias en 30 segundos">
 
+- Las **pruebas exploratorias** combinan aprender, diseñar y ejecutar a la vez: la persona investiga el sistema y decide el siguiente paso según lo que observa.
+- Encuentran problemas que nadie pensó en especificar: usabilidad, combinaciones raras, comportamientos sorprendentes.
+- Se organizan en **sesiones** con un objetivo (*charter*), un tiempo limitado y notas de lo encontrado.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas exploratorias">
+
+Las **pruebas exploratorias** son un enfoque en el que el diseño de las pruebas y su ejecución ocurren simultáneamente, guiados por la habilidad y la curiosidad de quien prueba.
+
+</KnowledgeBlock>
+
+## Una sesión
+
+| Elemento | Ejemplo |
+|---|---|
+| Objetivo | «Explorar la inscripción con conexiones lentas e interrupciones» |
+| Duración | 60 minutos |
+| Recursos | perfil de red lenta del navegador, dos cuentas de prueba |
+| Notas | qué se probó, qué se encontró, preguntas abiertas |
+| Resultado | defectos, ideas de pruebas automáticas, riesgos nuevos |
+
+Heurísticas útiles: probar con datos extremos (nombres muy largos, caracteres especiales), interrumpir operaciones, hacer acciones dobles, cambiar de dispositivo a mitad de un flujo.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Doble clic en «Pagar»">
+
+En una sesión exploratoria sobre el pago, alguien hace doble clic rápido en «Pagar» con la red lenta: se generan dos cargos. Ninguna prueba automatizada lo cubría porque nadie lo había especificado. El hallazgo lleva a una clave de idempotencia en el backend y a una prueba automática del caso.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Considerarlas «probar sin plan»: tienen objetivo y registro.
+- No convertir los hallazgos en pruebas automáticas cuando aplica.
+
+## Relaciones
+
+- **Complementa a:** [Automatización](/theory/testing-calidad/practicas/automatizacion/).
+- **Idempotencia:** [Idempotency Key](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/).
+
+## Fuentes
+
+- Elisabeth Hendrickson, *Explore It!*, Pragmatic Bookshelf, 2013.
+- James Bach, [«Exploratory Testing Explained»](https://www.satisfice.com/download/exploratory-testing-explained), 2003.

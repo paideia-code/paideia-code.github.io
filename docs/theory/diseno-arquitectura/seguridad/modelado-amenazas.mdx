@@ -1,0 +1,117 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/seguridad/modelado-amenazas
+title: "Modelado de amenazas"
+description: "Pensar de forma sistemática qué puede salir mal en un diseño antes de construirlo, y decidir qué hacer con cada riesgo."
+sidebar_position: 1
+learning_id: design-tecnicas-seguridad-modelado-amenazas
+learning_type: técnica
+---
+
+import {briefBank} from './modelado-amenazas-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Modelado de amenazas en 30 segundos">
+
+- El modelado de amenazas responde cuatro preguntas: **¿qué construimos?, ¿qué puede salir mal?, ¿qué hacemos al respecto?, ¿lo hicimos bien?**
+- Se dibuja el sistema con sus **límites de confianza** y se recorre con una guía como **STRIDE**.
+- Se hace **durante el diseño**, cuando cambiar es barato, y se repite cuando el diseño cambia.
+
+</KnowledgeBlock>
+
+## El problema
+
+El equipo diseña la carga de trabajos: el estudiante sube un archivo, se guarda en un almacenamiento de objetos y el docente lo descarga. Nadie se preguntó qué pasa si alguien sube un HTML con scripts, si se puede adivinar la URL del trabajo de otro, o si alguien sube mil archivos de 2 GB. Todo eso se descubre en producción.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Modelado de amenazas">
+El **modelado de amenazas** es un análisis estructurado de un diseño para identificar amenazas a su seguridad y decidir las mitigaciones. Adam Shostack lo resume en **cuatro preguntas**, y el *Threat Modeling Manifesto* lo describe como una práctica de equipo, iterativa, que se hace mejor temprano.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Internet[No confiable]
+    E[Estudiante]
+  end
+  subgraph Plataforma[Límite de confianza]
+    API[API de entregas]
+    S3[(Almacenamiento)]
+    DB[(Base)]
+  end
+  E -->|"sube archivo"| API
+  API --> S3
+  API --> DB
+  D[Docente] -->|"descarga"| API
+```
+
+**STRIDE** ayuda a no olvidar categorías. Para cada elemento y cada flujo que cruza un límite de confianza, se pregunta:
+
+| Amenaza | Pregunta | En la carga de trabajos |
+|---|---|---|
+| **S**uplantación (*Spoofing*) | ¿Alguien puede hacerse pasar por otro? | Entregar a nombre de otra estudiante. |
+| **T**ampering (manipulación) | ¿Se pueden alterar datos? | Cambiar un trabajo después del plazo. |
+| **R**epudio | ¿Alguien puede negar lo que hizo? | «Yo sí entregué a tiempo». |
+| **I**nformation disclosure (divulgación) | ¿Se puede ver lo que no corresponde? | Adivinar la URL del trabajo ajeno. |
+| **D**enegación de servicio | ¿Se puede dejar sin servicio? | Subir miles de archivos enormes. |
+| **E**levación de privilegios | ¿Se puede obtener más permiso? | Que el archivo subido ejecute código. |
+
+Para cada amenaza se decide: **mitigar**, **eliminar** (quitar la funcionalidad), **transferir** (a un proveedor) o **aceptar** (documentando por qué). El resultado son tareas concretas y casos de prueba, no un documento que se archiva.
+
+
+
+## Resultado de una sesión
+
+Una tabla breve, en el mismo repositorio que el diseño:
+
+| # | Amenaza | Decisión | Mitigación | Verificación |
+|---|---|---|---|---|
+| 1 | Ver el trabajo de otra estudiante | Mitigar | Descarga vía API con [control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/); URLs firmadas de 5 minutos. | Prueba: estudiante B pide el trabajo de A → 403. |
+| 2 | Archivo HTML que ejecuta scripts al abrirse | Mitigar | Servir con `Content-Disposition: attachment` desde otro dominio. | Revisión de cabeceras. |
+| 3 | Subidas masivas | Mitigar | Límite de 50 MB por archivo y 10 subidas por hora ([rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/)). | Prueba de carga. |
+| 4 | Entrega fuera de plazo modificada | Mitigar | Versiones inmutables con hora del servidor; registro de auditoría. | — |
+| 5 | Malware en archivos | Transferir | Escaneo antivirus del proveedor de almacenamiento. | Configuración revisada. |
+
+Una sesión de una hora con quien diseña, quien implementa y alguien de seguridad suele bastar para una funcionalidad de este tamaño.
+
+## Cuándo hacerlo
+
+| Hazlo cuando… | No hace falta cuando… |
+|---|---|
+| Diseñas una funcionalidad que maneja datos sensibles o entrada de usuarios. | El cambio no toca límites de confianza ni datos. |
+| Agregas una integración o un nuevo límite de confianza. | Ya existe un modelo y el cambio no lo altera. |
+| Antes de una arquitectura nueva. | — |
+
+## Errores comunes
+
+- **Hacerlo al final**, cuando ya no se puede cambiar el diseño.
+- **Documentos enormes** que nadie actualiza.
+- **Listar amenazas sin decidir** qué hacer con ellas.
+- **Hacerlo solo** en vez de con el equipo.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Modelado de amenazas">
+Ganamos **problemas de seguridad encontrados en el diseño**, donde cuestan poco. Pagamos con tiempo de equipo y la disciplina de repetirlo cuando cambia el sistema.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Principios:** [mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/) y [defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/).
+- **Identifica dónde aplicar:** [validación en límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/).
+- **Atributo:** [seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Adam Shostack, *Threat Modeling: Designing for Security*, Wiley, 2014.
+- [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/).
+- [OWASP — Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html).

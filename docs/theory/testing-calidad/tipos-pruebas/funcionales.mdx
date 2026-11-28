@@ -3,9 +3,55 @@ title: Pruebas funcionales
 description: Evaluación de funciones frente a requisitos observables.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Pruebas funcionales
+<ContentMeta area="Testing y calidad" level="básico" type="concepto" />
 
-Las pruebas funcionales comparan el comportamiento observado con reglas y requisitos del producto.
+<KnowledgeBlock kind="summary" title="Pruebas funcionales en 30 segundos">
 
+- Las **pruebas funcionales** comprueban **qué** hace el sistema frente a sus requisitos: entradas, salidas y reglas observables.
+- Se diseñan con técnicas de caja negra: **particiones de equivalencia**, **valores límite**, tablas de decisión y transiciones de estado.
+- Pueden ejecutarse en cualquier nivel (unitario, integración, E2E) y de forma manual o automática.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas funcionales">
+
+Una **prueba funcional** evalúa si una función del sistema produce el resultado especificado para unas condiciones dadas, sin depender de su implementación interna.
+
+</KnowledgeBlock>
+
+## Técnicas de diseño
+
+| Técnica | Idea | Ejemplo con la nota de aprobación (mínimo 4,0, escala 1,0–7,0) |
+|---|---|---|
+| Particiones | un caso por clase de valores equivalentes | inválida baja, reprobada, aprobada, inválida alta |
+| Valores límite | probar en y junto a cada frontera | 0,9 · 1,0 · 3,9 · 4,0 · 7,0 · 7,1 |
+| Tabla de decisión | combinaciones de condiciones | nota ≥ 4 y asistencia ≥ 75 % |
+| Transición de estados | cada transición válida e inválida | solicitada → confirmada → anulada |
+
+Los valores límite encuentran una parte desproporcionada de los defectos: los errores de `<` frente a `<=` viven ahí.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Diseñar casos para la aprobación">
+
+La regla «aprueba con nota final de al menos 4,0 y asistencia de al menos 75 %» genera una tabla de 4 combinaciones y, para cada condición, los valores límite (3,9/4,0 y 74 %/75 %). Seis o siete casos bien elegidos dan más evidencia que cincuenta al azar.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Probar solo el camino feliz.
+- Muchos casos de la misma partición y ninguno en los límites.
+
+## Relaciones
+
+- **Origen:** [Criterios de aceptación](/theory/testing-calidad/fundamentos/criterios-aceptacion/).
+- **Generación automática:** [Property-based testing](/theory/testing-calidad/practicas/property-based-testing/).
+
+## Fuentes
+
+- Lee Copeland, *A Practitioner's Guide to Software Test Design*, Artech House, 2004.
+- [ISTQB — Certified Tester Foundation Level Syllabus](https://www.istqb.org/certifications/certified-tester-foundation-level-ctfl-v4-0/).

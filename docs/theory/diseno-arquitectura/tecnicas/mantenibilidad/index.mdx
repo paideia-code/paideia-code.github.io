@@ -1,21 +1,16 @@
 ---
-title: Técnicas de mantenibilidad
-description: Técnicas concretas para facilitar cambios locales, pruebas y evolución segura del diseño.
-sidebar_position: 1
+title: "Técnicas y patrones de mantenibilidad"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+[Consultar Técnicas y patrones de mantenibilidad](/theory/diseno-arquitectura/codigo/).
 
-# Técnicas de mantenibilidad
-
-La [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/) es el atributo superior de esta familia. Estas técnicas aplican principios de mantenibilidad para mantener manejables las dependencias y responsabilidades del sistema.
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Estas técnicas aplican principios de [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/), [encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/) e [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/). La composición sobre herencia se documenta como principio de mantenibilidad, no como técnica concreta.
+<BrowserOnly>
+  {() => <Redirect to="/theory/diseno-arquitectura/codigo/" />}
+</BrowserOnly>

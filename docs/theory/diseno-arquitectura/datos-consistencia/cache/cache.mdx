@@ -1,0 +1,108 @@
+---
+sidebar_custom_props:
+  quality_attribute: rendimiento
+  design_kind: tecnica
+title: "Uso de caché"
+description: "Guardar una copia de datos costosos de obtener para responder más rápido, aceptando que puede quedar desactualizada."
+sidebar_position: 1
+slug: /diseno-arquitectura/patrones/escalabilidad/cache
+learning_id: design-tecnicas-rendimiento-cache
+learning_type: técnica
+---
+
+import {briefBank} from './cache-questions';
+import CacheTradeoffDemo from '@site/src/components/CacheTradeoffDemo';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Caché en 30 segundos">
+
+- Una **caché** guarda una copia de un resultado para no recalcularlo o volver a pedirlo.
+- Mejora el rendimiento y reduce carga, a cambio de que la copia puede estar **desactualizada**.
+- Las preguntas clave: qué guardar, por cuánto tiempo, cómo invalidarlo y qué pasa si la caché falla.
+
+</KnowledgeBlock>
+
+## El problema
+
+La página de un curso consulta el catálogo, las valoraciones y el profesor: tres consultas que tardan 300 ms en total. Se muestra 50 000 veces al día y los datos cambian unas pocas veces por semana. La base de datos hace el mismo trabajo una y otra vez para producir el mismo resultado.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Caché">
+Una **caché** es un almacenamiento rápido que conserva copias de datos obtenidos de una fuente más lenta o costosa. Puede estar en el navegador, en una CDN, en la memoria de la aplicación o en un servicio dedicado como Redis. Phil Karlton bromeaba con que invalidar cachés es una de las dos cosas difíciles de la informática.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  U[Usuario] --> CDN[CDN / navegador]
+  CDN --> APP[Aplicación]
+  APP --> L1[Caché en memoria]
+  APP --> L2[(Caché distribuida<br/>Redis)]
+  APP --> DB[(Base de datos)]
+```
+
+Toda caché obliga a responder cuatro preguntas:
+
+1. **Qué se guarda.** Resultados costosos y leídos a menudo: el detalle de un curso, no el saldo de un pago.
+2. **Cuánto tiempo.** El **TTL** (*time to live*) acota cuánto puede durar una copia desactualizada.
+3. **Cómo se invalida.** Por tiempo, al escribir (borrar la entrada cuando el curso cambia) o con eventos.
+4. **Qué pasa si falla.** La aplicación debe seguir funcionando, más lenta, si la caché no responde.
+
+Hay varias estrategias para llenarla: **cache-aside** (la aplicación consulta la caché y, si no está, va a la base y la guarda), **read-through** (la caché sabe cargar el dato), **write-through** (se escribe en la caché y en la base a la vez) y **write-behind** (se escribe en la caché y luego, en diferido, en la base).
+
+<CacheTradeoffDemo />
+
+
+
+## Qué cachear en la plataforma
+
+| Dato | ¿Cachear? | Dónde y cuánto | Por qué |
+|---|---|---|---|
+| Detalle público de un curso | Sí | CDN 5 min + Redis 10 min, invalidar al editar | Muy leído, cambia poco. |
+| Cupos libres en el catálogo | Con cuidado | Redis 30 s | Puede estar atrasado; la inscripción vuelve a comprobar. |
+| Progreso de un estudiante | Sí, por usuario | Redis 1 min | Lo consultan varias pantallas. |
+| Confirmar una inscripción | No | — | Debe usar el dato real; ver [control de concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/). |
+| Permisos de un usuario | Con TTL corto | Memoria 1 min | Un permiso revocado no debe durar mucho. |
+
+La regla práctica: cachea lo que es **caro de obtener, leído a menudo y tolerante a estar un poco atrasado**. Nunca uses la caché como única protección de una regla de negocio.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El dato se lee mucho más de lo que se escribe. | El dato debe ser siempre exacto (saldo, cupos al confirmar). |
+| Obtenerlo es costoso (consultas pesadas, servicios lentos). | Obtenerlo ya es barato: la caché añade complejidad sin beneficio. |
+| Un pequeño retraso en ver cambios es aceptable. | No tienes forma de invalidar y el TTL necesario sería demasiado corto. |
+
+## Errores comunes
+
+- **Cachear sin TTL ni invalidación**, sirviendo datos viejos para siempre.
+- **Estampida** (*cache stampede*): muchas peticiones regeneran a la vez la misma entrada vencida.
+- **Depender de la caché** para funcionar: si cae, cae todo.
+- **Cachear datos personales en una CDN** y mostrarlos a otros usuarios.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Caché">
+Ganamos **rendimiento** y menos carga en la fuente. Pagamos con datos que pueden estar desactualizados, con la complejidad de invalidar y con un componente más que operar y vigilar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Estrategia concreta:** [Cache-Aside](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/).
+- **Se reparte con:** [hashing consistente](/theory/diseno-arquitectura/datos-consistencia/distribucion/hashing-consistente/).
+- **En tensión con:** la consistencia: ver [CAP y PACELC](/theory/diseno-arquitectura/datos-consistencia/consistencia-distribuida/cap-pacelc/).
+- **Principio:** [evitar trabajo innecesario](/theory/diseno-arquitectura/principios/rendimiento/evitar-trabajo-innecesario/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Microsoft — Caching guidance](https://learn.microsoft.com/es-es/azure/architecture/best-practices/caching).
+- [AWS — Caching best practices](https://aws.amazon.com/caching/best-practices/).
+- [MDN — HTTP caching](https://developer.mozilla.org/es/docs/Web/HTTP/Caching).

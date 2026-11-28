@@ -1,0 +1,104 @@
+---
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: patron
+  design_label: Patrón de integración
+title: "API Gateway y Backend for Frontend"
+description: "Un punto de entrada único para los clientes y, cuando sus necesidades difieren, un backend adaptado a cada interfaz."
+sidebar_position: 8
+learning_id: design-sistemas-api-gateway-bff
+learning_type: lección
+---
+
+import {briefBank} from './api-gateway-bff-questions';
+import {gatewayExample} from '@site/src/data/examples/sistemas';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="API Gateway y BFF en 30 segundos">
+
+- Un **API Gateway** es la puerta de entrada: enruta peticiones a los servicios y aplica autenticación, límites de uso y TLS en un solo lugar.
+- Un **Backend for Frontend (BFF)** es un backend dedicado a una interfaz concreta (web, móvil) que agrega y adapta datos para ella.
+- Ninguno debe contener reglas de negocio: esas siguen en los servicios.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma tiene servicios de Catálogo, Inscripciones, Progreso y Pagos. Para mostrar «Mis cursos», la app móvil hace cuatro llamadas, una por servicio, sobre una red móvil lenta. Además, cada servicio verifica tokens a su manera y expone su dirección interna. Y la web necesita mucha más información que el móvil para la misma pantalla.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="API Gateway y BFF">
+Un **API Gateway** es un servicio que actúa como punto de entrada único para los clientes. Enruta cada petición al servicio correspondiente y centraliza preocupaciones transversales. El patrón **Backend for Frontend**, descrito por Sam Newman a partir de su uso en SoundCloud, propone un backend separado por tipo de interfaz, mantenido por el equipo de esa interfaz.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  W[Web] --> BW[BFF web]
+  M[App móvil] --> BM[BFF móvil]
+  BW --> GW[API Gateway<br/>TLS · auth · límites]
+  BM --> GW
+  GW --> CAT[Catálogo]
+  GW --> INS[Inscripciones]
+  GW --> PRO[Progreso]
+  GW --> PAG[Pagos]
+```
+
+Ambos patrones suelen combinarse. El **gateway** es infraestructura compartida y genérica: terminar TLS, validar el token, [limitar la tasa de peticiones](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/), registrar y enrutar. Productos como Kong, NGINX, AWS API Gateway o Spring Cloud Gateway lo resuelven sin código propio.
+
+El **BFF** es código de aplicación: sabe qué necesita la pantalla «Mis cursos» del móvil, llama en paralelo a los servicios y devuelve exactamente eso. Si web y móvil necesitan cosas muy distintas, tener un BFF para cada uno evita un API genérica que no le sirve bien a nadie. GraphQL es una alternativa cuando se prefiere que el cliente elija los campos.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un BFF móvil que agrega cuatro servicios en una respuesta"
+  java={gatewayExample.java}
+  typescript={gatewayExample.typescript}
+/>
+
+El BFF reduce cuatro viajes por la red móvil a uno, ejecuta las llamadas internas en paralelo y aplica [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/): si Progreso tarda, la pantalla se muestra sin el porcentaje. No decide si alguien puede inscribirse ni calcula notas: eso sigue en los servicios.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay varios servicios y no quieres exponerlos directamente a los clientes. | Hay una sola aplicación: un balanceador de carga basta. |
+| Distintos clientes necesitan datos o formatos muy diferentes (BFF). | Todos los clientes necesitan lo mismo: un BFF por cliente sería duplicación. |
+| Quieres centralizar autenticación, límites de uso y registro. | El gateway empieza a acumular reglas de negocio y transformaciones complejas. |
+
+## Errores comunes
+
+- **Gateway con lógica de negocio**, que se convierte en un monolito que todos los equipos deben tocar.
+- **Un BFF compartido por todos los clientes**, que vuelve a ser una API genérica.
+- **Punto único de fallo** sin redundancia ni límites de tiempo hacia los servicios.
+- **Duplicar lógica entre BFF** en lugar de moverla a un servicio.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de API Gateway y BFF">
+Ganamos **clientes más simples**, menos viajes por la red y preocupaciones transversales en un lugar. Pagamos con un salto de red adicional, un componente crítico que operar y, con BFF, más código que mantener por cada interfaz.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Aplica:** [Facade](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/facade/) a escala de sistema.
+- **Se usa en:** [microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/) y [serverless](/theory/diseno-arquitectura/arquitectura/serverless/).
+- **Aplica:** [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/), [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/) y [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Se relaciona con:** [Phantom Token](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/), que suele implementarse en el gateway.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Sam Newman — Backends For Frontends](https://samnewman.io/patterns/architectural/bff/).
+- [Chris Richardson — API Gateway pattern](https://microservices.io/patterns/apigateway.html).
+- [Microsoft — Patrón Backends for Frontends](https://learn.microsoft.com/es-es/azure/architecture/patterns/backends-for-frontends).

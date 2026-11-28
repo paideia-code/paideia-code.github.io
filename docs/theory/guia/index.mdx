@@ -1,0 +1,66 @@
+---
+title: Theory
+description: Conocimiento de software e informática para comprender conceptos, conectar ideas y tomar decisiones técnicas.
+hide_title: true
+hide_table_of_contents: false
+sidebar_position: 0
+slug: /
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Theory"
+  description="Conocimiento de software e informática para comprender conceptos, conectar ideas y tomar decisiones técnicas."
+/>
+
+Theory reúne conocimiento sobre algoritmos, programación, datos, redes, diseño,
+calidad y operación de sistemas. Cada área conecta los conceptos con las
+decisiones y tecnologías que permiten aplicarlos.
+
+Puedes consultar un tema, explorar sus relaciones o seguir un recorrido de
+aprendizaje. Las explicaciones, los ejemplos, los diagramas y las actividades
+ayudan a comprender cómo funciona cada concepto y cuándo resulta útil.
+
+## Mapa de áreas
+
+Las áreas se agrupan en cinco bloques que van de los fundamentos a la entrega. No hace falta leerlas en orden, pero cada bloque se apoya en los anteriores.
+
+```mermaid
+flowchart LR
+  F[Fundamentos de computación] --> C[Construir software]
+  C --> D[Diseñar y asegurar calidad]
+  D --> E[Entregar y trabajar en equipo]
+  R[Referencias] -.-> C
+  R -.-> D
+```
+
+| Bloque | Áreas | Para qué |
+|---|---|---|
+| **Fundamentos de computación** | [Algoritmos y estructuras de datos](/theory/fundamentos/), [Sistemas operativos](/theory/fundamentos/sistemas/), [Redes y comunicación](/theory/redes-comunicacion/) | entender cómo se resuelven problemas y qué ocurre bajo el código |
+| **Construir software** | [Programación y lenguajes](/theory/programacion-lenguajes/), [Datos y persistencia](/theory/datos-comunicacion/), [Desarrollo de aplicaciones](/theory/desarrollo-software/tipos-aplicaciones/) | escribir programas, guardar datos y construir aplicaciones web, móviles y de escritorio |
+| **Diseñar y asegurar calidad** | [Diseño y arquitectura](/theory/diseno-arquitectura/), [Testing y calidad](/theory/testing-calidad/) | tomar decisiones de estructura según atributos de calidad y verificar que el sistema cumple |
+| **Entregar y trabajar en equipo** | [Despliegue y operación](/theory/despliegue/), [Metodologías y prácticas](/theory/metodologias-practicas/) | llevar el software a producción, operarlo y organizar el trabajo |
+| **Referencias** | [Libros](/theory/libros/) | obras de referencia conectadas con los temas |
+
+## Recorrido sugerido
+
+Si empiezas desde cero, este orden reduce los saltos entre conceptos:
+
+1. **Programar:** [Programación y lenguajes](/theory/programacion-lenguajes/), junto con [Algoritmos y estructuras de datos](/theory/fundamentos/).
+2. **Entender la máquina y la red:** [Sistemas operativos](/theory/fundamentos/sistemas/) y [Redes y comunicación](/theory/redes-comunicacion/).
+3. **Guardar y construir:** [Datos y persistencia](/theory/datos-comunicacion/) y [Desarrollo de aplicaciones](/theory/desarrollo-software/tipos-aplicaciones/).
+4. **Probar:** [Testing y calidad](/theory/testing-calidad/).
+5. **Diseñar:** [Diseño y arquitectura](/theory/diseno-arquitectura/), empezando por los atributos de calidad.
+6. **Entregar y operar:** [Despliegue y operación](/theory/despliegue/) y [Metodologías y prácticas](/theory/metodologias-practicas/).
+
+Si ya trabajas en software, entra directamente por la pregunta que tengas: cada índice de área empieza con una tabla de sus temas.
+
+## Cómo usar Theory {#como-usar-theory}
+
+Estas guías explican cómo están organizadas las páginas y cómo aprovechar sus
+recursos de estudio:
+
+- [Cómo leer Theory](/theory/guia-de-lectura): estructura de las lecciones, bloques visuales y recursos didácticos.
+- [Práctica, quizzes y progreso](/theory/practica-y-quizzes): actividades, cuestionarios y consulta de resultados.

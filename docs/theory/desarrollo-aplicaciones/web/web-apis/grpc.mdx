@@ -1,0 +1,73 @@
+---
+title: gRPC
+description: Framework de RPC basado en contratos y transporte eficiente.
+sidebar_position: 4
+slug: /datos-comunicacion/apis-contratos/grpc
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="gRPC en 30 segundos">
+
+- **gRPC** es un framework de llamadas a procedimientos remotos: el cliente invoca métodos de un servicio remoto como si fueran locales.
+- El contrato se define en archivos **`.proto`** (Protocol Buffers), y de ellos se genera código cliente y servidor en muchos lenguajes.
+- Usa HTTP/2 con mensajes binarios compactos y admite **streaming** en ambos sentidos; es habitual entre servicios internos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="gRPC">
+
+**gRPC** es un framework RPC de código abierto, originado en Google, que combina Protocol Buffers como lenguaje de interfaz y formato de mensajes con HTTP/2 como transporte.
+
+</KnowledgeBlock>
+
+## Contrato
+
+```protobuf
+syntax = "proto3";
+package paideia.inscripciones.v1;
+
+service Inscripciones {
+  rpc Inscribir(InscribirRequest) returns (Inscripcion);
+  rpc ObservarCupos(CursoId) returns (stream Cupos);
+}
+
+message InscribirRequest { string curso_id = 1; string estudiante_id = 2; }
+message Inscripcion { string id = 1; string estado = 2; }
+```
+
+| Tipo de llamada | Uso |
+|---|---|
+| Unaria | petición y respuesta |
+| Streaming del servidor | notificaciones, cambios de cupos |
+| Streaming del cliente | subida de lotes |
+| Bidireccional | canales interactivos |
+
+Los navegadores no hablan gRPC directamente: se usa gRPC-Web con un proxy o una pasarela que traduce a JSON.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Comunicación entre servicios">
+
+El servicio de inscripciones consulta al de pagos el estado de cada estudiante miles de veces por minuto. Con gRPC, los mensajes son más pequeños, el cliente se genera del `.proto` en ambos lenguajes y los plazos (*deadlines*) se propagan en cada llamada.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reutilizar números de campo al cambiar un mensaje (rompe la compatibilidad).
+- Llamadas sin *deadline*.
+- Usarlo para APIs públicas consumidas por navegadores sin pasarela.
+
+## Relaciones
+
+- **Formato:** [Serialización](/theory/datos-comunicacion/representacion-datos/serializacion/).
+- **Alternativas:** [REST](/theory/datos-comunicacion/apis-contratos/rest/) y [GraphQL](/theory/datos-comunicacion/apis-contratos/graphql/).
+- **Plazos:** [Timeouts explícitos](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/).
+
+## Fuentes
+
+- [gRPC — Documentation](https://grpc.io/docs/).
+- [Protocol Buffers — Language Guide (proto3)](https://protobuf.dev/programming-guides/proto3/).

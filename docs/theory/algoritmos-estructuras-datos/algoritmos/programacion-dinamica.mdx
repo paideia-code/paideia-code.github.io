@@ -1,0 +1,69 @@
+---
+title: Programación dinámica
+description: Resolución de problemas reutilizando resultados de subproblemas solapados.
+sidebar_position: 6
+slug: /fundamentos/algoritmos/programacion-dinamica
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Programación dinámica en 30 segundos">
+
+- La programación dinámica resuelve problemas cuyos subproblemas **se repiten** guardando cada resultado para no recalcularlo.
+- Exige **subestructura óptima**: la solución óptima se construye con soluciones óptimas de subproblemas.
+- Se implementa de arriba abajo (recursión con **memoización**) o de abajo arriba (llenando una **tabla**).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Programación dinámica">
+
+La **programación dinámica** descompone un problema en subproblemas solapados, resuelve cada uno una sola vez y almacena su resultado. Convierte algoritmos exponenciales en polinómicos a cambio de memoria.
+
+</KnowledgeBlock>
+
+## Cómo plantearla
+
+1. Define el **estado**: qué parámetros identifican un subproblema (por ejemplo, `dp[i][c]` = mejor valor usando los primeros `i` objetos con capacidad `c`).
+2. Escribe la **transición**: cómo se calcula un estado a partir de otros más pequeños.
+3. Fija los **casos base** y el **orden** de cálculo.
+4. Si hace falta, reconstruye la solución, no solo su valor.
+
+```ts
+// Mínimo número de monedas para pagar `total`
+function monedas(valores: number[], total: number): number {
+  const dp = new Array(total + 1).fill(Infinity);
+  dp[0] = 0;
+  for (let t = 1; t <= total; t++)
+    for (const v of valores)
+      if (v <= t) dp[t] = Math.min(dp[t], dp[t - v] + 1);
+  return dp[total];
+}
+```
+
+Con `valores = [1, 3, 4]` y `total = 6`, devuelve 2 (3 + 3), donde el algoritmo voraz daba 3.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Distancia de edición entre nombres">
+
+Para detectar estudiantes duplicados con nombres mal escritos («Ana Peres» y «Ana Pérez») se calcula la distancia de edición: el mínimo de inserciones, borrados y sustituciones para pasar de un texto a otro. `dp[i][j]` es la distancia entre los primeros `i` caracteres de uno y los primeros `j` del otro. Llenar la tabla cuesta `O(m·n)`, frente al coste exponencial de probar todas las secuencias de ediciones.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Definir mal el estado, de modo que dos subproblemas distintos comparten celda.
+- Usar memoización sin límite cuando la tabla completa no cabe en memoria; a menudo basta guardar la fila anterior.
+- Aplicarla cuando no hay solapamiento: entonces solo añade memoria.
+
+## Relaciones
+
+- **Se contrasta con:** [Divide and Conquer](/theory/fundamentos/algoritmos/divide-and-conquer/) y [Greedy](/theory/fundamentos/algoritmos/greedy/).
+- **Parte de:** [Recursividad](/theory/fundamentos/algoritmos/recursividad/).
+
+## Fuentes
+
+- Cormen et al., *Introduction to Algorithms*, 4.ª ed., capítulo 14.
+- [MIT OpenCourseWare — 6.006 Introduction to Algorithms](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/).

@@ -1,0 +1,41 @@
+---
+title: Rendimiento y escalabilidad
+description: "Medir dónde se va el tiempo, reducir trabajo y añadir capacidad cuando hace falta."
+sidebar_position: 12
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Rendimiento y escalabilidad"
+  description="Medir dónde se va el tiempo, reducir trabajo y añadir capacidad cuando hace falta."
+/>
+
+Rendimiento es cuánto tarda y cuánto consume una operación; escalabilidad es cómo cambia eso cuando crece la carga. El orden de esta sección sigue el orden de trabajo recomendado: primero medir, después optimizar lo que de verdad pesa y, solo entonces, añadir capacidad.
+
+## Medir
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Medición de latencia](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/) | Técnica | Medir cuánto tardan las operaciones con percentiles y histogramas, no con promedios, para ver lo que viven los usuarios. |
+| [Profiling](/theory/diseno-arquitectura/tecnicas/rendimiento/profiling/) | Técnica | Medir en qué funciones gasta un programa su tiempo o su memoria, para optimizar el código que realmente importa. |
+| [Análisis de cuellos de botella](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/) | Técnica | Encontrar el recurso que limita el rendimiento antes de optimizar, siguiendo un método en lugar de adivinar. |
+
+## Optimizar
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Optimización de consultas e índices](/theory/diseno-arquitectura/tecnicas/rendimiento/optimizacion-consultas-indices/) | Técnica | Leer el plan de ejecución de una consulta lenta y darle a la base los índices y la forma que necesita. |
+| [Procesamiento por lotes](/theory/diseno-arquitectura/tecnicas/rendimiento/procesamiento-lotes/) | Técnica | Agrupar muchas operaciones pequeñas en pocas grandes, para pagar una vez los costos fijos de red, transacción y disco. |
+
+## Escalar
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Planificación de capacidad](/theory/diseno-arquitectura/tecnicas/escalabilidad/planificacion-capacidad/) | Técnica | Estimar cuánta carga llegará y cuánta soporta el sistema, para tener los recursos listos antes de que hagan falta. |
+| [Escalado vertical](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-vertical/) | Técnica | Dar más capacidad a una máquina (CPU, memoria, disco) para que atienda más carga sin cambiar la arquitectura. |
+| [Escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/) | Técnica | Agregar más instancias que repartan la carga, para crecer sin un techo fijo y ganar redundancia a la vez. |
+| [Balanceo de carga](/theory/diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga/) | Técnica | Repartir las peticiones entre varias instancias según su disponibilidad y su carga, sacando del reparto las que fallan. |
+| [Consumidores competidores y grupos de consumo](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/) | Patrón | Varios consumidores leen de la misma cola y se reparten los mensajes, para procesar más rápido y tolerar caídas. |

@@ -1,0 +1,19 @@
+---
+title: Mapa por atributo de calidad
+description: Principios, técnicas y patrones reunidos por su atributo principal.
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
+---
+
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
+
+[Consultar el mapa por atributo de calidad](/theory/diseno-arquitectura/#mapa-por-atributo-de-calidad).
+
+<BrowserOnly>
+  {() => (
+    <Redirect to={'/theory/diseno-arquitectura/' + (window.location.hash || '#mapa-por-atributo-de-calidad')} />
+  )}
+</BrowserOnly>

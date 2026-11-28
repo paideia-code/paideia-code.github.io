@@ -1,0 +1,75 @@
+---
+title: React
+description: Biblioteca para construir interfaces de usuario mediante componentes.
+sidebar_position: 10
+slug: /tecnologias/frameworks/react
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="React en 30 segundos">
+
+- **React** es una biblioteca de Meta para construir interfaces con **componentes** que son funciones de su estado.
+- Usa **JSX** para describir la vista y **hooks** (`useState`, `useEffect`, `useMemo`) para estado y efectos.
+- Es una biblioteca de vista: el router, la gestión de datos y el renderizado en servidor vienen de su ecosistema o de frameworks como Next.js.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="React">
+
+**React** es una biblioteca de JavaScript para construir interfaces de usuario declarativas. Cuando cambia el estado, React vuelve a ejecutar los componentes afectados y actualiza en el DOM solo lo que cambió.
+
+</KnowledgeBlock>
+
+## Ideas principales
+
+| Idea | Qué significa |
+|---|---|
+| Componentes como funciones | reciben props y devuelven JSX |
+| Estado con hooks | `useState`, `useReducer` |
+| Flujo unidireccional | los datos bajan por props; los cambios suben por callbacks |
+| Efectos | sincronizar con el exterior (`useEffect`), no para derivar estado |
+| Claves en listas | `key` estable para identificar elementos |
+
+```tsx
+function Buscador({ cursos }: { cursos: Curso[] }) {
+  const [texto, setTexto] = useState('');
+  const visibles = cursos.filter(c => c.nombre.toLowerCase().includes(texto.toLowerCase()));
+  return (
+    <>
+      <label htmlFor="q">Buscar curso</label>
+      <input id="q" value={texto} onChange={e => setTexto(e.target.value)} />
+      <ul>{visibles.map(c => <li key={c.id}>{c.nombre}</li>)}</ul>
+    </>
+  );
+}
+```
+
+`visibles` se calcula en cada renderizado en lugar de guardarse en el estado: es estado derivado.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un efecto innecesario">
+
+Un componente guarda `visibles` en otro `useState` y lo actualiza en un `useEffect` cuando cambia el texto. Resultado: un renderizado extra y, a veces, un parpadeo con datos viejos. Calcularlo directamente durante el renderizado, como arriba, elimina ambos problemas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar `useEffect` para derivar estado.
+- Índices del array como `key` en listas que cambian.
+- Mutar el estado en lugar de crear uno nuevo.
+
+## Relaciones
+
+- **Lenguaje:** [TypeScript](/theory/tecnologias/lenguajes/typescript/).
+- **Patrón:** [Flujo unidireccional](/theory/diseno-arquitectura/aplicacion/presentacion/flujo-unidireccional/).
+- **Alternativa:** [Angular](/theory/tecnologias/frameworks/angular/).
+
+## Fuentes
+
+- [React — Documentation](https://react.dev/learn).
+- [React — You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect).

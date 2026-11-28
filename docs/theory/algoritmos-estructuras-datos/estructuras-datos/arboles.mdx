@@ -1,0 +1,63 @@
+---
+title: Árboles
+description: Estructuras jerárquicas compuestas por nodos y relaciones padre-hijo.
+sidebar_position: 7
+slug: /fundamentos/estructuras-datos/arboles
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Árboles en 30 segundos">
+
+- Un **árbol** organiza nodos en una jerarquía: una raíz, y cada nodo con sus hijos, sin ciclos.
+- Un **árbol binario de búsqueda** mantiene a la izquierda las claves menores y a la derecha las mayores; buscar cuesta lo que mide su altura.
+- Los árboles **balanceados** (AVL, rojo-negro, B-trees) garantizan altura `O(log n)` y por tanto búsquedas, inserciones y borrados en `O(log n)` con orden.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Árboles">
+
+Un **árbol** es un grafo conexo sin ciclos con una raíz distinguida. Representa jerarquías (carpetas, DOM, organigramas) y, en sus variantes de búsqueda, colecciones ordenadas.
+
+</KnowledgeBlock>
+
+## Variantes principales
+
+| Variante | Para qué | Ejemplo real |
+|---|---|---|
+| Árbol general | jerarquías | sistema de archivos, DOM |
+| Binario de búsqueda balanceado | mapa ordenado en memoria | `TreeMap` de Java (rojo-negro) |
+| B-tree y B+tree | índice en disco, nodos con muchas claves | índices de PostgreSQL y MySQL |
+| Trie | búsqueda por prefijo de texto | autocompletar |
+| Heap | mínimo o máximo rápido | cola de prioridad |
+
+Recorridos: **preorden** (nodo, luego hijos), **inorden** (en un árbol de búsqueda, da las claves ordenadas), **postorden** (hijos, luego nodo) y **por niveles** (BFS).
+
+Sin balanceo, insertar claves ya ordenadas en un árbol de búsqueda produce una «lista» de altura `n` y todas las operaciones pasan a `O(n)`.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Buscar estudiantes por rango de fechas">
+
+Queremos las inscripciones entre el 1 y el 15 de marzo. Una tabla hash por fecha no ayuda con rangos. Un árbol balanceado ordenado por fecha localiza el 1 de marzo en `O(log n)` y recorre en orden hasta el 15. Las bases de datos hacen lo mismo con un índice B+tree.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar un árbol de búsqueda sin balanceo con datos que llegan ordenados.
+- Implementar un árbol balanceado a mano cuando la librería estándar ya ofrece uno probado.
+- Recursión profunda sobre árboles degenerados, que desborda la pila.
+
+## Relaciones
+
+- **Casos especiales:** [Heaps](/theory/fundamentos/estructuras-datos/heaps/) y [Grafos](/theory/fundamentos/estructuras-datos/grafos/) (un árbol es un grafo).
+- **En persistencia:** [Índices](/theory/fundamentos/estructuras-datos/indices/).
+- **Se contrasta con:** [Tablas hash](/theory/fundamentos/estructuras-datos/tablas-hash/).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Balanced Search Trees](https://algs4.cs.princeton.edu/33balanced/).
+- Cormen et al., *Introduction to Algorithms*, 4.ª ed., capítulos 12, 13 y 18.

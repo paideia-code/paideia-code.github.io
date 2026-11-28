@@ -1,29 +1,102 @@
 ---
 title: Idempotencia
-description: Propiedad por la que repetir una operación produce el mismo efecto observable que ejecutarla una sola vez.
+description: "Diseñar las operaciones para que repetirlas produzca el mismo efecto que hacerlas una vez, porque en un sistema distribuido todo se repite."
 sidebar_position: 1
+learning_id: design-idempotency
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {idempotencyBank} from './idempotencia-questions';
+import {idempotenciaPrincipioExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Idempotencia en 30 segundos">
+
+- Una operación es **idempotente** si ejecutarla una o varias veces deja el sistema **en el mismo estado**.
+- En sistemas distribuidos las repeticiones son inevitables: reintentos, reentregas, dobles clics, procesos que se reanudan.
+- Diseñar para la idempotencia convierte esas repeticiones en algo **inofensivo**.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un proceso nocturno asigna los puntos de gamificación sumando 10 por cada lección completada ese día. Una noche, el proceso falla a la mitad y se relanza desde el principio. La mitad de los estudiantes recibe el doble de puntos. Nada estaba roto en el código: simplemente no estaba pensado para ejecutarse dos veces.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Idempotencia">
+En matemáticas, una función es **idempotente** si aplicarla varias veces equivale a aplicarla una: `f(f(x)) = f(x)`. En sistemas, una operación idempotente es aquella cuyo **efecto** no cambia al repetirla. HTTP define `GET`, `PUT` y `DELETE` como idempotentes; `POST` no lo es.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph No["No idempotente"]
+    A["puntos += 10"] --> A2["repetir → +20"]
+  end
+  subgraph Si["Idempotente"]
+    B["completada(E, L) = true<br/>puntos = 10 × completadas"] --> B2["repetir → mismo resultado"]
+  end
+```
+
+Formas de lograr la idempotencia, de más natural a más elaborada:
+
+1. **Asignar en vez de incrementar.** `estado = PAGADA` es idempotente; `saldo -= 100` no.
+2. **Registrar hechos únicos y derivar.** Guardar «la lección L de E está completada» con una restricción única, y calcular los puntos a partir de los hechos.
+3. **Condiciones sobre el estado.** `UPDATE … SET estado = 'PAGADA' WHERE id = ? AND estado = 'PENDIENTE'`: la segunda vez no cambia nada.
+4. **Recordar lo ya hecho.** Con [claves de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/) en las APIs o un [receptor idempotente](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/) en la mensajería.
+
+Este principio es lo que hace seguros los [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/), las [garantías de entrega al menos una vez](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/) y los procesos que se reanudan tras un fallo.
 
 
-# Idempotencia
 
-## Definición e intención
+## En código
 
-Una operación es idempotente cuando repetirla con la misma intención produce el mismo efecto observable que ejecutarla una vez.
 
-## Problema
 
-Las respuestas perdidas, reintentos y entregas duplicadas son normales en sistemas distribuidos; sin idempotencia pueden crear cargos o recursos repetidos.
+<CodeLanguages
+  title="Del incremento a los hechos únicos"
+  java={idempotenciaPrincipioExample.java}
+  typescript={idempotenciaPrincipioExample.typescript}
+/>
 
-## Aplicación
+Con esta forma, el proceso nocturno se puede relanzar las veces que haga falta. Además queda un registro de qué lecciones completó cada estudiante, útil para otras cosas.
 
-Usa una clave de idempotencia o una identidad natural, registra el resultado asociado y aplica la deduplicación junto con una política de expiración. Distingue operaciones seguras de operaciones que realmente mutan estado.
+## Cuándo usarlo y cuándo no
 
-## Beneficios y trade-offs
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Operaciones que pueden repetirse: reintentos, colas, procesos por lotes. | Lecturas, que ya son idempotentes. |
+| Efectos visibles o costosos (cobros, correos, puntos). | — |
+| Procesos que deben poder reanudarse tras un fallo. | — |
 
-Permite reintentos seguros y simplifica la recuperación. Requiere almacenamiento y decidir qué significa “misma intención”; no corrige operaciones no deterministas ni sustituye transacciones.
+## Errores comunes
 
-## Relaciones
+- **Incrementos y decrementos** en operaciones que se pueden repetir.
+- **Comprobar y luego actuar** sin atomicidad.
+- **Suponer que el broker entrega una sola vez.**
+- **Confundir idempotente con «sin efectos»**: un `DELETE` tiene efectos, pero repetirlo no añade más.
 
-Se complementa con [reintentos seguros](/theory/diseno-arquitectura/tecnicas/confiabilidad/reintentos-seguros/), Idempotent Receiver y Transactional Outbox.
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Idempotencia">
+Ganamos **repeticiones inofensivas**, que es lo que permite reintentar y reanudar con tranquilidad. Pagamos con diseñar las operaciones de otra forma (hechos, condiciones, claves) y a veces con almacenamiento extra.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [claves de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/), [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/) y [deduplicación](/theory/diseno-arquitectura/tecnicas/confiabilidad/deduplicacion/).
+- **Hace seguros los:** [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/).
+- **Atributo:** [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={idempotencyBank} />
+</div>
+
+## Fuentes
+
+- [RFC 9110 — HTTP Semantics, 9.2.2 Idempotent Methods](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods).
+- [AWS Builders' Library — Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/).
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 11.

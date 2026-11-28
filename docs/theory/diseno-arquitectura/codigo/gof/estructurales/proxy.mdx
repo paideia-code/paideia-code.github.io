@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Proxy"
+description: "Poner un sustituto delante de un objeto para controlar cuándo y cómo se accede a él."
+sidebar_position: 7
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/proxy
+learning_id: design-patrones-mantenibilidad-proxy
+learning_type: patrón
+---
+
+import {briefBank} from './proxy-questions';
+import {proxyExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['Estructural']} />
+
+<KnowledgeBlock kind="summary" title="Proxy en 30 segundos">
+
+- A veces no conviene acceder directamente a un objeto: es caro de crear, está lejos o requiere permisos.
+- Un proxy implementa la misma interfaz, se pone delante y decide cuándo y cómo delegar.
+- Variantes comunes: carga diferida, control de acceso, acceso remoto y caché.
+
+</KnowledgeBlock>
+
+## El problema
+
+Cada lección tiene un video almacenado en un servicio externo. Cargar los metadatos completos del video (resolución, subtítulos, URL firmada) es lento y cuesta dinero por consulta. Sin embargo, la lista de lecciones solo necesita el título y la duración, y muchos estudiantes nunca abren todos los videos.
+
+Además, solo quienes están inscritos pueden obtener la URL firmada. Hoy esa verificación está repetida en tres lugares.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Proxy">
+**Proxy** proporciona un sustituto de otro objeto para controlar el acceso a él. El proxy implementa la misma interfaz que el objeto real y decide si, cuándo y cómo delegarle cada llamada.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Video {
+    <<interface>>
+    +duracion() Duration
+    +urlFirmada(estudiante) URL
+  }
+  class VideoRemoto {
+    +urlFirmada(estudiante) URL
+  }
+  class VideoProxy {
+    -real: VideoRemoto
+    -id
+    +urlFirmada(estudiante) URL
+  }
+  Video <|.. VideoRemoto
+  Video <|.. VideoProxy
+  VideoProxy --> VideoRemoto : crea solo si hace falta
+```
+
+El proxy responde lo barato (duración, que ya viene en el listado) sin tocar el servicio. Cuando alguien pide la URL, primero comprueba la inscripción y solo entonces crea o consulta el objeto real. El código de lecciones sigue trabajando con `Video` sin saber que hay un intermediario.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Carga diferida y control de acceso en un mismo sustituto"
+  java={proxyExample.java}
+  typescript={proxyExample.typescript}
+/>
+
+Lo ves a diario sin notarlo: los ORM devuelven proxies que cargan relaciones al acceder a ellas (*lazy loading*), Spring envuelve los beans en proxies para aplicar `@Transactional`, y JavaScript tiene un objeto `Proxy` nativo para interceptar operaciones.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El objeto real es caro de crear y no siempre se usa (carga diferida). | El objeto es barato y siempre se usa: el proxy solo agrega indirección. |
+| Quieres controlar el acceso o agregar comprobaciones sin tocar la clase real. | La lógica de control es compleja y merece su propio servicio explícito. |
+| El objeto está en otro proceso o máquina y quieres ocultar la comunicación. | Ocultar una llamada remota haría que el código la use como si fuera barata y fiable. |
+
+## Errores comunes
+
+- **Ocultar la latencia remota:** el cliente llama al proxy en un bucle sin saber que cada llamada va por red.
+- **Carga diferida no segura entre hilos**, que crea el objeto real dos veces.
+- **Problema N+1** con proxies de ORM: recorrer una lista dispara una consulta por elemento.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Proxy">
+Ganamos **control** (cuándo crear, quién accede, qué se registra) sin cambiar el objeto real ni a sus clientes. Pagamos con indirección y con el riesgo de que el proxy oculte costes, como llamadas remotas o consultas extra, que el cliente debería conocer.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se confunde con:** [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/): la estructura es casi igual; la intención es distinta (controlar acceso frente a añadir comportamiento).
+- **Se confunde con:** [Adapter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter/), que cambia la interfaz; el proxy la mantiene.
+- **Se relaciona con:** [control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/) y con [Phantom Token](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/), que aplica la idea de intermediario a la seguridad de APIs.
+- **Principio que aplica:** [Separación de responsabilidades](/theory/diseno-arquitectura/principios/mantenibilidad/separacion-responsabilidades/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [MDN — Proxy](https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Proxy).
+- [Refactoring.Guru — Proxy](https://refactoring.guru/es/design-patterns/proxy).

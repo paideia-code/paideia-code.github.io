@@ -1,21 +1,17 @@
 ---
-title: Patrones creacionales
-description: Patrones para encapsular la creación y configuración de objetos.
-sidebar_position: 1
+title: "Patrones creacionales"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/creacionales
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+[Consultar Patrones creacionales](/theory/libros/design-patterns-elements/creacionales/).
 
-# Patrones creacionales
-
-Agrupa, en orden conceptual, [Abstract Factory](./abstract-factory/), [Builder](./builder/), [Factory Method](./factory-method/), [Prototype](./prototype/) y [Singleton](./singleton/): familias, construcción, selección, copia y unicidad controlada.
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Contribuyen al atributo de [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/) al separar la creación del uso de objetos. Se relacionan con [encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/) y [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/); sus trade-offs afectan especialmente la extensibilidad, la complejidad y la prueba.
+<BrowserOnly>
+  {() => <Redirect to="/theory/libros/design-patterns-elements/creacionales/" />}
+</BrowserOnly>

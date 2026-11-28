@@ -1,0 +1,112 @@
+---
+title: Event-driven architecture (EDA)
+description: "Componentes que se comunican publicando y reaccionando a eventos, en lugar de llamarse directamente."
+sidebar_position: 6
+learning_id: design-architecture-comunicacion-integracion-event-driven
+learning_type: lección
+slug: /diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: arquitectura
+  design_label: Enfoque arquitectónico
+---
+
+import {briefBank} from './event-driven-questions';
+import {eventDrivenExample} from '@site/src/data/examples/sistemas';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="estilo" />
+
+<KnowledgeBlock kind="summary" title="Event-driven architecture (EDA) en 30 segundos">
+
+- En una **arquitectura dirigida por eventos**, los componentes publican **hechos** (eventos) y otros **reaccionan** a ellos.
+- El productor **no conoce** a los consumidores: se pueden añadir reacciones nuevas sin tocarlo.
+- A cambio, el flujo completo es **más difícil de seguir**, y la consistencia entre componentes es **eventual**.
+
+</KnowledgeBlock>
+
+## El problema
+
+Al inscribirse una estudiante, el servicio de inscripciones llama en secuencia a pagos, contenidos, notificaciones, gamificación y analítica. Cada nueva funcionalidad que debe reaccionar a la inscripción (ahora también bibliotecas y el sistema de becas) obliga a modificar inscripciones. Y si analítica está caída, la inscripción falla.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Event-driven architecture (EDA)">
+La **arquitectura dirigida por eventos** (*event-driven architecture*, EDA) es un estilo en el que los componentes interactúan principalmente mediante la producción, detección y reacción a **eventos**: registros de que algo ocurrió. Un **broker** (Kafka, RabbitMQ, un bus en la nube) desacopla a productores y consumidores en el tiempo y en el conocimiento mutuo.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  IN[Inscripciones] -- "EstudianteInscrito" --> B[[Broker]]
+  B --> PA[Pagos]
+  B --> CO[Contenidos]
+  B --> NO[Notificaciones]
+  B --> GA[Gamificación]
+  B --> AN[Analítica]
+  B -.-> BE["Becas (nuevo, sin tocar inscripciones)"]
+```
+
+Martin Fowler distingue varios usos de «evento», que conviene no mezclar:
+
+| Patrón | Qué lleva el evento | Uso |
+|---|---|---|
+| **Notificación de evento** | Lo mínimo («la inscripción 812 se creó»); quien necesita más, consulta. | Desacoplar reacciones simples. |
+| **Transferencia de estado por evento** | Los datos necesarios para no tener que consultar. | Que los consumidores tengan su copia y funcionen aunque el productor esté caído. |
+| **Event Sourcing** | El estado se guarda como la secuencia de eventos. | Auditoría completa, reconstrucción ([Event Sourcing](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/event-sourcing/)). |
+| **CQRS** | Eventos que alimentan modelos de lectura. | Lecturas optimizadas ([CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/)). |
+
+Requisitos para que funcione bien: publicación confiable ([outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/)), consumidores [idempotentes](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/), [contratos de eventos](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language/) versionados, [trazas](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/) que crucen el broker y una forma de ver «qué reacciona a qué» (un catálogo de eventos, AsyncAPI). Para procesos de varios pasos con compensaciones, ver [coreografía y orquestación](/theory/diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Publicar el hecho y reaccionar por separado"
+  java={eventDrivenExample.java}
+  typescript={eventDrivenExample.typescript}
+/>
+
+Agregar becas fue crear un consumidor nuevo: inscripciones no cambió. Si analítica está caída, sus eventos esperan en el broker y se procesan cuando vuelve; la inscripción no se entera.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varios componentes reaccionan a los mismos hechos. | Quien llama necesita la respuesta para continuar. |
+| Quieres añadir reacciones sin tocar al productor. | El flujo es simple y lineal entre dos componentes. |
+| Las reacciones pueden ocurrir un poco después. | La operación exige consistencia inmediata. |
+
+## Errores comunes
+
+- **Eventos que son comandos disfrazados** (`EnviarCorreo`).
+- **Publicar sin outbox**, perdiendo eventos.
+- **Consumidores no idempotentes.**
+- **Cadenas de eventos imposibles de seguir** sin trazas ni catálogo.
+- **Usarlo para todo**, incluso para consultas que necesitan respuesta.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Event-driven architecture (EDA)">
+Ganamos **desacoplamiento, extensibilidad y tolerancia** a la caída de consumidores. Pagamos con consistencia eventual, flujos más difíciles de seguir y la infraestructura y disciplina de la mensajería.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Mecanismos:** [Pub/Sub](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub/), [outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/) e [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+- **Procesos:** [coreografía y orquestación](/theory/diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion/).
+- **Variantes:** [Event Sourcing](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/event-sourcing/) y [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/).
+- **En el dominio:** [eventos de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler — What do you mean by «Event-Driven»?](https://martinfowler.com/articles/201701-event-driven.html).
+- Mark Richards y Neal Ford, *Fundamentals of Software Architecture*, O'Reilly, 2020, capítulo 14.
+- [AsyncAPI](https://www.asyncapi.com/).

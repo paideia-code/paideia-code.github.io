@@ -1,23 +1,142 @@
 ---
 title: Observabilidad
-description: Capacidad para comprender el estado interno del sistema mediante señales y contexto operativo.
-sidebar_position: 4
+description: Comprender qué ocurre mediante señales conectadas con las operaciones y sus resultados.
+sidebar_position: 11
+learning_id: design-observability
+learning_type: lección
 ---
-<UnderConstruction />
 
+import {observabilityBank} from './observabilidad-questions';
 
-# Observabilidad
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
 
-La observabilidad es la capacidad de inferir el estado interno de un sistema a partir de sus salidas. Logs estructurados, métricas y trazas deben aportar contexto suficiente para distinguir síntomas, causas y alcance de un problema.
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Elegir señales para investigar una operación, distinguir síntomas de causas y proteger la telemetría.
+</KnowledgeBlock>
 
-## Aplicación
+## Qué significa observabilidad
 
-Se instrumentan las rutas críticas con nombres estables, identificadores de correlación y señales orientadas a preguntas operativas: qué falla, para quién, desde cuándo y con qué impacto. Los paneles y alertas deben enlazar la señal con una acción o una investigación concreta.
+<KnowledgeBlock kind="concept" title="Poder investigar lo que ocurre">
+La **observabilidad** es la capacidad de comprender el estado y comportamiento
+del sistema a partir de las señales que produce. Importa qué preguntas podemos
+responder, también ante problemas que no habíamos previsto.
+</KnowledgeBlock>
 
-## Trade-offs y consecuencias
+La **telemetría** son los datos emitidos sobre ese comportamiento.
+**Instrumentar** significa preparar el sistema para producirlos con contexto.
+Instalar una herramienta o guardar muchos registros no garantiza poder explicar
+un incidente. La guía de [conceptos de OpenTelemetry](https://opentelemetry.io/docs/concepts/observability-primer/)
+amplía la relación entre señales y capacidad de investigar.
 
-Instrumentar mejora el diagnóstico, pero consume almacenamiento, CPU y atención; demasiadas señales producen ruido y costes sin conocimiento. La cardinalidad alta facilita analizar dimensiones específicas, pero puede hacer inviables las métricas. Los datos de telemetría también pueden contener información sensible y requieren retención y acceso controlados.
+| Señal | Qué aporta | Límite |
+|---|---|---|
+| Métricas | Resúmenes numéricos: tasas, duraciones y recursos. | Un agregado no explica una petición concreta. |
+| Logs o registros | Eventos con fecha, resultado y contexto. | Sin correlación pueden quedar aislados. |
+| Trazas | Recorrido de una operación y sus etapas, llamadas spans. | El recorrido no demuestra por sí solo la causa. |
 
-## Relaciones
+## Conectar las señales con una pregunta
 
-Se relaciona con confiabilidad, disponibilidad, correlación de mensajes y respuesta ante fallos: permite detectar desviaciones, seguir una operación entre componentes y verificar si una recuperación funcionó.
+<KnowledgeBlock kind="example" title="La búsqueda funciona, pero faltan recomendaciones">
+
+Retomamos la degradación de Resiliencia. Ana encuentra cursos, pero no aparecen
+recomendaciones. Queremos saber el alcance y dónde se produce el fallo.
+
+1. Una métrica muestra que aumentaron las búsquedas sin recomendaciones.
+2. Algunas trazas muestran que el catálogo respondió, pero la llamada de recomendaciones agotó su espera.
+3. Los registros correlacionados explican el resultado y cuándo se activó la alternativa.
+
+~~~mermaid
+flowchart LR
+  A["Búsqueda · traza A"] --> B["Consultar catálogo"]
+  A --> C["Pedir recomendaciones"]
+  C --> D["Timeout y alternativa reducida"]
+~~~
+
+Propagamos el contexto de traza entre llamadas y podemos incluir su identificador
+en los registros. Ese identificador conecta eventos; no concede permisos.
+
+La espera fallida es un síntoma localizado. Aún no demuestra si la causa está
+en la red, una consulta, la saturación o un cambio reciente.
+
+</KnowledgeBlock>
+
+## Indicadores y objetivos de servicio: SLI y SLO
+
+Un **SLI** es una medida definida del comportamiento del servicio. Un **SLO** es un objetivo para esa medida, con alcance y ventana. Conviene distinguir lo que medimos, el objetivo acordado y el mecanismo que avisa de un incumplimiento.
+
+<KnowledgeBlock kind="example" title="Medir la búsqueda que recibe el cliente">
+
+Como objetivo ficticio, al menos el 99 % de búsquedas elegibles debe terminar correctamente en menos de un segundo durante una ventana de 30 días. Hay que definir qué búsquedas cuentan, desde dónde se mide y cómo se contabilizan errores y datos ausentes.
+
+</KnowledgeBlock>
+
+El objetivo se relaciona con rendimiento y disponibilidad; su [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) y las [alertas accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/) necesitan diseño propio.
+
+## Alertar e investigar se complementan
+
+Una alerta necesita una condición, un periodo y una acción esperada.
+La monitorización detecta desviaciones conocidas; la observabilidad ayuda a
+investigarlas y formular preguntas nuevas.
+
+<KnowledgeBlock kind="example" title="Una respuesta exitosa puede ocultar la degradación">
+
+Un panel de búsquedas exitosas puede permanecer estable mientras se omiten
+recomendaciones. Observamos también la activación de esa alternativa y acordamos
+qué duración e impacto requieren atención.
+
+Tras reparar la dependencia, revisamos errores, tiempos y activaciones bajo
+la carga habitual. Una sola respuesta correcta no demuestra recuperación estable.
+
+</KnowledgeBlock>
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="example" title="Elegir detalle útil">
+
+Conservamos métricas agregadas y una selección de trazas. El **muestreo** reduce
+volumen, pero una petición puede quedar sin traza; su ausencia no demuestra que
+no existiera.
+
+Evitar el identificador de cada alumno como etiqueta de todas las métricas limita
+la **cardinalidad**, la cantidad de combinaciones distintas que mantener. Cuando
+hace falta detalle individual, evaluamos contexto restringido en registros o trazas.
+
+**El compromiso:** favorecemos la **observabilidad** y el diagnóstico, con costes
+de almacenamiento y **rendimiento**. Limitar volumen reduce sobrecarga a cambio
+de detalle. Definimos acceso y retención, sin copiar tokens ni contraseñas.
+
+</KnowledgeBlock>
+
+## Cómo evaluarla
+
+Elige una pregunta: qué falla, desde cuándo, para quién y con qué impacto.
+Intenta responder con las señales disponibles, pasando del síntoma agregado
+a operaciones relevantes. Una correlación temporal orienta la investigación;
+no demuestra causalidad.
+
+## Todo lo que agrupa este atributo
+
+[Ver sus principios, técnicas y patrones en una misma vista](/theory/diseno-arquitectura/#observabilidad). Los enlaces incluyen las entradas de Libros que se estudian desde este atributo.
+
+## Para profundizar
+
+- [Correlación](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/): conectar operaciones y señales.
+- [Instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/): producir contexto útil.
+- [Señales accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/): orientar investigaciones y acciones.
+
+## Comprobar la comprensión
+
+¿Cómo distinguirías una búsqueda sin resultados de una búsqueda correcta
+con recomendaciones temporalmente indisponibles?
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={observabilityBank} />
+</div>
+
+## Fuentes
+
+- [OpenTelemetry — observabilidad](https://opentelemetry.io/docs/concepts/observability-primer/).
+- [Google SRE — monitorización](https://sre.google/sre-book/monitoring-distributed-systems/).
+- [OWASP — registros de seguridad](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+
+- [Google SRE — indicadores y objetivos de servicio](https://sre.google/sre-book/service-level-objectives/).

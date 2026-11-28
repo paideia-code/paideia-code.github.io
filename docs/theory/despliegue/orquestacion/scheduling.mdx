@@ -1,9 +1,61 @@
 ---
-title: Scheduling
+title: "Planificación de cargas"
 description: Asignación de cargas de trabajo a recursos disponibles.
-sidebar_position: 2
+sidebar_position: 1
 ---
-<UnderConstruction />
 
-Scheduling decide dónde y cuándo ejecutar una carga según recursos, restricciones y prioridades.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Planificación de cargas en 30 segundos">
+
+- El **planificador** del orquestador decide en qué nodo se ejecuta cada contenedor según los recursos pedidos y las restricciones.
+- Cada carga declara **peticiones** (lo que necesita garantizado) y **límites** (lo máximo que puede usar) de CPU y memoria.
+- Reglas de afinidad y dispersión reparten réplicas entre nodos y zonas para no concentrar el riesgo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Planificación de cargas">
+
+El **scheduling** en orquestación es la asignación de unidades de ejecución (pods, tareas) a nodos del clúster, respetando capacidad, requisitos y políticas de colocación.
+
+</KnowledgeBlock>
+
+## Qué tiene en cuenta
+
+| Factor | Ejemplo |
+|---|---|
+| Peticiones de recursos | `cpu: 500m`, `memory: 512Mi` |
+| Restricciones de nodo | solo nodos con GPU, solo arquitectura arm64 |
+| Afinidad y antiafinidad | no poner dos réplicas en el mismo nodo |
+| Dispersión por zona | repartir réplicas entre zonas de disponibilidad |
+| Prioridades | desalojar cargas de baja prioridad si falta espacio |
+| *Taints* y tolerancias | reservar nodos para ciertas cargas |
+
+Si la memoria supera el límite, el contenedor se termina (OOM); si la CPU lo supera, se estrangula. Peticiones demasiado bajas sobrecargan los nodos; demasiado altas desperdician capacidad.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Tres réplicas en el mismo nodo">
+
+El servicio de inscripciones tiene 3 réplicas, pero el planificador las coloca en el mismo nodo porque tenía espacio. Ese nodo falla y el servicio cae por completo. Una regla de dispersión por nodo y zona obliga a repartirlas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- No declarar peticiones ni límites.
+- Límites de memoria muy ajustados que provocan reinicios en picos.
+- Réplicas sin reglas de dispersión.
+
+## Relaciones
+
+- **Sistema operativo:** [Scheduling](/theory/fundamentos/sistemas/scheduling/).
+- **Herramienta:** [Kubernetes](/theory/tecnologias/herramientas-infraestructura/kubernetes/).
+- **Disponibilidad:** [Redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/).
+
+## Fuentes
+
+- [Kubernetes — Scheduling, Preemption and Eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/).
+- [Kubernetes — Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).

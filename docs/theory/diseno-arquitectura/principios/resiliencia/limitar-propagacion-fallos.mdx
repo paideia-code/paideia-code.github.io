@@ -1,0 +1,106 @@
+---
+title: "Limitar la propagación de fallos y el consumo de recursos"
+description: "Evitar que el fallo o la lentitud de una parte se extienda al resto, poniendo límites al tiempo, la concurrencia y los recursos que cada una puede consumir."
+sidebar_position: 10
+learning_id: design-principios-resiliencia-limitar-propagacion-fallos
+learning_type: principio
+---
+
+import {briefBank} from './limitar-propagacion-fallos-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Limitar la propagación de fallos y el consumo de recursos en 30 segundos">
+
+- Los fallos se **propagan**: un servicio lento retiene recursos de quien lo llama, que se vuelve lento para los suyos, y así en cascada.
+- Para cortar la cadena, cada parte tiene **límites**: de tiempo, de concurrencia, de memoria, de cola.
+- Un límite convierte un problema que **crece sin control** en uno **acotado y visible**.
+
+</KnowledgeBlock>
+
+## El problema
+
+El servicio de valoraciones se vuelve lento. La API, que lo llama sin límites, acumula hilos esperando. El pool de conexiones de la API a su propia base se agota porque los hilos retienen conexiones mientras esperan. El catálogo, que llama a la API, se vuelve lento también. En diez minutos, la plataforma entera está caída por unas estrellas de valoración.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Limitar la propagación de fallos y el consumo de recursos">
+La **propagación de fallos** (*cascading failure*) ocurre cuando el fallo de un componente provoca la sobrecarga o el fallo de los que dependen de él. Se evita poniendo **límites explícitos** a cada recurso compartido y a cada interacción, de modo que un componente con problemas solo pueda consumir una porción acotada de los recursos de los demás.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  V["Valoraciones lento"] -->|"sin límites"| A["API: hilos agotados"] --> C["Catálogo: lento"] --> U[Todo caído]
+  V2["Valoraciones lento"] -->|"timeout 300 ms<br/>bulkhead 10<br/>circuito"| A2["API: sana,<br/>sin valoraciones"]
+```
+
+Los límites que cortan la propagación:
+
+| Recurso | Límite | Técnica |
+|---|---|---|
+| Tiempo de espera | Cada llamada tiene un máximo. | [Timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/). |
+| Concurrencia hacia una dependencia | Cuántas llamadas simultáneas puede tener. | [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/). |
+| Llamadas a algo que está caído | Dejar de llamar por un tiempo. | [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/). |
+| Trabajo aceptado | Cuánto acepta el servicio a la vez. | [Control de admisión](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/). |
+| Colas y búferes | Tamaño máximo. | [Backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/). |
+| Reintentos | Número y presupuesto de reintentos. | [Retry](/theory/diseno-arquitectura/patrones/resiliencia/retry/) con límite. |
+| Uso por cliente | Peticiones por cliente. | [Rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/). |
+| Memoria, CPU | Límites del contenedor. | Límites de recursos en el orquestador. |
+
+Ningún recurso debería ser **ilimitado**: los valores por defecto infinitos (sin timeout, colas sin tamaño, pools sin máximo) son las vías por las que se propagan los fallos. Y los límites deben ser **visibles**: cuando uno se alcanza, debe generar una métrica.
+
+
+
+## Una auditoría de límites
+
+Revisar cada componente con esta lista. Cualquier «∞» es un camino de propagación:
+
+| Componente | Timeout | Concurrencia máx. | Cola máx. | Circuito | Métrica al alcanzarlo |
+|---|---|---|---|---|---|
+| API → valoraciones | 300 ms | 10 | — | Sí | ✓ |
+| API → pagos | 3 s | 50 | — | Sí | ✓ |
+| API → base de datos | 2 s (statement) | 30 (pool) | 1 s de espera por conexión | — | ✓ |
+| Servidor HTTP de la API | 10 s por petición | 200 en curso | **∞** ✗ | — | ✗ |
+| Consumidor de correos | 10 s | prefetch 20 | DLQ tras 5 | — | ✓ |
+
+Dos hallazgos: la cola de aceptación del servidor HTTP no tiene límite y no hay métrica cuando se llena. Se corrigen con [control de admisión](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/).
+
+## Dónde poner límites
+
+| En… | Limita… |
+|---|---|
+| Cada llamada a otra parte. | Tiempo y concurrencia. |
+| Cada entrada de trabajo. | Admisión y tamaño de cola. |
+| Cada recurso compartido (pools). | Tamaño máximo y espera. |
+
+## Errores comunes
+
+- **Valores por defecto infinitos.**
+- **Límites sin métricas**, que fallan en silencio.
+- **Un pool compartido** por dependencias de distinta importancia.
+- **Reintentos sin límite** que amplifican la cascada.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Limitar la propagación de fallos y el consumo de recursos">
+Ganamos **fallos que se quedan donde empiezan**. Pagamos con límites que hay que calcular y ajustar, y con rechazos en los picos que antes eran esperas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/), [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/), [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) y [control de admisión](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/).
+- **Complementa:** [diseñar para el fallo](/theory/diseno-arquitectura/principios/resiliencia/disenar-para-el-fallo/).
+- **A escala:** [aislamiento de fallos](/theory/diseno-arquitectura/tecnicas/resiliencia/aislamiento-fallos/).
+- **Atributo:** [resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Michael T. Nygard, *Release It!*, 2.ª ed., Pragmatic Bookshelf, 2018, capítulos 4 y 5.
+- [Google SRE — Addressing Cascading Failures](https://sre.google/sre-book/addressing-cascading-failures/).
+- [AWS Builders' Library — Avoiding insurmountable queue backlogs](https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/).

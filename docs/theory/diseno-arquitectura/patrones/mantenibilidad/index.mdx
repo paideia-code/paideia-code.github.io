@@ -1,21 +1,16 @@
 ---
-title: Patrones de mantenibilidad
-description: Patrones para reducir el acoplamiento y facilitar la comprensión, el cambio y las pruebas.
-sidebar_position: 1
+title: "Técnicas y patrones de mantenibilidad"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+[Consultar Técnicas y patrones de mantenibilidad](/theory/diseno-arquitectura/codigo/).
 
-# Patrones de mantenibilidad
-
-Esta categoría reúne los [patrones GoF](./gof/) y patrones de aplicación y diseño que favorecen la separación de responsabilidades, el bajo acoplamiento y la evolución segura del código.
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Estos patrones contribuyen principalmente al atributo de [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/) y aplican principios como el [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/), la [separación de responsabilidades](/theory/diseno-arquitectura/principios/mantenibilidad/separacion-responsabilidades/) y la [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/). [GoF](./gof/), [Repository](./repository/) y [Service Layer](./service-layer/) son familias o patrones relacionados que pueden combinarse según el contexto.
+<BrowserOnly>
+  {() => <Redirect to="/theory/diseno-arquitectura/codigo/" />}
+</BrowserOnly>

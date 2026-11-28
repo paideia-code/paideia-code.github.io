@@ -1,11 +1,57 @@
 ---
 title: RUP
 description: Proceso iterativo centrado en arquitectura, riesgos y casos de uso.
-sidebar_position: 1
+sidebar_position: 4
 ---
-<UnderConstruction />
 
-# RUP
+<ContentMeta area="Metodologías y prácticas" level="intermedio" type="concepto" />
 
-RUP organiza iteraciones y fases alrededor de riesgos, arquitectura y requisitos del sistema.
+<KnowledgeBlock kind="summary" title="RUP en 30 segundos">
 
+- **RUP** (Rational Unified Process) es un proceso iterativo dirigido por **casos de uso**, centrado en la **arquitectura** y guiado por los **riesgos**.
+- Organiza el proyecto en cuatro fases (Inicio, Elaboración, Construcción y Transición), cada una con varias iteraciones.
+- Hoy se usa poco tal cual, pero su idea de atacar primero la arquitectura y los riesgos sigue vigente.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="RUP">
+
+El **Proceso Unificado de Rational** es un marco de proceso de ingeniería de software desarrollado por Rational Software (después IBM) a finales de los noventa, que define fases, disciplinas, roles y artefactos adaptables a cada proyecto.
+
+</KnowledgeBlock>
+
+## Fases
+
+| Fase | Objetivo | Hito |
+|---|---|---|
+| Inicio | alcance, casos de negocio, riesgos principales | acuerdo sobre objetivos |
+| Elaboración | arquitectura estable y probada, riesgos técnicos resueltos | arquitectura base |
+| Construcción | completar la funcionalidad en iteraciones | capacidad operativa inicial |
+| Transición | entregar a los usuarios, ajustar | versión de producto |
+
+En cada fase se trabajan, en distinta proporción, todas las disciplinas: modelado de negocio, requisitos, análisis y diseño, implementación, pruebas y despliegue.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Atacar el riesgo primero">
+
+El mayor riesgo de la nueva plataforma es integrarse con el sistema financiero heredado. Al estilo de RUP, la fase de elaboración construye primero esa integración de extremo a extremo con un caso de uso real. Si no funciona, se sabe en el mes 2 y no en el mes 10.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Implantarlo completo con todos sus artefactos en un equipo pequeño.
+- Confundirlo con cascada: es iterativo dentro de cada fase.
+
+## Relaciones
+
+- **Arquitectura:** [Razonar sobre arquitectura](/theory/diseno-arquitectura/arquitectura/razonar-arquitectura/).
+- **Ciclo:** [Ciclo de vida](/theory/metodologias-practicas/fundamentos/ciclo-vida/).
+
+## Fuentes
+
+- Philippe Kruchten, *The Rational Unified Process: An Introduction*, 3.ª ed., Addison-Wesley, 2003.
+- Ivar Jacobson, Grady Booch y James Rumbaugh, *The Unified Software Development Process*, Addison-Wesley, 1999.

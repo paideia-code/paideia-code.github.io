@@ -1,0 +1,112 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: tecnica
+  design_label: Gobierno de arquitectura
+title: "Fitness functions"
+description: "Comprobar automáticamente, en cada cambio, que el sistema mantiene las características de arquitectura que decidimos."
+sidebar_position: 5
+learning_id: design-decisiones-fitness-functions
+learning_type: lección
+---
+
+import {briefBank} from './fitness-functions-questions';
+import {fitnessExample} from '@site/src/data/examples/evolucion';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Fitness functions en 30 segundos">
+
+- Una **fitness function** es una comprobación automática de una característica de arquitectura: dependencias, rendimiento, seguridad.
+- Convierte decisiones escritas (ADR) en reglas que **fallan la build** si se incumplen.
+- Permite que la arquitectura **evolucione** con seguridad: se puede cambiar mucho sin perder lo importante.
+
+</KnowledgeBlock>
+
+## El problema
+
+El ADR 012 dice que el dominio no depende de la infraestructura. Seis meses después, alguien importa una clase de JPA en una entidad «solo por esta vez». Luego otro hace lo mismo. Nadie lo nota en las revisiones, y un año más tarde cambiar de base de datos exige tocar todo el dominio.
+
+Las decisiones de arquitectura que solo están escritas se degradan en silencio.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Fitness functions">
+Una **fitness function** de arquitectura, término de *Building Evolutionary Architectures* (Ford, Parsons y Kua), es cualquier mecanismo que evalúa de forma objetiva cuánto cumple el sistema una característica de arquitectura. El nombre viene de los algoritmos genéticos, donde una función de aptitud mide qué tan buena es una solución.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  ADR["ADR: el dominio no depende<br/>de la infraestructura"] --> FF["Fitness function<br/>(test de arquitectura)"]
+  PR[Cambio de código] --> CI[Integración continua]
+  FF --> CI
+  CI -->|cumple| OK[Se integra]
+  CI -->|no cumple| KO["Falla con un mensaje<br/>que explica la regla"]
+```
+
+Las fitness functions pueden proteger casi cualquier atributo de calidad:
+
+| Atributo | Ejemplo de fitness function |
+|---|---|
+| Mantenibilidad | Sin ciclos entre módulos; el dominio no importa frameworks; ningún módulo supera cierta complejidad. |
+| Rendimiento | El p95 de la búsqueda en la prueba de carga es menor que 300 ms. |
+| Seguridad | Ninguna dependencia con vulnerabilidades críticas; todos los endpoints exigen autenticación. |
+| Interoperabilidad | Los contratos de la API no tienen cambios incompatibles respecto de la versión publicada. |
+| Disponibilidad | Un experimento de caos que apaga una réplica no baja el SLO. |
+
+Se clasifican por **cuándo** se ejecutan (en cada cambio, periódicamente, de forma continua en producción) y por **alcance** (una regla puntual o una característica global). Las más baratas y útiles para empezar son las de dependencias y contratos, que corren en segundos en la integración continua.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Reglas de arquitectura que fallan la build"
+  java={fitnessExample.java}
+  typescript={fitnessExample.typescript}
+/>
+
+El mensaje `because(...)` es tan importante como la regla. Cuando alguien rompe la build, debe entender qué decisión protege y dónde leer el porqué, no solo que «falló un test de arquitectura».
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una decisión de arquitectura es importante y fácil de romper sin querer. | La regla es subjetiva y no se puede comprobar objetivamente. |
+| Varios equipos trabajan sobre el mismo código. | La regla cambiaría cada semana: aún no es una decisión estable. |
+| Se quiere evolucionar la arquitectura sin perder características clave. | El coste de mantener la comprobación supera el riesgo que cubre. |
+
+## Errores comunes
+
+- **Reglas sin explicación**, que el equipo desactiva en cuanto molestan.
+- **Demasiadas reglas a la vez**, que generan ruido y se ignoran.
+- **Fitness functions lentas** en cada cambio, que el equipo termina saltándose.
+- **Escribirlas después** de que la arquitectura ya se degradó, sin plan para corregir las violaciones existentes (empieza registrándolas como deuda conocida).
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Fitness functions">
+Ganamos decisiones de arquitectura que **se defienden solas** y libertad para cambiar el sistema sin miedo. Pagamos con el trabajo de escribir y mantener las comprobaciones, y con builds que a veces fallan por reglas que hay que revisar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Verifica:** los [ADR](/theory/diseno-arquitectura/arquitectura/decisiones/adr).
+- **Protege:** los principios de [acoplamiento de paquetes](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/) y las [métricas de paquetes](/theory/diseno-arquitectura/modulos/metricas-paquetes/).
+- **Hace posible:** la [evolución de la arquitectura](/theory/diseno-arquitectura/arquitectura/decisiones/evolucion-arquitectura/) y migraciones como [Strangler Fig](/theory/diseno-arquitectura/decisiones/strangler-fig/).
+- **Usa:** [SLO](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/) como fitness functions en producción.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Neal Ford, Rebecca Parsons, Patrick Kua y Pramod Sadalage, *Building Evolutionary Architectures*, 2.ª ed., O'Reilly, 2022.
+- [ArchUnit — guía de usuario](https://www.archunit.org/userguide/html/000_Index.html).
+- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser).
+- [Thoughtworks Technology Radar — Architectural fitness function](https://www.thoughtworks.com/radar/techniques/architectural-fitness-function).

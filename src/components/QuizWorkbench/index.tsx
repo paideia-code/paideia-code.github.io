@@ -229,6 +229,11 @@ export default function QuizWorkbench({
           {bank.questions.length} preguntas · {bank.presets.length} quizzes
           preparados · un banco común
         </p>
+        <p>
+          El número de cada quiz indica su orden, no su dificultad. Un repaso
+          integrador reúne preguntas ya incluidas en otros quizzes para
+          relacionar los temas de la lección.
+        </p>
       </header>
       {!session && <details className={styles.catalog}>
         <summary>Recorrido recomendado y resultados</summary>
@@ -280,6 +285,7 @@ export default function QuizWorkbench({
             ))}
             <option value="custom">Personalizado</option>
           </select>
+          {preset && <p className={styles.storage}>{preset.description}</p>}
         </div>
         <div className={styles.field}>
           <label htmlFor={`${formId}-feedback`}>Corrección</label>

@@ -1,0 +1,105 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Patrón de presentación
+title: "Flujo unidireccional: Flux, Redux y MVI"
+description: "Hacer que el estado de la interfaz cambie por un solo camino: la vista emite acciones, un reductor calcula el nuevo estado y la vista se redibuja."
+sidebar_position: 5
+learning_id: design-presentacion-flujo-unidireccional
+learning_type: lección
+---
+
+import {briefBank} from './flujo-unidireccional-questions';
+import {unidirectionalExample} from '@site/src/data/examples/aplicacion';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="arquitectura" />
+
+<KnowledgeBlock kind="summary" title="Flujo unidireccional en 30 segundos">
+
+- El estado de la interfaz vive en un solo lugar (*store*) y es inmutable.
+- La vista no lo cambia: **despacha acciones** («el usuario pulsó Inscribirme»).
+- Un **reductor** puro calcula el nuevo estado; los efectos (llamadas a la API) van aparte.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma muestra los cupos de un curso en tres lugares a la vez: la ficha del curso, el carrito y el menú «Mis cursos». Con MVVM, cada pantalla tiene su ViewModel y se notifican entre ellos. Cuando Ana se inscribe, a veces el carrito se actualiza y la ficha no, y nadie sabe en qué orden ocurrieron los cambios.
+
+Con estado compartido entre muchas pantallas, que cada una lo modifique a su manera vuelve el comportamiento impredecible.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Flujo unidireccional">
+El **flujo unidireccional de datos** organiza la interfaz en un ciclo con una sola dirección: **estado → vista → acción → reductor → nuevo estado**. Lo popularizó Facebook con **Flux** (2014); **Redux** lo simplificó con un único *store* y reductores puros, y **MVI** (*Model-View-Intent*) aplica la misma idea en Android y Kotlin. Elm lo había formulado antes como *The Elm Architecture*.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  S[(Estado)] -->|se dibuja| V[Vista]
+  V -->|despacha| A[Acción]
+  A --> R[Reductor puro]
+  S --> R
+  R -->|nuevo estado| S
+  A -. dispara .-> E[Efectos<br/>llamadas a la API]
+  E -. despacha .-> A
+```
+
+Tres reglas lo sostienen: hay **una única fuente de verdad**; el estado es **de solo lectura** (solo cambia por acciones); y los cambios se describen con **funciones puras** (estado anterior + acción → estado nuevo).
+
+Como cada cambio es una acción con nombre y el reductor es puro, se puede registrar cada acción, reproducir una sesión y «viajar en el tiempo» al depurar. Los efectos secundarios, como llamar a la API, se separan en *middlewares* o *effects* que escuchan acciones y despachan otras con el resultado.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Inscribirse con acciones, reductor y un efecto"
+  java={unidirectionalExample.java}
+  typescript={unidirectionalExample.typescript}
+/>
+
+Redux Toolkit usa Immer, que permite escribir `s.cupos -= 1` dentro del reductor: por debajo produce un estado nuevo e inmutable. La ficha, el carrito y «Mis cursos» leen el mismo estado, así que no pueden mostrar valores distintos.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varias pantallas comparten y modifican el mismo estado. | El estado es local a una pantalla: el estado del componente o un ViewModel bastan. |
+| Quieres trazabilidad de cada cambio (registro, reproducción, depuración). | El equipo no conoce el modelo y la aplicación es pequeña: la ceremonia pesa más que el beneficio. |
+| Las actualizaciones concurrentes producen estados inconsistentes. | Casi todo el estado viene del servidor: una librería de caché de datos (React Query, SWR) suele ser más simple. |
+
+## Errores comunes
+
+- **Poner todo en el store global**, incluido el estado de un campo de texto.
+- **Efectos dentro del reductor** (llamadas a la API, fechas aleatorias), que lo vuelven impuro.
+- **Duplicar en el store datos del servidor** que una caché de datos manejaría mejor.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Flujo unidireccional">
+Ganamos **comportamiento predecible**, una sola fuente de verdad y depuración muy potente. Pagamos con más código (acciones, reductores, efectos) y con una curva de aprendizaje para el equipo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Evoluciona de:** [MVVM](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/) cuando el estado se comparte.
+- **Se basa en:** [Command](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/command/) (las acciones) y en la [inmutabilidad](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inmutabilidad/).
+- **Se parece a:** [Event Sourcing](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/event-sourcing/): el estado es el resultado de aplicar una secuencia de eventos.
+- **Aplica:** [CQS](/theory/diseno-arquitectura/principios/mantenibilidad/cqs/): leer el estado y despachar acciones son operaciones separadas.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Redux — tres principios](https://redux.js.org/understanding/thinking-in-redux/three-principles).
+- [Flux — documentación original](https://facebookarchive.github.io/flux/docs/in-depth-overview/).
+- [The Elm Architecture](https://guide.elm-lang.org/architecture/).
+- [Android — Capa de IU y flujo unidireccional de datos](https://developer.android.com/topic/architecture/ui-layer?hl=es-419).
