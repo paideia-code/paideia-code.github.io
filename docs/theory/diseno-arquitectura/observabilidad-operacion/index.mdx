@@ -1,0 +1,34 @@
+---
+title: Observabilidad y operación
+description: "Entender qué ocurre en producción y ejecutar el mismo software en distintos entornos."
+sidebar_position: 14
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Observabilidad y operación"
+  description="Entender qué ocurre en producción y ejecutar el mismo software en distintos entornos."
+/>
+
+Un sistema en producción tiene que poder explicarse: qué peticiones fallan, dónde se demoran y si está sano. Esta sección reúne la instrumentación y las señales que lo permiten, junto con las técnicas para que el mismo artefacto funcione en desarrollo, pruebas y producción.
+
+## Observabilidad
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Instrumentación: logs, métricas y trazas](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) | Técnica | Hacer que el código emita logs, métricas y trazas útiles, para poder entender desde fuera qué está pasando dentro. |
+| [Correlación y propagación de contexto](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/) | Técnica | Pasar un identificador común de servicio en servicio, para reconstruir el recorrido completo de cada petición. |
+| [Definición de alertas accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/) | Técnica | Alertar solo por síntomas que afectan a los usuarios y que alguien debe atender ahora, con una guía de qué hacer. |
+| [SLI, SLO y presupuesto de error](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/) | Objetivo de servicio | Definir con números qué es un servicio «suficientemente bueno» y usar el margen de error para decidir entre velocidad y estabilidad. |
+| [Health Check](/theory/diseno-arquitectura/patrones/observabilidad/health-check/) | Patrón | Exponer endpoints que digan si una instancia está viva y lista para recibir tráfico, para que la plataforma actúe sola. |
+
+## Configuración y entornos
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Configuración externa](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/) | Técnica | Separar del código todo lo que cambia entre entornos, para desplegar el mismo artefacto en desarrollo, pruebas y producción. |
+| [Adaptación y empaquetado para entornos objetivo](/theory/diseno-arquitectura/tecnicas/portabilidad/adaptacion-empaquetado/) | Técnica | Empaquetar la aplicación con todo lo que necesita para ejecutarse igual en cualquier entorno, y aislar lo que depende de la plataforma. |
+| [Verificación en los entornos objetivo](/theory/diseno-arquitectura/tecnicas/portabilidad/verificacion-entornos/) | Técnica | Comprobar que el artefacto funciona en un entorno parecido a producción, y que producción quedó bien tras cada despliegue. |

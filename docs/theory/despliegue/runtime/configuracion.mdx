@@ -1,9 +1,60 @@
 ---
-title: Configuración
+title: "Configuración"
 description: Valores externos que adaptan una aplicación a cada entorno de ejecución.
-sidebar_position: 5
+sidebar_position: 4
 ---
-<UnderConstruction />
 
-La configuración debe separarse del código, validarse y gestionarse sin exponer secretos.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Configuración en 30 segundos">
+
+- La **configuración** es todo lo que cambia entre entornos sin cambiar el código: URLs, tamaños de pool, flags, credenciales.
+- Se separa del artefacto: la misma imagen se despliega en todos los entornos con distinta configuración.
+- Los **secretos** son configuración especial: se guardan cifrados en un gestor y se inyectan en ejecución.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Configuración">
+
+La **configuración de despliegue** es el conjunto de parámetros externos que adaptan un artefacto a un entorno concreto, suministrados por variables de entorno, archivos montados o servicios de configuración.
+
+</KnowledgeBlock>
+
+## Fuentes y prioridad
+
+| Fuente | Uso |
+|---|---|
+| Valores por defecto en el código | lo que casi nunca cambia |
+| Archivo por entorno (`application-prod.yml`) | parámetros versionados y revisados |
+| Variables de entorno | lo que inyecta la plataforma |
+| Gestor de secretos | contraseñas, claves, tokens |
+| Servicio de configuración dinámica | flags y parámetros que cambian sin desplegar |
+
+La aplicación debe **validar su configuración al arrancar** y fallar con un mensaje claro si falta algo obligatorio, en lugar de fallar más tarde con un error confuso.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un timeout distinto en producción">
+
+En pruebas, el timeout del cliente de pagos es 10 segundos; en producción alguien dejó 60. Durante una lentitud del proveedor, los hilos se agotan. Versionar la configuración de cada entorno en el repositorio y revisarla como código hace visibles estas diferencias.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Artefactos distintos por entorno.
+- Secretos en archivos de configuración versionados.
+- Configuración que solo existe en la cabeza de alguien o en la consola.
+
+## Relaciones
+
+- **En diseño:** [Configuración externa](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/).
+- **Secretos:** [Secretos](/theory/despliegue/seguridad-operativa/secretos/).
+- **Formato:** [YAML](/theory/datos-comunicacion/representacion-datos/yaml/).
+
+## Fuentes
+
+- [The Twelve-Factor App — III. Config](https://12factor.net/es/config).
+- [Spring Boot — Externalized Configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html).

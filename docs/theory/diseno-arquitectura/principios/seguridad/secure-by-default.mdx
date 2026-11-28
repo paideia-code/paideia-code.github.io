@@ -1,15 +1,119 @@
 ---
 title: Secure by default
-description: Principio que aplica la configuración más segura cuando no se especifica una excepción.
+description: "Que la configuración y el comportamiento por defecto sean los seguros, de modo que la inseguridad requiera una decisión explícita."
 sidebar_position: 3
+learning_id: design-secure-defaults
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {secureDefaultsBank} from './secure-by-default-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Secure by default en 30 segundos">
+
+- El camino **por defecto** debe ser el seguro: denegar acceso, cifrar, validar, exigir MFA.
+- Las personas rara vez cambian los valores por defecto; si son inseguros, el sistema **será** inseguro.
+- Relajar una protección debe ser una **decisión explícita, visible y revisable**, no un descuido.
+
+</KnowledgeBlock>
+
+## El problema
+
+El framework interno de la plataforma permite marcar endpoints como protegidos con `@RequiereLogin`. Un endpoint nuevo que exporta notas se publica sin la anotación por olvido, y queda abierto a cualquiera. Los buckets de almacenamiento se crean públicos por defecto en la herramienta que usa el equipo. La seguridad dependía de recordar cada vez.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Secure by default">
+**Secure by default** (seguro por defecto) es el principio de que un sistema, tal como se entrega o se configura inicialmente, debe estar en su estado más seguro razonable. Saltzer y Schroeder lo formularon como *fail-safe defaults*: basar las decisiones de acceso en el permiso, no en la exclusión. CISA y otras agencias lo promueven hoy como responsabilidad de quien fabrica el software.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  N[Endpoint nuevo] --> D{"¿Declaró algo?"}
+  D -- no --> P["Protegido por defecto<br/>requiere login y permiso"]
+  D -- "@Publico (explícito)" --> O["Abierto<br/>visible en revisión"]
+```
+
+Ejemplos del principio:
+
+| Ámbito | Por defecto seguro |
+|---|---|
+| Endpoints | Todos requieren autenticación; los públicos se marcan explícitamente. |
+| Autorización | Denegar si ninguna regla permite. |
+| Almacenamiento | Privado, cifrado, con bloqueo de acceso público. |
+| Cookies | `Secure`, `HttpOnly`, `SameSite`. |
+| Salida HTML | Codificada; la vía sin codificar es explícita y se nota en la revisión. |
+| Cuentas | MFA activado; contraseñas por defecto inexistentes. |
+| Dependencias y contenedores | Usuario no root; capacidades mínimas. |
+| Plantillas de proyecto | Ya traen cabeceras de seguridad, TLS y escaneos en el CI. |
+
+La clave es que **la opción insegura cueste más** (hay que escribirla, justificarla, y queda a la vista en el código) que la segura. Las plantillas, librerías internas y políticas de la organización son las mejores herramientas: cada proyecto nuevo nace seguro sin que nadie tenga que recordar nada.
 
 
-# Secure by default
 
-Hace que permisos, exposición y transporte comiencen en una configuración restrictiva y explícita, de modo que una excepción tenga que ser deliberada.
+## Endpoints protegidos por defecto
 
-## Relaciones
+```java
+@Bean
+SecurityFilterChain seguridad(HttpSecurity http) throws Exception {
+  return http
+      .authorizeHttpRequests(a -> a
+          .requestMatchers("/salud/**", "/catalogo/publico/**").permitAll()   // excepciones explícitas
+          .anyRequest().authenticated())                                     // todo lo demás, protegido
+      .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'")))
+      .build();
+}
+```
 
-Se relaciona con [Mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/), [Defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/) y [Layered](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/).
+```hcl
+# Terraform: módulo interno para buckets, privado y cifrado sin que nadie lo pida
+resource "aws_s3_bucket_public_access_block" "this" {
+  bucket                  = aws_s3_bucket.this.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+```
+
+El endpoint de exportación olvidado ahora nace protegido. Para hacerlo público, alguien tendría que agregarlo a la lista explícita, y eso se ve en la revisión.
+
+## Dónde aplicarlo primero
+
+| En… | Haz que por defecto… |
+|---|---|
+| Frameworks y librerías internas. | Todo esté protegido y las excepciones sean explícitas. |
+| Plantillas de proyecto e infraestructura. | Los recursos nazcan privados y cifrados. |
+| Productos que entregas a terceros. | La instalación inicial sea segura sin configuración. |
+
+## Errores comunes
+
+- **Proteger por inclusión** (marcar lo protegido) en vez de por exclusión.
+- **Valores por defecto inseguros** «para facilitar el inicio».
+- **Excepciones invisibles** (configuración dispersa).
+- **Contraseñas por defecto.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Secure by default">
+Ganamos **seguridad que no depende de la memoria** de cada persona. Pagamos con algo de fricción al principio (hay que declarar lo público) y con el trabajo de construir plantillas y librerías seguras.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa:** [mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/) y [reducir la superficie de ataque](/theory/diseno-arquitectura/principios/seguridad/reducir-superficie-ataque/).
+- **Técnicas:** [control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/), [sesiones](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-sesiones/) y [TLS](/theory/diseno-arquitectura/tecnicas/seguridad/tls/).
+- **Atributo:** [seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={secureDefaultsBank} />
+</div>
+
+## Fuentes
+
+- Jerome Saltzer y Michael Schroeder, [«The Protection of Information in Computer Systems»](https://www.cs.virginia.edu/~evans/cs551/saltzer/), 1975.
+- [CISA — Secure by Design](https://www.cisa.gov/securebydesign).
+- [OWASP — Secure Product Design Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Product_Design_Cheat_Sheet.html).

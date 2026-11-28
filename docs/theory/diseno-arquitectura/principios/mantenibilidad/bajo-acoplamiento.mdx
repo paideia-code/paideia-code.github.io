@@ -1,37 +1,109 @@
 ---
 title: Bajo acoplamiento
-description: Principio que limita las dependencias entre componentes para facilitar cambios, pruebas y evolución independiente.
+description: "Reducir cuánto necesita saber cada módulo de los demás, para que un cambio en uno no obligue a cambiar los otros."
 sidebar_position: 1
+learning_id: design-loose-coupling
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {looseCouplingBank} from './bajo-acoplamiento-questions';
+import {acoplamientoExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Bajo acoplamiento en 30 segundos">
+
+- Dos módulos están **acoplados** cuando un cambio en uno obliga a cambiar el otro.
+- No se busca eliminar el acoplamiento (los módulos colaboran) sino que sea **estrecho, explícito y estable**.
+- Formas de reducirlo: depender de **interfaces pequeñas**, ocultar detalles, comunicarse por **datos simples o eventos** y no compartir tablas.
+
+</KnowledgeBlock>
+
+## El problema
+
+El módulo de reportes lee directamente las tablas de inscripciones, conoce sus columnas internas y replica la regla de qué cuenta como «inscripción activa». El equipo de inscripciones renombra una columna y divide un estado en dos. Los reportes de la dirección académica muestran cifras falsas durante una semana, sin que ninguna prueba falle.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Bajo acoplamiento">
+El **acoplamiento** mide el grado de dependencia entre módulos: cuánto sabe uno del otro y cuántas suposiciones hace sobre él. Constantine y Yourdon lo definieron junto con la [cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/); en la práctica moderna se analiza también por su **fuerza** (cuánto se comparte), su **distancia** (mismo módulo, otro servicio) y su **volatilidad** (cuánto cambia lo que se comparte).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Alto["Acoplamiento alto"]
+    R1[Reportes] -->|"SELECT … FROM inscripciones<br/>columnas internas"| T[(Tablas de inscripciones)]
+  end
+  subgraph Bajo["Acoplamiento bajo"]
+    R2[Reportes] -->|"InscripcionesActivas.porCurso()"| API[Interfaz publicada]
+    API --> T2[(Tablas, privadas)]
+  end
+```
+
+Formas de acoplamiento, de más fuerte a más débil:
+
+| Forma | Qué se comparte | Ejemplo |
+|---|---|---|
+| **De contenido** | Detalles internos. | Leer las tablas o campos privados de otro módulo. |
+| **Común** | Datos globales mutables. | Una variable global o una tabla escrita por varios. |
+| **De control** | Banderas que dirigen la lógica del otro. | `procesar(datos, modo=3)`. |
+| **De estructura** | Un objeto grande del que se usa una parte. | Pasar `Curso` completo para leer el título. |
+| **De datos** | Solo los datos necesarios. | `porCurso(cursoId)` devuelve un número. |
+| **Por mensajes** | Eventos o mensajes publicados. | Reportes escucha `InscripcionConfirmada`. |
+
+Para bajar el acoplamiento: **ocultar** decisiones que pueden cambiar ([encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/)); depender de **interfaces pequeñas y estables** ([ISP](/theory/diseno-arquitectura/principios/mantenibilidad/segregacion-interfaces/), [DIP](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/)); **no compartir bases de datos** entre módulos; y preferir datos simples a objetos ricos en las fronteras. Recuerda que el acoplamiento **temporal** (A necesita que B esté arriba ahora) también cuenta: la mensajería asíncrona lo reduce.
 
 
-# Bajo acoplamiento
 
-## Definición e intención
+## En código
 
-Limitar cuánto necesita conocer un módulo de otros módulos. Una decisión interna debería afectar al menor número posible de consumidores.
 
-## Problema
 
-Las dependencias directas y los contratos demasiado amplios hacen que un cambio local provoque cambios en cadena y dificultan las pruebas aisladas.
+<CodeLanguages
+  title="De leer las tablas a usar una interfaz publicada"
+  java={acoplamientoExample.java}
+  typescript={acoplamientoExample.typescript}
+/>
 
-## Aplicación
+El cambio de estados de la semana pasada ahora habría sido invisible para reportes: la regla de qué es una inscripción activa cambió en un solo lugar, detrás de la interfaz. Una regla de lint (o una [fitness function](/theory/diseno-arquitectura/decisiones/fitness-functions/)) impide volver a leer las tablas por la puerta de atrás.
 
-- Depender de interfaces pequeñas y estables, no de detalles de infraestructura.
-- Pasar datos o capacidades explícitas en lugar de consultar estado global.
-- Encapsular formatos externos en adaptadores en los límites.
+## Cuándo usarlo y cuándo no
 
-## Beneficios y trade-offs
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Un módulo conoce detalles internos de otro. | Los dos módulos siempre cambian juntos: quizá deberían ser uno. |
+| Cambios en un módulo rompen otros que no deberían enterarse. | La interfaz añadida solo reenviaría sin ocultar nada. |
+| Varios módulos comparten tablas o datos globales. | — |
 
-Reduce el impacto de los cambios y facilita sustituir colaboraciones, pero añade interfaces, mapeos o indirection. No conviene abstraer dependencias que aún son estables y simples.
+## Errores comunes
 
-## Relaciones
+- **Compartir la base de datos** entre módulos o servicios.
+- **Pasar objetos enormes** cuando se necesita un dato.
+- **Banderas de control** que dirigen la lógica de otro módulo.
+- **Creer que microservicios eliminan el acoplamiento**: solo lo mueven a la red.
+- **Ignorar el acoplamiento temporal.**
 
-Se complementa con [alta cohesión](./alta-cohesion), [encapsulamiento](./encapsulamiento) e [inversión de dependencias](./inversion-dependencias); se materializa con Repository, Adapter o inyección de dependencias.
+## Qué ganas y qué pagas
 
-## Checklist
+<KnowledgeBlock kind="decision" title="Compromisos de Bajo acoplamiento">
+Ganamos **cambios independientes**: cada módulo evoluciona sin coordinar con los demás. Pagamos con interfaces publicadas que hay que diseñar y mantener, y a veces con duplicación deliberada de datos.
+</KnowledgeBlock>
 
-- ¿Puede probarse el módulo sin levantar sus dependencias externas?
-- ¿El contrato expone solo lo necesario?
-- ¿Un cambio en un detalle obliga a recompilar o modificar muchos consumidores?
+## Relaciones {#atributos-relacionados}
+
+- **Contraparte:** [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/).
+- **Herramientas:** [encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/), [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/) y [ley de Demeter](/theory/diseno-arquitectura/principios/mantenibilidad/ley-demeter/).
+- **A nivel de paquetes:** [acoplamiento de paquetes](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/) y [métricas](/theory/diseno-arquitectura/modulos/metricas-paquetes/).
+- **Entre servicios:** [mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={looseCouplingBank} />
+</div>
+
+## Fuentes
+
+- Edward Yourdon y Larry Constantine, *Structured Design*, Prentice Hall, 1979.
+- David L. Parnas, «On the Criteria To Be Used in Decomposing Systems into Modules», *Communications of the ACM*, 1972.
+- Vlad Khononov, *Balancing Coupling in Software Design*, Addison-Wesley, 2024.

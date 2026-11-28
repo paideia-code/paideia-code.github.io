@@ -1,0 +1,113 @@
+---
+title: Evolución de una arquitectura
+description: "Cambiar la arquitectura en pasos pequeños y reversibles, manteniendo el sistema funcionando en cada estado intermedio."
+sidebar_position: 3
+learning_id: design-architecture-decisiones-evolucion-arquitectura
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Diseño y documentación
+slug: /diseno-arquitectura/arquitectura/decisiones/evolucion-arquitectura
+---
+
+import {briefBank} from './evolucion-arquitectura-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Evolución de una arquitectura en 30 segundos">
+
+- La arquitectura **siempre cambia**; la pregunta es si cambia de forma controlada o por acumulación.
+- Se evoluciona en **pasos pequeños**, cada uno desplegable, observable y reversible, en vez de una reescritura completa.
+- Técnicas clave: **Strangler Fig**, **ampliar y contraer**, **ramificación por abstracción**, *feature flags* y **fitness functions** que protegen lo que no debe cambiar.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma empezó como un monolito sin módulos claros. El equipo decide «pasar a microservicios» con una reescritura: seis meses de trabajo en paralelo mientras el sistema antiguo sigue recibiendo cambios. Al año, la versión nueva aún no tiene todas las funciones, la antigua ha seguido creciendo y hay que mantener ambas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Evolución de una arquitectura">
+La **arquitectura evolutiva** (Ford, Parsons, Kua) es la que soporta el **cambio guiado e incremental** en varias dimensiones. Combina tres ideas: cambios **incrementales** (pequeños y frecuentes), cambios **guiados** por [fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/) que verifican las características importantes, y un diseño con **acoplamiento apropiado** que permita reemplazar partes.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  E0["Estado actual<br/>(funciona)"] --> E1["Paso 1<br/>(funciona)"] --> E2["Paso 2<br/>(funciona)"] --> E3["Estado buscado"]
+  E1 -. "revertir" .-> E0
+  E2 -. "revertir" .-> E1
+```
+
+Cada paso intermedio debe ser un sistema **válido**: desplegable, con una única fuente de verdad para cada dato y con un camino de vuelta. Las técnicas para lograrlo:
+
+| Técnica | Para qué |
+|---|---|
+| [**Strangler Fig**](/theory/diseno-arquitectura/decisiones/strangler-fig/) | Reemplazar un sistema o módulo por partes, desviando tráfico gradualmente. |
+| **Ampliar y contraer** (*parallel change*) | Cambiar un contrato o esquema en tres pasos: agregar lo nuevo, migrar a los consumidores, quitar lo viejo. Ver [contratos y evolución](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/). |
+| **Ramificación por abstracción** | Introducir una interfaz delante del componente a reemplazar, crear la nueva implementación detrás y cambiar sin una rama de larga duración. |
+| ***Feature flags*** | Activar el camino nuevo para un porcentaje de usuarios y desactivarlo sin desplegar. |
+| [**Fitness functions**](/theory/diseno-arquitectura/decisiones/fitness-functions/) | Verificar automáticamente que la evolución no rompe lo que importa (dependencias, latencia, acoplamiento). |
+| [**ADR**](/theory/diseno-arquitectura/arquitectura/decisiones/adr/) | Registrar el porqué de cada paso. |
+
+Dos cuidados: **los datos** (revertir el tráfico no revierte los datos escritos por el camino nuevo, así que ambos caminos deben entender los datos del otro mientras convivan) y **los andamios temporales** (adaptadores, flags, dobles escrituras), que necesitan dueño y fecha de retiro o se vuelven permanentes.
+
+
+
+## Separar el catálogo, paso a paso
+
+Una evolución de la plataforma, del monolito sin módulos a un catálogo independiente:
+
+| Paso | Qué cambia | Quién escribe los cursos | Cómo se vuelve atrás |
+|---|---|---|---|
+| 1 | Se crea el módulo `catalogo` dentro del monolito, con una interfaz pública; se prohíbe por [fitness function](/theory/diseno-arquitectura/decisiones/fitness-functions/) acceder a sus tablas desde fuera. | Monolito. | Revertir el commit. |
+| 2 | Los demás módulos usan solo la interfaz (ramificación por abstracción). | Monolito. | — |
+| 3 | El servicio de catálogo nuevo atiende las **lecturas** del 5 % del tráfico, con un flag; lee de una réplica. | Monolito. | Apagar el flag. |
+| 4 | El 100 % de las lecturas va al servicio nuevo. | Monolito. | Apagar el flag. |
+| 5 | Las escrituras pasan al servicio nuevo; el monolito recibe los cambios por eventos. | **Servicio de catálogo**. | Requiere sincronizar de vuelta: se ensaya antes. |
+| 6 | Se retira el código antiguo del catálogo y el flag. | Servicio de catálogo. | — |
+
+En ningún momento hay dos escritores independientes del mismo dato, y cada paso se puede observar con métricas antes de dar el siguiente. El paso 5 es el único difícil de revertir; por eso se registra en un [ADR](/theory/diseno-arquitectura/arquitectura/decisiones/adr/) y se ensaya.
+
+## ¿Evolución gradual o cambio directo?
+
+| Evoluciona por pasos si… | Cambia directamente si… |
+|---|---|
+| El sistema está en uso y no puede detenerse. | El componente es pequeño, aislado y fácil de revertir. |
+| El cambio afecta a datos, contratos o varios equipos. | Nadie depende todavía del componente. |
+| Necesitas aprender en el camino. | El estado intermedio costaría más que el cambio completo. |
+
+## Errores comunes
+
+- **Reescrituras completas** con un gran cambio al final.
+- **Dos escritores** del mismo dato durante la transición.
+- **Andamios sin fecha de retiro.**
+- **Revertir el tráfico** sin pensar en los datos ya escritos.
+- **Evolucionar sin fitness functions**, rompiendo lo que importaba.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Evolución de una arquitectura">
+Ganamos **cambios grandes con riesgo pequeño**: cada paso se observa y se puede revertir. Pagamos con estados intermedios que hay que diseñar, con mecanismos temporales que conviven un tiempo y con más pasos de los que tendría un cambio directo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [Strangler Fig](/theory/diseno-arquitectura/decisiones/strangler-fig/), [fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/) y [contratos y evolución](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/).
+- **Destino frecuente:** [monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/).
+- **Se documenta con:** [ADR](/theory/diseno-arquitectura/arquitectura/decisiones/adr/).
+- **Atributo:** [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Neal Ford, Rebecca Parsons, Patrick Kua y Pramod Sadalage, *Building Evolutionary Architectures*, 2.ª ed., O'Reilly, 2022.
+- [Martin Fowler — Strangler Fig](https://martinfowler.com/bliki/StranglerFigApplication.html).
+- [Martin Fowler (Danilo Sato) — Parallel Change](https://martinfowler.com/bliki/ParallelChange.html).
+- [Martin Fowler — Branch By Abstraction](https://martinfowler.com/bliki/BranchByAbstraction.html).

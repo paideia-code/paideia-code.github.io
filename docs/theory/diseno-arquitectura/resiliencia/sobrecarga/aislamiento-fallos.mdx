@@ -1,0 +1,119 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/resiliencia/aislamiento-fallos
+title: "Aislamiento de fallos"
+description: "Dividir el sistema en partes que fallen por separado, para que un problema afecte a una fracción y no al todo."
+sidebar_position: 1
+learning_id: design-tecnicas-resiliencia-aislamiento-fallos
+learning_type: técnica
+---
+
+import {briefBank} from './aislamiento-fallos-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Aislamiento de fallos en 30 segundos">
+
+- El objetivo es acotar el **radio de impacto**: cuando algo falla, que afecte a la menor parte posible.
+- Se aísla por **función** (el reporte no tira la inscripción), por **cliente o tenant** y por **ubicación** (zonas, celdas).
+- Las técnicas concretas son Bulkhead, timeouts, Circuit Breaker, colas y despliegues graduales.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un reporte pesado de una universidad grande satura la base de datos compartida. Todas las universidades clientes dejan de poder inscribir estudiantes. Otro día, una versión con un error se despliega a la vez en todas las instancias y tumba el servicio completo. En ambos casos, un problema local se convierte en una caída general.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Aislamiento de fallos">
+El **aislamiento de fallos** es el principio de diseño que busca que los componentes fallen de forma independiente. Se construyen **límites** (de recursos, de despliegue, de datos) que impiden que un fallo cruce de una parte a otra. AWS lo resume como reducir el *blast radius* (radio de explosión).
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph C1[Celda 1 · universidades A–F]
+    A1[API] --> D1[(BD)]
+  end
+  subgraph C2[Celda 2 · universidades G–M]
+    A2[API] --> D2[(BD)]
+  end
+  subgraph C3[Celda 3 · universidades N–Z]
+    A3[API] --> D3[(BD)]
+  end
+  R[Enrutador por universidad] --> C1 & C2 & C3
+```
+
+Ejes de aislamiento, de más simple a más ambicioso:
+
+| Eje | Ejemplo | Técnica |
+|---|---|---|
+| **Por recurso** | El pool de conexiones de reportes no comparte hilos con el de inscripciones. | [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/). |
+| **Por dependencia** | Si valoraciones cae, el catálogo sigue. | [Timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/), [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/), [degradación](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/). |
+| **Por función** | Los reportes corren en una réplica de lectura o en un servicio aparte. | Separar cargas, colas. |
+| **Por cambio** | Una versión defectuosa llega primero al 5 % del tráfico. | Despliegues graduales (*canary*). |
+| **Por cliente o ubicación** | Cada grupo de universidades en su propia **celda**, con su base. | Arquitectura de celdas, zonas. |
+
+La pregunta guía: «si esto falla, ¿quién se ve afectado?». La respuesta ideal es «solo quien usa esto, y solo en esta celda».
+
+
+
+## Separar cargas en la plataforma
+
+Un primer paso sencillo, sin celdas: que los reportes no compitan con las operaciones críticas.
+
+```yaml
+# Dos fuentes de datos con pools independientes
+datasource:
+  transaccional:                     # inscripciones, entregas
+    url: jdbc:postgresql://db-primaria/plataforma
+    hikari: { maximum-pool-size: 30, connection-timeout: 1000 }
+  reportes:                          # consultas pesadas
+    url: jdbc:postgresql://db-replica-lectura/plataforma
+    hikari: { maximum-pool-size: 5, connection-timeout: 5000 }
+    # statement_timeout más largo, pero en otra máquina
+```
+
+Un reporte lento ahora agota, como mucho, 5 conexiones de una réplica, sin tocar la base primaria ni el pool de inscripciones.
+
+## Dónde aislar primero
+
+| Si el problema es… | Empieza por… |
+|---|---|
+| Una carga pesada que afecta a las críticas. | Separar recursos (pools, réplicas, colas). |
+| Dependencias que arrastran al resto al fallar. | Timeouts, Circuit Breaker y degradación. |
+| Despliegues que tumban todo. | Despliegues graduales y reversión rápida. |
+
+## Errores comunes
+
+- **Recursos compartidos ocultos** (un pool, un hilo, una caché) que unen lo que parecía separado.
+- **Aislar sin necesidad**, multiplicando infraestructura sin un fallo concreto que acotar.
+- **Desplegar en todas partes a la vez.**
+- **Dependencias comunes** de todas las celdas (un DNS, un servicio de configuración).
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Aislamiento de fallos">
+Ganamos **fallos parciales en lugar de totales**. Pagamos con más recursos, capacidad que no se comparte entre partes y la complejidad de operar varias unidades.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/), [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) y [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/).
+- **Principio:** [limitar la propagación de fallos](/theory/diseno-arquitectura/principios/resiliencia/limitar-propagacion-fallos/).
+- **Se complementa con:** [redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/).
+- **Atributo:** [resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [AWS — Reducing the scope of impact with cell-based architecture](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html).
+- [AWS Builders' Library — Workload isolation using shuffle-sharding](https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/).
+- Michael T. Nygard, *Release It!*, 2.ª ed., Pragmatic Bookshelf, 2018.

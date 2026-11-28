@@ -1,0 +1,62 @@
+---
+title: Transformaciones
+description: Cambios de forma o contenido entre representaciones de datos.
+sidebar_position: 4
+slug: /datos-comunicacion/consulta-transformacion/transformaciones
+---
+
+<ContentMeta area="Datos y persistencia" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Transformaciones en 30 segundos">
+
+- **Transformar** datos es cambiar su forma o contenido: renombrar, convertir tipos, combinar, agrupar, aplanar o anidar.
+- Aparece en todas partes: al mapear entre capas, al integrar sistemas, al preparar informes y en procesos ETL.
+- Una buena transformación es **explícita, probada y determinista**: la misma entrada produce siempre la misma salida.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Transformaciones">
+
+Una **transformación de datos** es una función que convierte datos de una representación o estructura en otra. Puede ser estructural (cambia la forma), semántica (cambia valores o unidades) o de agregación (resume muchos registros en pocos).
+
+</KnowledgeBlock>
+
+## Operaciones típicas
+
+| Operación | Ejemplo |
+|---|---|
+| Mapeo de campos | `student_id` → `estudianteId` |
+| Conversión de tipos y formatos | `"04/03/2026"` → `2026-03-04` |
+| Enriquecimiento | añadir el nombre del curso a partir de su id |
+| Agregación | inscripciones → total por curso |
+| Aplanado y anidado | filas con `curso, seccion` → curso con lista de secciones |
+| Normalización de valores | `"RM"`, `"Región Metropolitana"` → código único |
+
+**ETL** (extraer, transformar, cargar) transforma antes de cargar en el destino; **ELT** carga los datos en bruto y transforma dentro del almacén analítico, habitual con almacenes columnares modernos.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Integrar matrículas de otro sistema">
+
+El sistema de admisión envía fechas en formato `dd/mm/aaaa`, regiones como texto libre y RUT con puntos. Una capa de transformación convierte cada campo al formato interno, rechaza registros que no puede interpretar a una cola de revisión y deja un registro de cuántos se transformaron, cuántos se rechazaron y por qué.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Transformaciones dispersas en muchos lugares sin una fuente única.
+- Descartar en silencio registros que no se pueden transformar.
+- Transformaciones que dependen de la hora o de estado externo y no se pueden repetir.
+
+## Relaciones
+
+- **Patrones:** [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/) y [Mapeo y normalización](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/mapeo-normalizacion/).
+- **Procesamiento:** [Batch y procesamiento de datos](/theory/desarrollo-software/tipos-aplicaciones/batch/).
+- **Estilo:** [Pipes and Filters](/theory/diseno-arquitectura/patrones/integracion-mensajeria/pipes-and-filters/).
+
+## Fuentes
+
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003, capítulo 8.
+- [W3C — XSL Transformations (XSLT) 3.0](https://www.w3.org/TR/xslt-30/).

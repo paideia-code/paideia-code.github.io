@@ -3,7 +3,57 @@ title: Disaster recovery
 description: Planificación de la recuperación tras una interrupción grave.
 sidebar_position: 7
 ---
-<UnderConstruction />
 
-Disaster recovery define cómo recuperar capacidades y datos dentro de objetivos de tiempo y pérdida aceptable.
+<ContentMeta area="Despliegue y operación" level="avanzado" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Disaster recovery en 30 segundos">
+
+- **Disaster recovery** (DR) es la capacidad de restaurar un sistema completo tras un desastre: pérdida de una región, de un centro de datos o un ataque grave.
+- Se define con dos objetivos: **RTO** (cuánto tiempo puede estar caído) y **RPO** (cuántos datos se pueden perder).
+- Las estrategias van de copias restaurables (barato, lento) a activo-activo en varias regiones (caro, casi inmediato).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Disaster recovery">
+
+La **recuperación ante desastres** es el conjunto de políticas, herramientas y procedimientos que permiten recuperar la infraestructura, los datos y los servicios críticos tras un evento que inutiliza el entorno principal.
+
+</KnowledgeBlock>
+
+## Estrategias
+
+| Estrategia | RTO | RPO | Coste |
+|---|---|---|---|
+| Copia y restauración | horas o días | horas | bajo |
+| Piloto encendido (*pilot light*) | decenas de minutos | minutos | medio-bajo |
+| En espera templada (*warm standby*) | minutos | segundos o minutos | medio-alto |
+| Activo-activo multirregión | casi cero | casi cero | alto |
+
+Un plan de DR incluye: qué servicios son críticos y en qué orden se recuperan, quién decide declarar un desastre, procedimientos paso a paso, infraestructura como código para recrear el entorno y **simulacros** periódicos.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El simulacro que encontró el hueco">
+
+En un simulacro de pérdida de región, el equipo recrea la infraestructura desde código y restaura la base de datos en 50 minutos. Pero los secretos estaban solo en la región caída y la aplicación no arranca. El simulacro añade la replicación de secretos al plan antes de que ocurra un desastre real.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Un plan que nunca se ha probado.
+- RTO y RPO no acordados con el negocio.
+- Dependencias olvidadas (secretos, DNS, certificados, servicios externos).
+
+## Relaciones
+
+- **En diseño:** [Preparar la recuperación](/theory/diseno-arquitectura/principios/disponibilidad/preparar-recuperacion/), [Activo-pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/) y [Activo-activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/).
+- **Copias:** [Copias de seguridad](/theory/despliegue/operacion/backup/).
+- **En AWS:** [Fiabilidad, escalado y recuperación](/theory/nube/aws/07-operacion/04-fiabilidad-y-recuperacion/).
+
+## Fuentes
+
+- [AWS Whitepaper — Disaster Recovery of Workloads on AWS](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-workloads-on-aws.html).
+- [NIST SP 800-34 Rev. 1 — Contingency Planning Guide](https://csrc.nist.gov/pubs/sp/800/34/r1/upd1/final).

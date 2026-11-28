@@ -1,0 +1,120 @@
+---
+title: "Reducir la superficie de ataque"
+description: "Disminuir los puntos por los que un atacante puede interactuar con el sistema: menos endpoints, dependencias, puertos y datos expuestos."
+sidebar_position: 10
+learning_id: design-principios-seguridad-reducir-superficie-ataque
+learning_type: principio
+---
+
+import {briefBank} from './reducir-superficie-ataque-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Reducir la superficie de ataque en 30 segundos">
+
+- La **superficie de ataque** es la suma de todos los puntos por los que alguien puede intentar entrar o extraer datos.
+- Cada endpoint, puerto, dependencia, cuenta y dato guardado es algo más que **proteger y mantener**.
+- La medida más efectiva suele ser **quitar**: lo que no existe no se puede atacar.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma tiene endpoints de depuración olvidados en producción (`/debug/usuarios`), la consola de administración de la base expuesta a internet, 1 400 dependencias de npm (muchas sin uso), un panel antiguo que nadie usa pero sigue desplegado y copias de datos personales en tres sistemas de analítica. Cada uno es una puerta que alguien podría encontrar.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Reducir la superficie de ataque">
+La **superficie de ataque** es el conjunto de puntos de entrada, de salida y de datos de un sistema que un atacante puede intentar usar. **Reducirla** consiste en eliminar o restringir todo lo que no es necesario, para que el esfuerzo de protección se concentre en lo que queda.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Antes
+    I1[Internet] --> E1[API] & E2["/debug"] & E3["Consola BD"] & E4["Panel antiguo"]
+  end
+  subgraph Despues["Después"]
+    I2[Internet] --> G[Gateway] --> E5[API pública]
+    VPN[Red administrativa] --> E6[Consola BD]
+  end
+```
+
+Dimensiones de la superficie y cómo reducirlas:
+
+| Dimensión | Reducir con |
+|---|---|
+| **Red** | Exponer solo el gateway; consolas y bases en redes privadas; cerrar puertos. |
+| **Endpoints** | Quitar los de depuración y los sin uso; desactivar funciones del framework que no se usan (Actuator completo, consolas H2). |
+| **Dependencias** | Eliminar las que no se usan, preferir menos y bien mantenidas, imágenes base mínimas. |
+| **Datos** | No guardar lo que no se necesita (minimización); borrar al vencer su propósito; no copiar datos personales a sistemas secundarios. |
+| **Cuentas y credenciales** | Desactivar cuentas inactivas, rotar y retirar claves. |
+| **Funcionalidad** | Retirar lo que nadie usa; cada función es código que puede tener fallos. |
+
+Se complementa con [mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/): lo que queda expuesto, con los permisos mínimos. Y con un **inventario**: no se puede reducir lo que no se sabe que existe.
+
+
+
+## Una limpieza en la plataforma
+
+```yaml
+# Spring Boot: exponer solo lo necesario de Actuator, en otro puerto, no público
+management:
+  server.port: 9090                 # solo accesible desde la red interna
+  endpoints.web.exposure.include: health, prometheus
+  endpoint.health.show-details: never
+spring.h2.console.enabled: false
+```
+
+```bash
+# Dependencias que no se usan
+npx depcheck
+# Vulnerabilidades en las que quedan
+npm audit --omit=dev
+```
+
+```sql
+-- Minimización: borrar datos de postulantes no admitidos tras 6 meses
+DELETE FROM postulaciones WHERE estado = 'NO_ADMITIDA' AND resuelta_en < now() - interval '6 months';
+```
+
+Resultado de la limpieza: 4 endpoints menos, la consola de la base fuera de internet, 380 dependencias menos y 2 copias de datos personales eliminadas.
+
+## Qué revisar
+
+| Revisa… | Con… |
+|---|---|
+| Qué está expuesto a internet. | Un escaneo externo de puertos y rutas. |
+| Qué dependencias se usan realmente. | Herramientas de análisis de dependencias. |
+| Qué datos personales se guardan y dónde. | Un inventario de datos. |
+
+## Errores comunes
+
+- **Endpoints de depuración en producción.**
+- **Consolas administrativas públicas.**
+- **Dependencias acumuladas** que nadie usa.
+- **Guardar datos «por si acaso».**
+- **Funciones abandonadas** que siguen desplegadas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Reducir la superficie de ataque">
+Ganamos **menos cosas que proteger** y un esfuerzo de seguridad más concentrado. Pagamos con inventarios, revisiones y, a veces, con quitar funciones que alguien usaba ocasionalmente.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa:** [mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/) y [seguro por defecto](/theory/diseno-arquitectura/principios/seguridad/secure-by-default/).
+- **Se identifica con:** [modelado de amenazas](/theory/diseno-arquitectura/tecnicas/seguridad/modelado-amenazas/).
+- **Empaquetado:** [imágenes mínimas](/theory/diseno-arquitectura/tecnicas/portabilidad/adaptacion-empaquetado/).
+- **Atributo:** [seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [OWASP — Attack Surface Analysis Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Attack_Surface_Analysis_Cheat_Sheet.html).
+- [NIST — Attack surface (glosario)](https://csrc.nist.gov/glossary/term/attack_surface).

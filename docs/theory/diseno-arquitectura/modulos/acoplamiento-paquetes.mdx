@@ -1,0 +1,116 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: concepto
+  design_label: Principio de paquetes
+title: "Acoplamiento de paquetes: ADP, SDP y SAP"
+description: "Tres principios para decidir cómo pueden depender los paquetes entre sí: ADP, SDP y SAP."
+sidebar_position: 4
+learning_id: design-modulos-acoplamiento-paquetes
+learning_type: lección
+---
+
+import {briefBank} from './acoplamiento-paquetes-questions';
+import {packageCouplingExample} from '@site/src/data/examples/modulos';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Acoplamiento de paquetes en 30 segundos">
+
+- **ADP**: el grafo de dependencias entre paquetes no debe tener ciclos.
+- **SDP**: depende en la dirección de la estabilidad; lo volátil depende de lo estable.
+- **SAP**: un paquete estable debe ser abstracto, para poder extenderse sin cambiarlo.
+
+</KnowledgeBlock>
+
+## El problema
+
+El módulo de inscripciones llama a pagos para cobrar. Pagos llama a notificaciones para enviar el recibo. Y notificaciones, para escribir «Te inscribiste en *Diseño de software*», importa una clase de inscripciones.
+
+Nadie lo diseñó así: cada dependencia se agregó por una buena razón. Pero ahora los tres módulos forman un ciclo. No se pueden compilar, probar ni publicar por separado, y un cambio en cualquiera puede romper a los otros dos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Acoplamiento de paquetes">
+Los **principios de acoplamiento de paquetes** de Robert C. Martin describen qué dependencias son sanas entre paquetes o módulos: sin ciclos, apuntando hacia lo estable, y con lo estable expresado como abstracciones.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Antes
+    I1[inscripciones] --> P1[pagos]
+    P1 --> N1[notificaciones]
+    N1 --> I1
+  end
+  subgraph Después
+    I2[inscripciones] --> P2[pagos]
+    P2 --> N2[notificaciones]
+    I2 -. implementa .-> F2["DatosCurso<br/>(interfaz en notificaciones)"]
+    N2 --> F2
+  end
+```
+
+| Principio | Qué dice | Cómo se comprueba |
+|---|---|---|
+| **ADP**, *Acyclic Dependencies* | El grafo de dependencias entre paquetes debe ser acíclico. | Herramientas como ArchUnit, jdeps, `madge` o `dependency-cruiser` detectan ciclos. |
+| **SDP**, *Stable Dependencies* | Depende en la dirección de la estabilidad: cada paquete debe depender de paquetes más estables que él. | La métrica de [inestabilidad](/theory/diseno-arquitectura/modulos/metricas-paquetes/) debe disminuir en el sentido de las flechas. |
+| **SAP**, *Stable Abstractions* | Un paquete debe ser tan abstracto como estable. Lo estable se extiende sin modificarse gracias a sus interfaces. | La métrica de abstracción debe crecer con la estabilidad. |
+
+Para romper un ciclo hay dos salidas habituales. La primera es **invertir una dependencia**: el paquete que estaba «abajo» define la interfaz que necesita y el de «arriba» la implementa, como en la [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/). La segunda es **extraer un paquete nuevo** con lo que ambos necesitan, o pasar los datos en un evento.
+
+SDP y SAP juntos explican la regla de dependencias de las [arquitecturas hexagonal y limpia](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/): el dominio es estable y abstracto (puertos), la infraestructura es volátil y concreta (adaptadores), y las flechas van de afuera hacia adentro.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Romper un ciclo invirtiendo una dependencia y comprobarlo en la build"
+  java={packageCouplingExample.java}
+  typescript={packageCouplingExample.typescript}
+/>
+
+Lo más valioso del ejemplo es la regla automática. Los ciclos aparecen de forma gradual, con una importación que parece inocente; un test de arquitectura en la integración continua los detecta el mismo día en que se introducen.
+
+## Cuándo aplicarlos
+
+| Aplícalos cuando… | Relájalos cuando… |
+|---|---|
+| El sistema tiene varios módulos o equipos. | Es un prototipo o un script que nadie va a mantener. |
+| Quieres compilar, probar o desplegar módulos por separado. | Dos paquetes son en realidad uno solo: únelos en lugar de inventar interfaces. |
+| Notas que un cambio pequeño rompe módulos que no deberían verse afectados. | El paquete estable es un detalle pequeño que casi nunca cambia (por ejemplo, utilidades de texto). |
+
+## Errores comunes
+
+- **Ciclos que aparecen por una importación de conveniencia**, sin una regla que los detecte.
+- **Interfaces en todas partes** para cumplir SAP, aunque el paquete nunca vaya a tener otra implementación.
+- **Depender de un paquete «compartido» volátil**, que todos usan y que cambia cada semana.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Acoplamiento de paquetes">
+Ganamos módulos que se **cambian, prueban y publican por separado**, y una dirección clara para las dependencias. Pagamos con interfaces adicionales y con el trabajo de mantener las reglas de arquitectura.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se complementa con:** [cohesión de paquetes](/theory/diseno-arquitectura/modulos/cohesion-paquetes/): REP, CCP y CRP.
+- **Se mide con:** las [métricas de estabilidad y abstracción](/theory/diseno-arquitectura/modulos/metricas-paquetes/).
+- **Versión de paquetes de:** [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/) y [abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/).
+- **Base de:** las [arquitecturas hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) y [limpia](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+- **Se verifica con:** [fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Robert C. Martin, *Agile Software Development: Principles, Patterns, and Practices*, Prentice Hall, 2002, capítulo 20 «Principles of Package Design».
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulos 13 y 14.
+- [ArchUnit — guía de usuario](https://www.archunit.org/userguide/html/000_Index.html).
+- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser).

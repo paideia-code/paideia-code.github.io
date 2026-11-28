@@ -1,0 +1,101 @@
+---
+title: "Sustitución de Liskov (LSP)"
+description: "Que cualquier implementación de un tipo pueda usarse donde se espera ese tipo sin sorprender a quien lo usa."
+sidebar_position: 12
+learning_id: design-principles-sustitucion-liskov
+learning_type: principio
+---
+
+import {briefBank} from './sustitucion-liskov-questions';
+import {lspExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Sustitución de Liskov (LSP) en 30 segundos">
+
+- Si `B` es un subtipo de `A`, el código que usa `A` debe funcionar **igual de bien** con `B`, sin saber cuál recibe.
+- Un subtipo no puede **exigir más** (precondiciones más fuertes) ni **prometer menos** (postcondiciones más débiles) que su tipo.
+- Las violaciones se delatan con `instanceof`, métodos que lanzan «no soportado» y comentarios del tipo «no usar con…».
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma tiene una interfaz `AlmacenArchivos` con `guardar`, `leer` y `borrar`. Se agrega `AlmacenArchivosHistorico`, para entregas de años anteriores, que no permite borrar y lanza `UnsupportedOperationException`. El proceso que limpia borradores recorre los almacenes y explota justo con el histórico. Se agrega un `if (almacen instanceof AlmacenArchivosHistorico)`, y luego otro en otro lugar.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Sustitución de Liskov (LSP)">
+El **principio de sustitución de Liskov** (la L de SOLID) se debe a Barbara Liskov (1987) y Liskov y Wing (1994): si un programa es correcto usando objetos de tipo `T`, debe seguir siéndolo al reemplazarlos por objetos de un subtipo `S`. No basta con que compile: el subtipo debe respetar el **contrato** del tipo, incluido lo que no está en la firma.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  U["Proceso de limpieza<br/>usa AlmacenArchivos"] --> A["AlmacenS3 ✓"]
+  U --> B["AlmacenLocal ✓"]
+  U -. "lanza «no soportado»" .-> H["AlmacenHistorico ✗<br/>no cumple el contrato"]
+```
+
+Reglas del contrato que un subtipo debe respetar:
+
+| Regla | Significa | Violación típica |
+|---|---|---|
+| **Precondiciones** no más fuertes | Aceptar al menos lo mismo que el tipo. | El subtipo rechaza archivos de más de 10 MB cuando el tipo no lo decía. |
+| **Postcondiciones** no más débiles | Garantizar al menos lo mismo. | `guardar` en el subtipo no garantiza que `leer` lo devuelva después. |
+| **Invariantes** preservadas | Lo que siempre es cierto del tipo sigue siéndolo. | El clásico: `Cuadrado` hereda de `Rectangulo` y cambiar el ancho cambia el alto. |
+| **Excepciones** compatibles | No lanzar errores nuevos que el llamador no espera. | `UnsupportedOperationException` en un método del contrato. |
+
+Cuando un subtipo no puede cumplir el contrato, el problema suele estar en la **jerarquía**: el tipo promete demasiado. La solución habitual es dividir la interfaz ([segregación de interfaces](/theory/diseno-arquitectura/principios/mantenibilidad/segregacion-interfaces/)): `AlmacenLectura` y `AlmacenEscritura`, y que el histórico solo implemente lo que de verdad puede hacer.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Dividir el contrato en lugar de romperlo"
+  java={lspExample.java}
+  typescript={lspExample.typescript}
+/>
+
+Ya no hay `instanceof`: el compilador impide entregar el almacén histórico a la limpieza, porque no es un `AlmacenArchivos`. La jerarquía dice la verdad sobre lo que cada implementación puede hacer.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Diseñas una interfaz o jerarquía con varias implementaciones. | No hay subtipos ni implementaciones alternativas. |
+| Aparecen `instanceof` o excepciones «no soportado». | — |
+| Escribes dobles de prueba (deben cumplir el contrato). | — |
+
+## Errores comunes
+
+- **Heredar para reutilizar código** sin compartir el contrato.
+- **Métodos que lanzan «no soportado».**
+- **Comprobar el tipo concreto** con `instanceof` antes de usar la abstracción.
+- **Contratos implícitos** no escritos ni probados.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Sustitución de Liskov (LSP)">
+Ganamos **polimorfismo confiable**: el código que usa una abstracción no necesita saber qué hay detrás. Pagamos con jerarquías e interfaces más cuidadosas, a veces más pequeñas y numerosas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Solución habitual:** [segregación de interfaces](/theory/diseno-arquitectura/principios/mantenibilidad/segregacion-interfaces/).
+- **Alternativa a la herencia:** [composición sobre herencia](/theory/diseno-arquitectura/principios/mantenibilidad/composicion-sobre-herencia/).
+- **Parte de:** [SOLID](/theory/diseno-arquitectura/principios/mantenibilidad/solid/).
+- **Lo necesita:** [abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Barbara Liskov y Jeannette Wing, [«A Behavioral Notion of Subtyping»](https://dl.acm.org/doi/10.1145/197320.197383), *ACM TOPLAS*, 1994.
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulo 9.

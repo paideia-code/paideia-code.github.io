@@ -1,15 +1,107 @@
 ---
 title: Proteger el camino crítico
-description: Principio de reservar la capacidad y el tiempo de respuesta para las operaciones esenciales.
+description: "Mantener rápido y sin dependencias superfluas el recorrido que más importa al usuario, sacando de él todo lo que puede ir aparte."
 sidebar_position: 3
+learning_id: design-critical-path
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {criticalPathBank} from './proteger-el-camino-critico-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Proteger el camino crítico en 30 segundos">
+
+- El **camino crítico** es la secuencia de pasos que determina cuánto espera el usuario en una operación importante.
+- Todo lo que está en él suma latencia y riesgo; todo lo que se puede sacar (o paralelizar) mejora la experiencia.
+- Se protege con **asincronía**, **paralelismo**, **timeouts**, **degradación** y prioridad en los recursos.
+
+</KnowledgeBlock>
+
+## El problema
+
+Entregar un trabajo hace, en secuencia: validar, subir el archivo, escanearlo con antivirus (3 s), generar una miniatura (1 s), enviar un correo al docente (800 ms), actualizar estadísticas del curso y responder. El estudiante espera 6 segundos, y si el servicio de correo falla, la entrega entera falla, aunque el trabajo ya estaba guardado.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Proteger el camino crítico">
+El **camino crítico** (concepto de la gestión de proyectos aplicado al rendimiento) es la cadena más larga de pasos dependientes que separan la petición de la respuesta. Para reducir la latencia y el riesgo se acorta esa cadena: se quitan los pasos que no son necesarios **para responder**, se paralelizan los independientes y se acota el tiempo de los que quedan.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Critico["Camino crítico (el usuario espera)"]
+    V[Validar] --> G[Guardar entrega] --> R[Responder 201]
+  end
+  G -. evento .-> Q[[Cola]]
+  Q --> AV[Antivirus] & MI[Miniatura] & CO[Correo] & ES[Estadísticas]
+```
+
+Preguntas para cada paso del camino:
+
+1. **¿Es necesario para responder?** Si no, sale del camino: se publica un evento y se hace después (correo, miniatura, estadísticas).
+2. **¿Depende del paso anterior?** Si no, se hace en paralelo.
+3. **¿Puede fallar sin impedir lo esencial?** Entonces lleva [timeout](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/) corto y [degradación](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+4. **¿Compite por recursos con trabajo menos importante?** Entonces se aísla ([Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/), pools separados, prioridades).
+
+Algunos pasos «secundarios» son en realidad requisitos (el antivirus antes de que el docente abra el archivo). Se pueden sacar del camino del estudiante y mantener como condición antes de mostrar el archivo: el trabajo queda «recibido» y pasa a «disponible» cuando se escanea. Eso exige que el diseño represente esos estados intermedios.
 
 
-# Proteger el camino crítico
 
-Prioriza las operaciones que determinan la experiencia o el objetivo del sistema frente a trabajo secundario.
+## La entrega, con el camino crítico mínimo
 
-## Relaciones
+```java
+@Transactional
+public EntregaRecibida entregar(EntregarComando c) {
+  Entrega e = Entrega.recibir(c.estudianteId(), c.tareaId(), c.claveArchivo(), reloj.instant());
+  entregas.guardar(e);                                   // estado RECIBIDA
+  outbox.publicar(new EntregaRecibidaEvento(e.id()));    // misma transacción
+  return new EntregaRecibida(e.id(), e.recibidaEn());    // ~80 ms
+}
 
-Se relaciona con el atributo de [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) y con el patrón [Cache](/theory/diseno-arquitectura/patrones/escalabilidad/cache/).
+// Fuera del camino crítico, cada consumidor por su cuenta:
+@RabbitListener(queues = "entregas.antivirus")   void escanear(EntregaRecibidaEvento ev) { /* RECIBIDA → DISPONIBLE */ }
+@RabbitListener(queues = "entregas.miniaturas")  void miniatura(EntregaRecibidaEvento ev) { … }
+@RabbitListener(queues = "entregas.correo")      void avisarDocente(EntregaRecibidaEvento ev) { … }
+```
+
+El estudiante recibe la confirmación (con la hora oficial de entrega) en 80 ms en lugar de 6 s. Si el correo falla, se reintenta sin afectar la entrega. El docente ve el archivo cuando el antivirus lo aprueba.
+
+## Qué sacar del camino
+
+| Sácalo si… | Déjalo si… |
+|---|---|
+| El usuario no necesita su resultado para continuar. | La respuesta depende de su resultado. |
+| Puede fallar y reintentarse sin consecuencias para el usuario. | Su fallo debe impedir la operación (un cobro). |
+| Es lento y no afecta a la decisión. | — |
+
+## Errores comunes
+
+- **Todo síncrono y en secuencia** «porque es más simple».
+- **Dependencias opcionales** que pueden tumbar la operación principal.
+- **Sacar del camino algo esencial** sin representar el estado intermedio.
+- **Trabajo secundario compitiendo** por los mismos recursos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Proteger el camino crítico">
+Ganamos **respuestas rápidas y operaciones esenciales que no fallan por lo secundario**. Pagamos con asincronía, estados intermedios en el modelo y consistencia eventual en los efectos secundarios.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/), [mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/) y [degradación](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Complementa:** [evitar trabajo innecesario](/theory/diseno-arquitectura/principios/rendimiento/evitar-trabajo-innecesario/).
+- **En resiliencia:** [limitar la propagación de fallos](/theory/diseno-arquitectura/principios/resiliencia/limitar-propagacion-fallos/).
+- **Atributo:** [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={criticalPathBank} />
+</div>
+
+## Fuentes
+
+- Jeffrey Dean y Luiz André Barroso, «The Tail at Scale», *Communications of the ACM*, 2013.
+- Michael T. Nygard, *Release It!*, 2.ª ed., Pragmatic Bookshelf, 2018.

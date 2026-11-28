@@ -1,29 +1,103 @@
 ---
 title: Atributos de calidad
-description: Índice de atributos de calidad para evaluar comportamiento, evolución, protección y operación de sistemas.
-sidebar_position: 1
+description: Características que permiten evaluar la calidad de un sistema según las necesidades y el contexto en que se utiliza.
+sidebar_position: 2
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
+import CacheTradeoffDemo from '@site/src/components/CacheTradeoffDemo';
 
-# Atributos de calidad
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Atributos de calidad"
+  description="Características que permiten evaluar la calidad de un sistema según las necesidades y el contexto en que se utiliza."
+/>
 
-Son propiedades observables o relevantes del sistema que ayudan a evaluar y comparar decisiones técnicas. No son funcionalidades aisladas: expresan criterios como mantenibilidad, seguridad o rendimiento que deben concretarse en escenarios y trade-offs.
+<ContentMeta area="Diseño y arquitectura" type="índice" />
 
-Se usan al inicio para priorizar objetivos y durante el diseño para comprobar si principios, técnicas, patrones y arquitecturas contribuyen realmente a ellos. Un mismo elemento puede impactar en varios atributos.
+<KnowledgeBlock kind="concept" title="Qué es un atributo de calidad">
+Los **atributos de calidad** describen propiedades como la facilidad para
+modificar un sistema, su rapidez de respuesta o la protección de sus datos.
+Ayudan a expresar qué esperamos del software y a evaluar las decisiones con las
+que lo construimos.
+</KnowledgeBlock>
 
-import SidebarCards from '@site/src/components/SidebarCards';
+Su importancia depende de las necesidades de quienes lo usan, desarrollan y
+operan. Para elegir una solución, necesitamos saber qué propiedades son
+relevantes y qué resultado esperamos conseguir.
 
-## Contenido
+La funcionalidad describe las operaciones que permite realizar el sistema.
+Los atributos ayudan a concretar las condiciones que esperamos de esas
+operaciones y de su evolución. Una misma función puede tener implementaciones
+que cumplen compromisos muy diferentes de tiempo, protección o esfuerzo de cambio.
 
-<SidebarCards />
+## De una expectativa a un criterio concreto
 
-Las categorías se ordenan de forma estable por: mantenibilidad, confiabilidad, resiliencia, observabilidad, seguridad, escalabilidad y rendimiento.
+Decir que un sistema debe ser «rápido» o «fácil de usar» deja mucho por interpretar.
+Para evaluar un atributo, concreta tres cosas:
 
-1. [Mantenibilidad](./mantenibilidad/)
-2. [Confiabilidad](./confiabilidad/)
-3. [Resiliencia](./resiliencia/)
-4. [Observabilidad](./observabilidad/)
-5. [Seguridad](./seguridad/)
-6. [Escalabilidad](./escalabilidad/)
-7. [Rendimiento](./rendimiento/)
+- **Qué se evalúa:** una operación, un componente o el sistema completo.
+- **En qué condiciones:** usuarios, carga, entorno o fallos que se consideran.
+- **Qué resultado se espera:** un comportamiento observable que permita decidir si se cumple la expectativa.
+
+<KnowledgeBlock kind="example" title="Buscar un curso">
+
+Una plataforma permite buscar cursos. Podemos evaluar esa búsqueda desde varios
+atributos:
+
+- **Rendimiento:** con cien personas buscando a la vez, cada búsqueda debe responder en menos de dos segundos.
+- **Resiliencia:** si falla el servicio de recomendaciones, la búsqueda debe seguir mostrando los cursos que coinciden con el texto.
+- **Usabilidad:** una persona que utiliza la plataforma por primera vez debe poder encontrar un curso sin recibir instrucciones externas.
+
+Son objetivos ilustrativos de este caso. Cada proyecto debe definir sus propias
+condiciones y criterios de evaluación.
+
+</KnowledgeBlock>
+
+## Atributos de esta sección
+
+Cada atributo permite examinar una pregunta distinta sobre el sistema:
+
+| Atributo | Pregunta que ayuda a responder |
+|---|---|
+| [Mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/) | ¿Qué tan fácil es comprenderlo, modificarlo y verificar sus cambios? |
+| [Confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) | ¿Entrega los resultados esperados de forma consistente bajo las condiciones definidas? |
+| [Seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/) | ¿Cómo protege los datos y las operaciones frente a accesos o usos no autorizados? |
+| [Escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/) | ¿Cómo puede aumentar su capacidad para atender más trabajo? |
+| [Resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/) | ¿Cómo responde ante fallos y recupera su funcionamiento? |
+| [Rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) | ¿Qué tiempos de respuesta, volumen de trabajo y consumo de recursos presenta? |
+| [Disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/) | ¿Podemos utilizar sus operaciones cuando las necesitamos? |
+| [Observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/) | ¿Qué podemos comprender de su funcionamiento a partir de las señales que produce? |
+| [Portabilidad](/theory/diseno-arquitectura/atributos-calidad/portabilidad/) | ¿Qué esfuerzo requiere trasladarlo a otro entorno? |
+| [Interoperabilidad](/theory/diseno-arquitectura/atributos-calidad/interoperabilidad/) | ¿Pueden los sistemas intercambiar información y utilizarla con el significado acordado? |
+| [Usabilidad](/theory/diseno-arquitectura/atributos-calidad/usabilidad/) | ¿Pueden las personas alcanzar sus objetivos con eficacia, eficiencia y satisfacción? |
+
+## Explorar todo lo que agrupa cada atributo
+
+El [mapa por atributo de calidad](/theory/diseno-arquitectura/#mapa-por-atributo-de-calidad) reúne principios, técnicas y patrones
+en una misma vista. Puedes elegir un atributo, buscar conceptos y abrir sus
+explicaciones, incluidos los patrones GoF que se desarrollan en Libros.
+
+La elección se realiza para una necesidad concreta: qué resultado importa más,
+qué restricciones deben conservarse y con qué evidencia se compararán las alternativas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Qué ganamos y qué cedemos">
+Una decisión puede favorecer algunos atributos y generar costes o limitaciones
+en otros. Estas relaciones se conocen como **trade-offs**: elegir una alternativa
+implica valorar qué ganamos y qué cedemos. El diseño busca un **compromiso**
+adecuado entre esas necesidades, según las prioridades y restricciones del sistema.
+Para evaluar ese compromiso, hay que comparar alternativas y comprobar sus
+efectos mediante criterios concretos.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="example" title="Búsquedas rápidas y cupos actualizados">
+
+Explora qué sucede cuando una búsqueda reutiliza datos guardados y los cupos
+cambian antes de que esos datos se actualicen.
+
+<CacheTradeoffDemo />
+
+</KnowledgeBlock>

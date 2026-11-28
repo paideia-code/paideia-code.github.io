@@ -1,0 +1,68 @@
+---
+title: Procesamiento asíncrono
+description: Trabajo cuyo resultado se completa fuera de la llamada inicial.
+sidebar_position: 6
+slug: /desarrollo-software/tipos-aplicaciones/web/backend/procesamiento-asincrono
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Procesamiento asíncrono en 30 segundos">
+
+- El **procesamiento asíncrono** responde al usuario antes de terminar todo el trabajo y completa el resto después.
+- Se usa para tareas lentas o poco fiables: correos, PDFs, integraciones, informes.
+- Cambia el contrato: la respuesta dice «aceptado» (`202 Accepted`) y el cliente consulta el estado o recibe un aviso al terminar.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Procesamiento asíncrono">
+
+En un backend, el **procesamiento asíncrono** desacopla la recepción de una solicitud de su ejecución completa, normalmente encolando el trabajo para que lo procese un worker.
+
+</KnowledgeBlock>
+
+## Patrón de petición asíncrona
+
+```mermaid
+sequenceDiagram
+  participant C as Cliente
+  participant A as API
+  participant Q as Cola
+  participant W as Worker
+  C->>A: POST /informes
+  A->>Q: encolar trabajo 81
+  A-->>C: 202 Accepted y Location /informes/81
+  W->>Q: tomar trabajo 81
+  W->>W: generar informe
+  C->>A: GET /informes/81
+  A-->>C: 200 estado listo y enlace de descarga
+```
+
+Para no perder el trabajo si la API se cae justo después de guardar, la escritura en base de datos y el encolado deben ir juntos: el patrón **Transactional Outbox** lo garantiza.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un informe de 3 minutos">
+
+Generar el informe de rendimiento de una facultad tarda 3 minutos. Como petición síncrona, el balanceador corta a los 60 segundos y el usuario reintenta, multiplicando la carga. Como trabajo asíncrono, la API responde en milisegundos con un enlace de estado y el informe llega por correo al terminar.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Hacer trabajo lento dentro de la petición HTTP.
+- Encolar fuera de la transacción y perder trabajos.
+- No ofrecer al cliente forma de conocer el estado.
+
+## Relaciones
+
+- **Ejecutores:** [Jobs y workers](/theory/desarrollo-software/tipos-aplicaciones/web/backend/jobs-workers/).
+- **Garantía:** [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+- **Estilo:** [Mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/).
+
+## Fuentes
+
+- [Microsoft — Asynchronous Request-Reply pattern](https://learn.microsoft.com/es-es/azure/architecture/patterns/async-request-reply).
+- [RFC 9110 — 202 Accepted](https://www.rfc-editor.org/rfc/rfc9110#name-202-accepted).

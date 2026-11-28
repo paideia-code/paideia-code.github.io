@@ -3,6 +3,8 @@ title: Componentes y galería didáctica
 sidebar_position: 4
 ---
 
+import {immutabilityExample} from '@site/src/data/examples/design';
+
 # Componentes y galería didáctica
 
 Los componentes comunes están registrados en `src/theme/MDXComponents.tsx` y se pueden utilizar en los documentos MDX de Theory y de los demás pilares. La apariencia se define centralmente para conservar legibilidad y significado en móvil y en temas claro y oscuro.
@@ -74,9 +76,54 @@ encabezado ni una explicación repetida sobre cuántos bloques recorren el banco
 Para conservar un enlace existente, se puede envolver en un elemento con
 `id="practica-y-quizzes"`. La guía común de Theory explica los modos de práctica.
 
+## Código con selector de lenguaje
+
+`CodeLanguages` muestra versiones Java y TypeScript del mismo ejemplo dentro de un bloque. Conserva resaltado, copia de código y navegación por teclado. La elección de lenguaje se comparte entre los bloques mediante el grupo `code-language`. Los ejemplos Java de esta tanda utilizan Java 17 o posterior.
+
+```mdx
+import {immutabilityExample} from '@site/src/data/examples/design';
+
+<CodeLanguages
+  title="Crear una nueva versión"
+  java={immutabilityExample.java}
+  typescript={immutabilityExample.typescript}
+/>
+```
+
+<CodeLanguages
+  title="Crear una nueva versión"
+  java={immutabilityExample.java}
+  typescript={immutabilityExample.typescript}
+  caption="El mismo resultado con mecanismos distintos: record en Java y Readonly con Object.freeze en TypeScript."
+/>
+
+Mantén el objetivo, los datos y el resultado equivalentes. Explica las diferencias de lenguaje que afectan a las garantías, y declara cuando un fragmento representa contratos que aún requieren un adaptador. El selector presenta código; no lo ejecuta.
+
+## Mapa por atributo de calidad
+
+`QualityAttributeOverview` reúne principios, técnicas y patrones desde la navegación real de Theory. El [mapa público](/theory/diseno-arquitectura/#mapa-por-atributo-de-calidad) permite elegir un atributo y buscar por nombre o descripción. Las páginas de cada atributo enlazan a su selección mediante un fragmento, como `/theory/diseno-arquitectura/#confiabilidad`.
+
+Las entradas se agrupan en Principios y en Técnicas y patrones. La carpeta indica el atributo principal; dentro de la sección conjunta, el tipo se declara en el propio MDX:
+
+```yaml
+sidebar_custom_props:
+  design_kind: tecnica
+```
+
+Usa `tecnica` o `patron` según el enfoque de la entrada. El mapa los presenta juntos y conserva esa etiqueta. Los patrones alojados en Libros indican su atributo principal:
+
+```yaml
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+```
+
+La vista toma títulos, descripciones, orden y URLs de la navegación generada. Conserva una única página para cada GoF y distingue su procedencia con la etiqueta Libros.
+
 ## Navegación y relaciones
 
-`ContentCards` presenta grupos de contenidos y enlaces. `LearningPath` recibe etapas con identidad, objetivo, temas y enlace opcional. Una etapa sin enlace se presenta como planificada, sin crear una página vacía. `SectionHero` proporciona la cabecera de un área. `SidebarCards` recibe `root` cuando el índice debe mostrar las áreas de la biblioteca desde un grupo propio del menú, excluyendo su enlace actual.
+`ContentCards` presenta grupos de contenidos y enlaces. `LearningPath` recibe etapas con identidad, objetivo, temas y enlace opcional. Una etapa sin enlace se presenta como planificada, sin crear una página vacía. `SectionHero` proporciona la cabecera de un área.
+
+Las páginas índice visibles usan `SectionHero` con el título y la descripción de la sección. Activa `hide_title: true` en sus metadatos para evitar que Docusaurus añada otro título. Si la página está en construcción, coloca `UnderConstruction` inmediatamente después de la cabecera.
 
 Los diagramas Mermaid se escriben en bloques de código `mermaid`. `DrawioIframe` sigue disponible para diagramas publicados: recibe `src`, `title` y `height`. Complementa los diagramas con una explicación legible.
 
@@ -107,7 +154,7 @@ No uses disponibilidad editorial como evidencia de estudio o comprensión.
 
 ## UnderConstruction y estado editorial
 
-Usa `UnderConstruction` al inicio de una página cuyo contenido está incompleto.
+Usa `UnderConstruction` inmediatamente después del título principal de una página cuyo contenido está incompleto. Si Docusaurus genera el título automáticamente, el aviso puede ser el primer elemento del cuerpo.
 El componente muestra un aviso; no publica páginas, no alimenta los índices
 automáticamente ni representa el progreso de quien estudia.
 

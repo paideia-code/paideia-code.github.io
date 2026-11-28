@@ -1,0 +1,61 @@
+---
+title: SMTP
+description: Protocolo para transferir mensajes de correo electrónico.
+sidebar_position: 10
+slug: /datos-comunicacion/redes-protocolos/smtp
+---
+
+<ContentMeta area="Redes y comunicación" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="SMTP en 30 segundos">
+
+- **SMTP** transfiere correo entre servidores y desde los clientes a su servidor de salida.
+- Los servidores de destino se encuentran con registros DNS **MX**; la autenticidad del remitente se verifica con **SPF**, **DKIM** y **DMARC**.
+- Una aplicación rara vez habla SMTP directamente con el mundo: usa un servidor o un servicio de envío que gestiona reputación, rebotes y reintentos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="SMTP">
+
+El **Simple Mail Transfer Protocol** es un protocolo de texto en el que un cliente entrega un mensaje a un servidor indicando remitente y destinatarios; el servidor lo almacena y lo reenvía hasta el buzón final. Leer el correo es cosa de otros protocolos (IMAP, POP3).
+
+</KnowledgeBlock>
+
+## Puertos y seguridad
+
+| Puerto | Uso |
+|---|---|
+| 25 | entre servidores de correo |
+| 587 | envío desde clientes o aplicaciones, con `STARTTLS` y autenticación |
+| 465 | envío con TLS implícito |
+
+| Mecanismo | Qué comprueba |
+|---|---|
+| SPF | que el servidor emisor esté autorizado por el dominio (registro TXT) |
+| DKIM | una firma criptográfica del mensaje con una clave publicada en DNS |
+| DMARC | la política a aplicar si SPF o DKIM fallan, y a quién informar |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Correos de confirmación que van a spam">
+
+La plataforma envía confirmaciones de inscripción desde `no-responder@paideia.example`, pero el dominio no publica SPF ni DKIM para el servicio de envío. Los proveedores de correo marcan los mensajes como sospechosos. Publicar los registros y una política DMARC hace que se entreguen.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Enviar correo de forma síncrona dentro de la petición del usuario: si el servidor tarda, la inscripción tarda.
+- No procesar rebotes y seguir escribiendo a direcciones inexistentes, dañando la reputación.
+
+## Relaciones
+
+- **Depende de:** [DNS](/theory/datos-comunicacion/redes-protocolos/dns/) y [TLS](/theory/datos-comunicacion/redes-protocolos/tls/).
+- **Envío diferido:** [Procesamiento asíncrono](/theory/desarrollo-software/tipos-aplicaciones/web/backend/procesamiento-asincrono/).
+
+## Fuentes
+
+- [RFC 5321 — Simple Mail Transfer Protocol](https://www.rfc-editor.org/rfc/rfc5321).
+- [RFC 7489 — DMARC](https://www.rfc-editor.org/rfc/rfc7489).

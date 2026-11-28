@@ -3,9 +3,62 @@ title: Feature flags
 description: Mecanismo para activar o desactivar comportamiento sin redeploy.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Feature flags
+<ContentMeta area="Metodologías y prácticas" level="intermedio" type="concepto" />
 
-Las feature flags separan el despliegue técnico de la activación de una capacidad, con gestión explícita de su ciclo de vida.
+<KnowledgeBlock kind="summary" title="Feature flags en 30 segundos">
 
+- Un **feature flag** activa o desactiva un comportamiento en tiempo de ejecución sin volver a desplegar.
+- Separa **desplegar** (el código está en producción) de **liberar** (los usuarios lo ven), y permite activar por porcentaje, por grupo o apagar algo al instante.
+- Cada flag es deuda técnica: debe tener responsable y fecha de retirada.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Feature flags">
+
+Un **feature flag** (o *feature toggle*) es una condición en el código cuyo valor se obtiene de configuración externa y que elige entre dos o más comportamientos.
+
+</KnowledgeBlock>
+
+## Tipos
+
+| Tipo | Vida | Uso |
+|---|---|---|
+| De liberación | días o semanas | ocultar trabajo incompleto, activar gradualmente |
+| De experimento | semanas | pruebas A/B |
+| Operativo (*kill switch*) | largo | apagar una función costosa ante un incidente |
+| De permiso | largo | funciones para ciertos clientes o planes |
+
+```ts
+if (flags.activo('nueva-inscripcion', { usuario })) {
+  return nuevaInscripcion(solicitud);
+}
+return inscripcionActual(solicitud);
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Activar la nueva inscripción por etapas">
+
+La nueva inscripción se despliega desactivada. Se activa para el equipo, luego para el 5 % de estudiantes y se vigilan errores y tiempos. Al ver un problema con una facultad concreta, se desactiva para ella en segundos, sin despliegue, mientras se corrige.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Flags que nunca se retiran y se acumulan.
+- Combinaciones de flags sin probar.
+- Usar flags para configuración que debería ser permanente.
+
+## Relaciones
+
+- **Habilita:** [Trunk-based development](/theory/metodologias-practicas/practicas-ingenieria/trunk-based-development/).
+- **Despliegue gradual:** [Canary](/theory/despliegue/entrega-continua/canary/).
+- **Respuesta a incidentes:** [Degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+
+## Fuentes
+
+- [Martin Fowler — Feature Toggles](https://martinfowler.com/articles/feature-toggles.html).
+- [OpenFeature — Specification](https://openfeature.dev/specification/).

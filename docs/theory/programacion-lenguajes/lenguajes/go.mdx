@@ -1,0 +1,72 @@
+---
+title: Go
+description: Lenguaje compilado de propósito general, diseñado con concurrencia y simplicidad operativa.
+sidebar_position: 8
+slug: /tecnologias/lenguajes/go
+---
+
+<ContentMeta area="Programación y lenguajes" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Go en 30 segundos">
+
+- **Go** es un lenguaje compilado, con tipado estático y recolector de basura, creado en Google para servicios y herramientas de infraestructura.
+- Destaca por su simplicidad, compilación rápida, binarios estáticos y concurrencia con **goroutines** y **canales**.
+- Prefiere errores como valores (`if err != nil`) y composición con interfaces implícitas en lugar de herencia.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Go">
+
+**Go** es un lenguaje de propósito general diseñado para que equipos grandes escriban software de red fiable con poca complejidad. Docker, Kubernetes y Terraform están escritos en Go.
+
+</KnowledgeBlock>
+
+## Características clave
+
+| Rasgo | En Go |
+|---|---|
+| Ejecución | compilación anticipada a un binario estático |
+| Tipos | estáticos, inferencia local (`:=`), genéricos desde 1.18 |
+| Memoria | recolector de basura de baja latencia |
+| Concurrencia | goroutines (hilos ligeros) y canales |
+| Errores | valores `error` devueltos explícitamente |
+| Herramientas | `go build`, `go test`, `go fmt`, módulos |
+
+```go
+func promedio(notas []float64) (float64, error) {
+    if len(notas) == 0 {
+        return 0, errors.New("sin notas")
+    }
+    var suma float64
+    for _, n := range notas {
+        suma += n
+    }
+    return suma / float64(len(notas)), nil
+}
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un servicio de notificaciones">
+
+Un servicio que mantiene 50 000 conexiones y reenvía avisos encaja con Go: cada conexión es una goroutine de pocos KB, el binario se despliega en una imagen mínima y arranca en milisegundos. Para un dominio con muchas reglas y jerarquías ricas, otros lenguajes ofrecen más herramientas de modelado.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Ignorar errores con `_`.
+- Lanzar goroutines sin forma de cancelarlas (`context.Context`), provocando fugas.
+- Compartir mapas entre goroutines sin sincronización.
+
+## Relaciones
+
+- **Concurrencia:** [Message Passing](/theory/programacion-lenguajes/modelos-ejecucion/message-passing/).
+- **Errores:** [Errores como valores](/theory/programacion-lenguajes/errores-excepciones/errores-como-valores/).
+
+## Fuentes
+
+- [The Go Programming Language — Documentation](https://go.dev/doc/).
+- [Effective Go](https://go.dev/doc/effective_go).

@@ -1,0 +1,113 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: tecnica
+  design_label: Control de sobrecarga
+title: "Rate limiting"
+description: "Limitar cuántas peticiones acepta un sistema por cliente y por periodo, para protegerlo del abuso y de la sobrecarga."
+sidebar_position: 3
+learning_id: design-resiliencia-rate-limiting
+learning_type: lección
+---
+
+import {briefBank} from './rate-limiting-questions';
+import {rateLimitExample} from '@site/src/data/examples/transversales';
+import TokenBucketDemo from '@site/src/components/TokenBucketDemo';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Rate limiting en 30 segundos">
+
+- El **rate limiting** fija cuántas peticiones acepta el sistema por cliente (usuario, IP, API key) en un periodo.
+- Lo que excede se rechaza con **429 Too Many Requests**, idealmente indicando cuándo reintentar.
+- Los algoritmos más usados son **cubo de fichas** (*token bucket*), ventana fija y ventana deslizante.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un script de una universidad consulta la API de progreso 300 veces por segundo para actualizar su panel. Otro cliente, por un error, reintenta sin pausa cada petición fallida. Ninguno tiene mala intención, pero entre los dos saturan la base de datos y la plataforma se vuelve lenta para todos los estudiantes.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Rate limiting">
+El **rate limiting** (limitación de tasa) controla cuántas solicitudes puede hacer cada cliente en un intervalo. Protege la capacidad compartida, reparte el acceso de forma justa y frena el abuso, como intentos masivos de contraseñas. Se aplica en el API Gateway, en un *middleware* o en el propio servicio.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant C as Cliente
+  participant L as Limitador
+  participant S as Servicio
+  C->>L: GET /progreso (ficha disponible)
+  L->>S: reenviar
+  S-->>C: 200 OK
+  C->>L: GET /progreso (sin fichas)
+  L-->>C: 429 Too Many Requests<br/>Retry-After: 2
+```
+
+| Algoritmo | Cómo funciona | Ventaja | Cuidado |
+|---|---|---|---|
+| **Cubo de fichas** (*token bucket*) | Un cubo con capacidad C se rellena a R fichas por segundo; cada petición gasta una. | Permite ráfagas cortas y controla el ritmo medio. | Hay que elegir bien C y R. |
+| **Ventana fija** | Cuenta peticiones por minuto calendario. | Muy simple. | En el borde entre dos ventanas puede pasar el doble del límite. |
+| **Ventana deslizante** | Cuenta las peticiones de los últimos 60 segundos. | Más justa que la ventana fija. | Algo más costosa de calcular. |
+| **Cubo con fuga** (*leaky bucket*) | Las peticiones entran a una cola que se vacía a ritmo constante. | Suaviza el tráfico de salida. | Añade espera en vez de rechazar. |
+
+Para que el límite sea útil, el cliente debe saber qué pasó: código **429** (RFC 6585), cabecera **`Retry-After`** y, a menudo, cabeceras con el límite y lo que queda. Con varias réplicas del servicio, el contador debe ser compartido (por ejemplo, en Redis) o el límite debe dividirse entre ellas.
+
+## Pruébalo
+
+<TokenBucketDemo />
+
+## En código
+
+
+
+<CodeLanguages
+  title="Cubo de fichas por cliente, con respuesta 429"
+  java={rateLimitExample.java}
+  typescript={rateLimitExample.typescript}
+/>
+
+Este ejemplo guarda los cubos en memoria, lo que solo es correcto con una única instancia. En producción se suele delegar en el API Gateway o en una librería que guarda el estado en Redis. También hay que limpiar los cubos de clientes inactivos para no crecer sin límite.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| La API es pública o la usan clientes que no controlas. | Es un servicio interno con un único cliente que ya regula su ritmo. |
+| Hay operaciones costosas o sensibles (inicio de sesión, exportaciones). | El problema real es de capacidad general: limitar solo esconde que faltan recursos. |
+| Quieres repartir la capacidad de forma justa entre clientes. | Un rechazo perjudica más que una espera: considera una cola o [backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/). |
+
+## Errores comunes
+
+- **Contadores por réplica** que multiplican el límite real.
+- **Rechazar sin `429` ni `Retry-After`**, de modo que los clientes reintentan de inmediato y empeoran la carga.
+- **Un solo límite global** que permite que un cliente agote la capacidad de todos.
+- **Limitar por IP** detrás de un proxy o NAT, donde muchos usuarios comparten la misma dirección.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Rate limiting">
+Ganamos **protección y reparto justo** de la capacidad, y frenamos el abuso. Pagamos con peticiones legítimas rechazadas en los picos, con estado compartido que mantener y con límites que hay que ajustar con datos reales.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Forma de:** [control de admisión](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/) y [rechazo de carga](/theory/diseno-arquitectura/tecnicas/resiliencia/rechazo-carga/).
+- **Se aplica en:** el [API Gateway](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/).
+- **Se complementa con:** [retry con backoff](/theory/diseno-arquitectura/patrones/resiliencia/retry/) del lado del cliente.
+- **Protege:** la [seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/) frente a ataques de fuerza bruta.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [RFC 6585 — 429 Too Many Requests](https://datatracker.ietf.org/doc/html/rfc6585#section-4).
+- [IETF — RateLimit header fields (borrador)](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/).
+- [Stripe — Scaling your API with rate limiters](https://stripe.com/blog/rate-limiters).
+- [Google Cloud — Rate-limiting strategies and techniques](https://cloud.google.com/architecture/rate-limiting-strategies-techniques).

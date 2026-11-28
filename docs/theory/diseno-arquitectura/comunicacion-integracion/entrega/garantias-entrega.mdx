@@ -1,0 +1,115 @@
+---
+title: Garantías de entrega y confirmaciones
+description: "Qué promete un sistema de mensajería sobre cuántas veces llega un mensaje, y cómo se combina con confirmaciones e idempotencia."
+sidebar_position: 1
+learning_id: design-tecnicas-patrones-confiabilidad-garantias-entrega
+learning_type: concepto
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: concepto
+slug: /diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega
+---
+
+import {briefBank} from './garantias-entrega-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Garantías de entrega en 30 segundos">
+
+- **Como máximo una vez:** puede perderse, nunca se duplica. **Al menos una vez:** nunca se pierde, puede duplicarse.
+- «**Exactamente una vez**» en la práctica significa *al menos una vez* + un receptor que ignora duplicados.
+- La garantía depende de **cuándo se confirma** el mensaje: antes o después de procesarlo.
+
+</KnowledgeBlock>
+
+## El problema
+
+El consumidor de certificados recibe `CursoAprobado`, genera el PDF y lo confirma al broker. Un día se cae justo después de generar el PDF y antes de confirmar. Al reiniciar, el broker le entrega el mensaje otra vez y Ana recibe dos certificados con números distintos. Otro día, el consumidor confirma primero y luego falla al generar: el certificado nunca se emite.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Garantías de entrega">
+Las **garantías de entrega** describen qué promete un sistema de mensajería sobre la llegada de cada mensaje. Dependen del broker, de cuándo el productor considera enviado el mensaje y, sobre todo, de **cuándo el consumidor lo confirma** (*ack*).
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph AMO["Como máximo una vez"]
+    A1[Recibir] --> A2[Confirmar] --> A3[Procesar]
+  end
+  subgraph ALO["Al menos una vez"]
+    B1[Recibir] --> B2[Procesar] --> B3[Confirmar]
+  end
+  A3 -. "si falla: mensaje perdido" .-> X1(( ))
+  B3 -. "si falla antes: se reentrega" .-> X2(( ))
+```
+
+| Garantía | Cómo se logra | Riesgo | Úsala para |
+|---|---|---|---|
+| **Como máximo una vez** | Confirmar al recibir, antes de procesar. | Pérdida si el proceso falla. | Métricas, telemetría, datos que se pueden perder. |
+| **Al menos una vez** | Confirmar después de procesar; el broker reentrega lo no confirmado. | Duplicados. | Casi todo lo de negocio. |
+| **Efectivamente una vez** | Al menos una vez + [receptor idempotente](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/) o transacciones del broker. | Complejidad. | Cobros, certificados, contadores. |
+
+Kafka ofrece transacciones que logran «exactamente una vez» **dentro** de Kafka (leer, procesar y escribir en otros topics). En cuanto el efecto sale de Kafka (una base de datos, un correo), vuelve a hacer falta idempotencia en el receptor.
+
+Las garantías también aplican al **productor**: confirmar el envío solo cuando el broker lo guardó (*publisher confirms* en RabbitMQ, `acks=all` en Kafka) y publicar con [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/) para no perder mensajes entre la base de datos y el broker.
+
+
+
+## La configuración que suele convenir
+
+Para eventos de negocio en la plataforma:
+
+- **Productor:** escribir el evento en la outbox dentro de la transacción del cambio; un relé lo publica con confirmación del broker.
+- **Broker:** colas o topics **durables** y mensajes **persistentes**, con réplicas. Ver [persistencia de mensajes](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/persistencia-mensajes/).
+- **Consumidor:** confirmar **después** de procesar, con reintentos limitados y una [DLQ](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/) para los que siempre fallan.
+- **Receptor:** idempotente, registrando el id de cada mensaje procesado en la misma transacción que su efecto.
+
+```java
+// RabbitMQ: confirmación manual tras procesar
+@RabbitListener(queues = "certificados", ackMode = "MANUAL")
+void manejar(CursoAprobado e, Channel canal, @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws IOException {
+  certificados.emitirSiNoExiste(e.inscripcionId(), e.eventoId());   // idempotente
+  canal.basicAck(tag, false);                                       // recién ahora
+}
+```
+
+## Cómo elegir
+
+| Si perder un mensaje… | Usa… |
+|---|---|
+| No importa (una métrica de uso). | Como máximo una vez: es lo más barato. |
+| Es inaceptable, y repetir el efecto es inofensivo. | Al menos una vez. |
+| Es inaceptable, y repetir el efecto es dañino (cobrar, emitir). | Al menos una vez con receptor idempotente. |
+
+## Errores comunes
+
+- **Creer que el broker garantiza «exactamente una vez»** hasta la base de datos.
+- **Confirmar antes de procesar** por comodidad.
+- **Colas no durables** o mensajes no persistentes para datos de negocio.
+- **Reintentos infinitos** sin DLQ, que bloquean la cola con un mensaje venenoso.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Garantías de entrega">
+Más garantías significan **más coordinación**: confirmaciones, persistencia, deduplicación. Menos garantías son más rápidas y simples, pero aceptan pérdidas o duplicados.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se completa con:** [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/) y [deduplicación](/theory/diseno-arquitectura/tecnicas/confiabilidad/deduplicacion/).
+- **Del lado del productor:** [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+- **Para los fallos persistentes:** [DLQ](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/).
+- **Se apoya en:** [persistencia de mensajes](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/persistencia-mensajes/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [RabbitMQ — Consumer Acknowledgements and Publisher Confirms](https://www.rabbitmq.com/docs/confirms).
+- [Apache Kafka — semántica de entrega](https://kafka.apache.org/documentation/#semantics).
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003. [Catálogo en línea](https://www.enterpriseintegrationpatterns.com/patterns/messaging/).

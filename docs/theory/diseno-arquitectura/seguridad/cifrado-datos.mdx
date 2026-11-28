@@ -1,0 +1,111 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/seguridad/cifrado-datos
+title: "Cifrado de datos almacenados"
+description: "Cifrar los datos en disco y, para los más sensibles, en la aplicación, gestionando bien las claves."
+sidebar_position: 10
+learning_id: design-tecnicas-seguridad-cifrado-datos
+learning_type: técnica
+---
+
+import {briefBank} from './cifrado-datos-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Cifrado de datos almacenados en 30 segundos">
+
+- El cifrado en reposo protege los datos si alguien obtiene **el disco, la copia o el archivo**, no si entra por la aplicación.
+- Hay niveles: **disco o base** (transparente), **campo** (la aplicación cifra datos concretos) y **extremo a extremo**.
+- Lo difícil no es cifrar sino **gestionar las claves**: dónde viven, quién las usa, cómo se rotan.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma guarda datos de salud de estudiantes con necesidades educativas especiales para adaptar evaluaciones. La base está cifrada en disco por el proveedor de nube, y el equipo cree que eso basta. Pero cualquier persona con acceso de lectura a la base (soporte, un reporte, una consulta con inyección) ve los diagnósticos en texto claro: el cifrado de disco solo protege del robo del disco.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Cifrado de datos almacenados">
+El **cifrado de datos en reposo** transforma los datos almacenados para que sean ilegibles sin la clave. Se suele aplicar con **cifrado de sobre** (*envelope encryption*): los datos se cifran con una **clave de datos**, y esa clave se cifra con una **clave maestra** que nunca sale de un servicio de gestión de claves (KMS) o un HSM.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  KMS["KMS<br/>clave maestra (no sale)"] -->|"cifra/descifra"| DK["Clave de datos<br/>(cifrada junto al dato)"]
+  DK -->|"AES-256-GCM"| C["Diagnóstico cifrado<br/>en la columna"]
+```
+
+| Nivel | Protege de | No protege de | Esfuerzo |
+|---|---|---|---|
+| **Disco / almacenamiento** | Robo de discos, copias físicas. | Cualquiera con acceso a la base o la aplicación. | Casi nulo (activar en la nube). |
+| **Base de datos (TDE)** | Lo anterior y archivos de la base copiados. | Usuarios de la base. | Bajo. |
+| **Campo, en la aplicación** | Lo anterior, lectores de la base, copias y logs de consultas. | Quien comprometa la aplicación con acceso al KMS. | Medio: no se puede buscar ni ordenar por el campo cifrado. |
+| **Extremo a extremo** | Incluso al propio servicio. | El dispositivo del usuario. | Alto. |
+
+Buenas prácticas: usar **AES-256-GCM** u otro cifrado autenticado a través de una librería de alto nivel (Tink, AWS Encryption SDK), no primitivas a mano; claves en **KMS** con permisos mínimos y registro de uso; **rotación** de la clave maestra (el KMS conserva las anteriores para descifrar); y para buscar por un campo cifrado (el RUT), guardar aparte un **hash con clave** (HMAC) del valor normalizado.
+
+
+
+## Cifrado de un campo con Tink y KMS
+
+```java
+// La clave de datos está envuelta por una clave del KMS; Tink hace el cifrado de sobre.
+Aead claveMaestra = new AwsKmsClient()
+    .withDefaultCredentials()
+    .getAead("aws-kms://arn:aws:kms:sa-east-1:…:key/plataforma-salud");
+Aead aead = KmsEnvelopeAead.create(PredefinedAeadParameters.AES256_GCM, claveMaestra);
+
+byte[] cifrado = aead.encrypt(diagnostico.getBytes(UTF_8),
+                              estudianteId.getBytes(UTF_8));   // dato asociado: liga el texto a su fila
+
+String claro = new String(aead.decrypt(cifrado, estudianteId.getBytes(UTF_8)), UTF_8);
+```
+
+El **dato asociado** (el id del estudiante) impide que alguien con acceso a la base copie el diagnóstico cifrado de una fila a otra: al descifrarlo con otro id, la verificación falla.
+
+La política de IAM permite usar la clave del KMS solo al servicio de adaptaciones, no a la API general ni a los reportes. Así, aunque un reporte lea la tabla, ve bytes cifrados.
+
+## Qué nivel necesitas
+
+| Si los datos son… | Usa al menos… |
+|---|---|
+| Cualquier dato en la nube. | Cifrado de disco (suele venir por defecto). |
+| Personales sensibles (salud, financieros, RUT con datos asociados). | Cifrado de campo con KMS. |
+| Tan sensibles que ni el operador debe verlos. | Extremo a extremo. |
+
+## Errores comunes
+
+- **Creer que el cifrado de disco protege** de quien accede por la aplicación.
+- **Claves junto a los datos**, en la misma base o en el código.
+- **Implementar el cifrado a mano** (modo ECB, IV repetidos).
+- **Sin plan de rotación** ni de pérdida de claves.
+- **Cifrar todo a nivel de campo**, perdiendo búsquedas sin necesidad.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Cifrado de datos almacenados">
+Ganamos **datos ilegibles** para quien los obtenga fuera del camino autorizado. Pagamos con gestión de claves, pérdida de búsquedas y ordenación sobre los campos cifrados y algo de latencia por las llamadas al KMS.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **En tránsito:** [TLS](/theory/diseno-arquitectura/tecnicas/seguridad/tls/).
+- **Claves en:** [gestión de secretos](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-secretos/).
+- **No reemplaza:** [control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/).
+- **Principio:** [defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [OWASP — Cryptographic Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html).
+- [Google — Tink](https://developers.google.com/tink).
+- [AWS KMS — Envelope encryption](https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html#enveloping).
+- [NIST SP 800-57 — Key Management](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final).

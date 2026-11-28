@@ -1,0 +1,104 @@
+---
+title: "Ley de Demeter"
+description: "Hablar solo con los colaboradores directos y no navegar por el interior de otros objetos."
+sidebar_position: 6
+learning_id: design-principios-ley-demeter
+learning_type: lección
+---
+
+import {briefBank} from './ley-demeter-questions';
+import {demeterExample} from '@site/src/data/examples/codigo';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Ley de Demeter en 30 segundos">
+
+- Un método solo debería usar a sus colaboradores directos: él mismo, sus parámetros, sus campos y lo que crea.
+- Las cadenas como `a.getB().getC().getD()` acoplan el código a la estructura interna de muchos objetos.
+- En vez de navegar hasta el dato, pide al colaborador lo que necesitas («dime, no preguntes»).
+
+</KnowledgeBlock>
+
+## El problema
+
+El servicio de certificados necesita el idioma preferido de Ana para generar el PDF y escribe:
+
+```java
+String idioma = inscripcion.getEstudiante().getCuenta().getPreferencias().getIdioma();
+```
+
+Funciona. Pero ahora el servicio depende de cuatro clases y de cómo se conectan. Cuando el equipo de cuentas mueve las preferencias a un servicio aparte, hay que buscar y cambiar cada cadena como esta en toda la plataforma.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Ley de Demeter">
+La **Ley de Demeter** (o principio del menor conocimiento) dice que un método de un objeto solo debería invocar métodos de: el propio objeto, sus parámetros, los objetos que crea y sus campos. Se formuló en 1987 en el proyecto Demeter de la Northeastern University. En resumen: habla con tus amigos, no con los amigos de tus amigos.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  S[ServicioCertificados] -->|conoce| I[Inscripcion]
+  I --> E[Estudiante]
+  E --> C[Cuenta]
+  C --> P[Preferencias]
+  S -. "cadena: también conoce" .-> E
+  S -. " " .-> C
+  S -. " " .-> P
+```
+
+Hay dos salidas habituales. La primera es **pedir en lugar de navegar**: la inscripción ofrece `idiomaDelEstudiante()` y oculta cómo lo obtiene. La segunda, a menudo mejor, es **recibir lo que necesitas**: el servicio recibe el idioma como parámetro y deja de conocer la inscripción.
+
+No se trata de contar puntos. `cursos.stream().filter(...).map(...)` encadena operaciones sobre el mismo flujo de valores y no navega por el interior de otros objetos. Tampoco aplica igual a estructuras de datos puras (DTO, JSON de una API): ahí leer campos anidados es su razón de existir.
+
+## En código
+
+
+
+<CodeLanguages
+  title="De una cadena de getters a pedir lo que se necesita"
+  java={demeterExample.java}
+  typescript={demeterExample.typescript}
+/>
+
+La opción 2 tiene un beneficio extra: `emitir` se prueba con un objeto de tres campos, sin construir una inscripción, un estudiante, una cuenta y unas preferencias.
+
+Aplicar la ley de forma mecánica tiene un coste: si `Inscripcion` termina con veinte métodos que solo reenvían datos de otras clases, se convierte en un [intermediario](/theory/diseno-arquitectura/codigo/code-smells/) sin responsabilidad propia. Lo que importa es reducir el conocimiento que cada parte tiene de las demás.
+
+## Cuándo aplicarla y cuándo relajarla
+
+| Aplícala cuando… | Relájala cuando… |
+|---|---|
+| Un método navega por el interior de objetos de otros módulos. | Trabajas con estructuras de datos puras (DTO, JSON, configuración). |
+| Las mismas cadenas se repiten en muchos lugares. | Encadenas operaciones de una API fluida (`stream`, *builders*, consultas). |
+| Quieres que un cambio interno en un módulo no se propague. | Cumplirla obligaría a llenar una clase de métodos de reenvío sin sentido. |
+
+## Errores comunes
+
+- **Contar puntos** en lugar de analizar qué estructura se está conociendo.
+- **Crear métodos de reenvío para todo**, lo que produce intermediarios sin propósito.
+- **Esconder la cadena en una variable intermedia**, que mantiene el mismo acoplamiento.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Ley de Demeter">
+Ganamos **bajo acoplamiento**: los cambios internos de un objeto no se propagan a quienes lo usan. Pagamos con más métodos en las clases intermedias y, si se exagera, con delegaciones que no aportan nada.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Concreta:** [Bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/) y [encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/).
+- **Olores que señala:** cadenas de mensajes y envidia de funcionalidad, en [code smells](/theory/diseno-arquitectura/codigo/code-smells/).
+- **Se aplica con:** [Facade](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/facade/), que ofrece un único punto de contacto.
+- **En tensión con:** el olor «intermediario» cuando se aplica en exceso.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Karl Lieberherr, Ian Holland y Arthur Riel, «Object-Oriented Programming: An Objective Sense of Style», OOPSLA, 1988. [Página del proyecto Demeter](https://www.ccs.neu.edu/home/lieber/LoD.html).
+- [Martin Fowler — TellDontAsk](https://martinfowler.com/bliki/TellDontAsk.html).
+- Andrew Hunt y David Thomas, *The Pragmatic Programmer*, 20.ª aniversario, Addison-Wesley, 2019, tema 28: «Decoupling».

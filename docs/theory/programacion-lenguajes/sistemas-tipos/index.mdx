@@ -1,15 +1,32 @@
 ---
-title: Type Systems
+title: Sistemas de tipos
 description: Reglas que clasifican valores y restringen operaciones en los programas.
-sidebar_position: 2
+sidebar_position: 3
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Type Systems
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Sistemas de tipos"
+  description="Reglas que clasifican valores y restringen operaciones en los programas."
+/>
 
-Un sistema de tipos clasifica expresiones y determina qué operaciones son válidas, durante la compilación, la ejecución o ambas.
+<ContentMeta area="Programación y lenguajes" type="índice" />
 
+Un **sistema de tipos** clasifica los valores y las expresiones de un programa para impedir operaciones sin sentido, como sumar una fecha y un estudiante. Además de prevenir errores, los tipos **documentan** la intención y permiten que las herramientas ayuden a escribir y cambiar el código.
 
-<SidebarCards />
+Las páginas recorren de lo simple a lo expresivo: tipos primitivos, tipos compuestos, subtipado, genéricos e inferencia.
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Tipos primitivos](/theory/programacion-lenguajes/sistemas-tipos/tipos-primitivos/) | Tipos básicos proporcionados directamente por un lenguaje. |
+| [Tipos compuestos](/theory/programacion-lenguajes/sistemas-tipos/tipos-compuestos/) | Tipos formados combinando otros tipos para representar estructuras más ricas. |
+| [Inferencia de tipos](/theory/programacion-lenguajes/sistemas-tipos/inferencia-tipos/) | Deducción automática de tipos a partir del uso de las expresiones. |
+| [Genéricos](/theory/programacion-lenguajes/sistemas-tipos/genericos/) | Abstracciones parametrizadas por tipos para reutilizar código con seguridad. |
+| [Subtipado](/theory/programacion-lenguajes/sistemas-tipos/subtipado/) | Relación que permite usar un valor de un tipo donde se espera otro compatible. |
+
+Cuándo se comprueban los tipos (estático o dinámico) y cuánto se convierten implícitamente (fuerte o débil) se trata en [Lenguajes](/theory/programacion-lenguajes/lenguajes/).

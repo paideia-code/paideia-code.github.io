@@ -1,15 +1,31 @@
 ---
 title: Prácticas de testing
 description: Técnicas para diseñar, mantener y automatizar pruebas.
-sidebar_position: 4
+sidebar_position: 3
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Prácticas de testing
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Prácticas de testing"
+  description="Técnicas para diseñar, mantener y automatizar pruebas."
+/>
 
-Estas prácticas conectan diseño, feedback automatizado y mantenimiento de una suite de pruebas útil.
+<ContentMeta area="Testing y calidad" type="índice" />
 
+Escribir pruebas útiles es una habilidad de diseño. Estas prácticas cubren **cuándo** se escriben las pruebas (TDD), **cómo** se expresan en el lenguaje del negocio (BDD), **cómo** se aíslan las dependencias (dobles de prueba), cómo verificar la **estructura** del sistema, cómo **generar** casos automáticamente y cómo **automatizar** su ejecución.
 
-<SidebarCards />
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [TDD](/theory/testing-calidad/practicas/tdd/) | Desarrollo guiado por pruebas automatizadas. |
+| [BDD](/theory/testing-calidad/practicas/bdd/) | Desarrollo guiado por comportamiento compartido y observable. |
+| [Dobles de prueba](/theory/testing-calidad/practicas/test-doubles/) | Sustitutos controlados usados durante una prueba. |
+| [Mocks, stubs y spies](/theory/testing-calidad/practicas/mocks-stubs-spies/) | Variantes de sustitutos con distintos objetivos de prueba. |
+| [Pruebas de arquitectura](/theory/testing-calidad/practicas/pruebas-arquitectura/) | Verificación automatizada de reglas estructurales del sistema. |
+| [Property-based testing](/theory/testing-calidad/practicas/property-based-testing/) | Pruebas que generan entradas para comprobar propiedades generales. |
+| [Automatización de pruebas](/theory/testing-calidad/practicas/automatizacion/) | Ejecución repetible de comprobaciones de calidad. |
+

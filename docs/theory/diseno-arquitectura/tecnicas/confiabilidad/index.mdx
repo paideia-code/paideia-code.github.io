@@ -1,21 +1,16 @@
 ---
-title: Técnicas de confiabilidad
-description: Técnicas para procesar operaciones de forma segura y evitar efectos duplicados.
-sidebar_position: 2
+title: "Técnicas y patrones de confiabilidad"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-# Técnicas de confiabilidad
+[Consultar Técnicas y patrones de confiabilidad](/theory/diseno-arquitectura/datos-consistencia/).
 
-import SidebarCards from '@site/src/components/SidebarCards';
-
-La [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) es el atributo superior de esta familia. Estas técnicas aplican principios de confiabilidad para procesar operaciones de forma segura y evitar efectos duplicados, como idempotency key, deduplicación y reintentos seguros.
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Se relaciona con el atributo de [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) y los patrones de [integración y mensajería](/theory/diseno-arquitectura/patrones/integracion-mensajeria/) y [confiabilidad y consistencia](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/).
+<BrowserOnly>
+  {() => <Redirect to="/theory/diseno-arquitectura/datos-consistencia/" />}
+</BrowserOnly>

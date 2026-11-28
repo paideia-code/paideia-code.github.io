@@ -1,0 +1,123 @@
+---
+title: Mapeo y normalización de datos
+description: "Llevar datos que llegan en formas distintas (RUT con o sin puntos, nombres en mayúsculas, monedas) a una representación única y comparable."
+sidebar_position: 5
+learning_id: design-tecnicas-patrones-interoperabilidad-mapeo-normalizacion
+learning_type: técnica
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas-patrones/interoperabilidad/mapeo-normalizacion
+---
+
+import {briefBank} from './mapeo-normalizacion-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Mapeo y normalización de datos en 30 segundos">
+
+- Los mismos datos llegan en **formas distintas**: `12.345.678-5`, `12345678-5`, `123456785`.
+- **Normalizar** es convertirlos a una forma canónica al entrar, para comparar, buscar y deduplicar sin errores.
+- **Mapear** es relacionar identificadores o códigos de un sistema con los de otro, con tablas explícitas.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma recibe estudiantes desde el formulario web, desde el ERP de cada universidad y desde una planilla que suben los profesores. Ana aparece tres veces: como `12.345.678-5` con «Ana Pérez», como `123456785` con «ANA PEREZ» y como `12345678-5` con «Ana Pérez » (con un espacio). El sistema cree que son tres personas distintas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Mapeo y normalización de datos">
+La **normalización de datos** transforma valores equivalentes a una única representación canónica. El **mapeo** relaciona conceptos o identificadores de un sistema con los de otro. Ambos ocurren en los límites del sistema, antes de que los datos se guarden o se comparen.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  A["12.345.678-5"] --> N["Normalizar RUT"]
+  B["123456785"] --> N
+  C["12345678-5"] --> N
+  N --> R["12345678-5<br/>(forma canónica)"]
+```
+
+| Tipo de dato | Forma canónica sugerida | Cuidado |
+|---|---|---|
+| RUT | Sin puntos, con guion, dígito verificador en mayúscula: `12345678-K`. | Validar el dígito verificador. |
+| Correo | Minúsculas, sin espacios. | No quitar puntos ni `+`: algunos proveedores los distinguen. |
+| Nombres | Conservar el original para mostrar; guardar una versión para buscar (minúsculas, sin tildes, espacios simples). | Nunca «corregir» el nombre que el usuario escribió. |
+| Fechas y horas | ISO 8601 en UTC; la zona horaria original aparte si importa. | `15/03/2026` puede ser marzo o un error de formato. |
+| Montos | Entero en la unidad mínima (centavos) + código de moneda ISO 4217. | Nunca `double` para dinero. |
+| Teléfonos | E.164: `+56912345678`. | — |
+
+La regla de oro: **normalizar en el límite**, al entrar, una sola vez y con una función compartida. Si cada consulta normaliza a su manera, los datos guardados quedan mezclados.
+
+
+
+## Una función de normalización compartida
+
+```ts
+export function normalizarRut(entrada: string): string {
+  const limpio = entrada.replace(/[.\s-]/g, '').toUpperCase();
+  const cuerpo = limpio.slice(0, -1);
+  const dv = limpio.slice(-1);
+  if (!/^\d{7,8}$/.test(cuerpo) || dv !== digitoVerificador(cuerpo)) {
+    throw new RutInvalido(entrada);
+  }
+  return `${cuerpo}-${dv}`;
+}
+
+function digitoVerificador(cuerpo: string): string {
+  let suma = 0, factor = 2;
+  for (const d of [...cuerpo].reverse()) {
+    suma += Number(d) * factor;
+    factor = factor === 7 ? 2 : factor + 1;
+  }
+  const r = 11 - (suma % 11);
+  return r === 11 ? '0' : r === 10 ? 'K' : String(r);
+}
+
+export const claveBusqueda = (nombre: string) =>
+  nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+```
+
+En la base de datos, una restricción `UNIQUE` sobre el RUT normalizado impide que vuelvan a aparecer duplicados, y una columna generada con la clave de búsqueda permite indexarla.
+
+## Dónde aplicarlo
+
+| Aplícalo en… | Para… |
+|---|---|
+| La entrada de formularios, APIs e importaciones. | Que lo guardado ya esté en forma canónica. |
+| La integración con otros sistemas. | Comparar y deduplicar entidades que vienen de fuentes distintas. |
+| Las búsquedas. | Encontrar «Pérez» al buscar «perez». |
+
+## Errores comunes
+
+- **Normalizar en cada consulta** en lugar de al guardar.
+- **Perder el valor original** que el usuario escribió (nombres, direcciones).
+- **Usar `double` para montos** o guardar fechas sin zona horaria.
+- **Reglas de normalización distintas** en cada servicio.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Mapeo y normalización de datos">
+Ganamos **datos comparables**, menos duplicados y búsquedas confiables. Pagamos con reglas que hay que definir, compartir y aplicar en cada entrada, y con migraciones para limpiar los datos ya guardados.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se aplica en la:** [validación en los límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/).
+- **Lo usa el:** [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/).
+- **Facilita la:** [deduplicación](/theory/diseno-arquitectura/tecnicas/confiabilidad/deduplicacion/).
+- **Se protege con:** [restricciones de integridad](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [ISO 8601 — fechas y horas](https://www.iso.org/iso-8601-date-and-time-format.html).
+- [ISO 4217 — códigos de moneda](https://www.iso.org/iso-4217-currency-codes.html).
+- [Unicode — normalización (UAX #15)](https://unicode.org/reports/tr15/).

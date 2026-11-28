@@ -1,0 +1,45 @@
+---
+title: Web
+description: Aplicaciones web y sus responsabilidades de cliente, servidor e integración.
+sidebar_position: 1
+slug: /desarrollo-software/tipos-aplicaciones/web/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Web"
+  description="Aplicaciones web y sus responsabilidades de cliente, servidor e integración."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" type="índice" />
+
+Una **aplicación web** reparte su trabajo entre un **cliente** (el navegador, que muestra la interfaz) y un **servidor** (que guarda los datos y aplica las reglas), comunicados por HTTP. Esta separación define casi todas sus decisiones: qué se calcula en cada lado, qué se puede confiar al cliente (nada que importe para la seguridad) y cómo se acuerda el formato de los datos.
+
+```mermaid
+flowchart LR
+  N[Navegador: HTML, CSS, JS] -->|HTTPS + JSON| A[API / backend]
+  A --> D[(Base de datos)]
+  A --> W[Workers]
+```
+
+Los tres grupos siguen esa división: [Frontend](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/), [Backend](/theory/desarrollo-software/tipos-aplicaciones/web/backend/) y las [Web APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/) que los conectan.
+
+<KnowledgeBlock kind="decision" title="Dónde se genera el HTML">
+
+- **Renderizado en el servidor (SSR / multipágina):** HTML listo en la primera respuesta; bueno para contenido y SEO.
+- **Aplicación de una sola página (SPA):** el navegador construye la interfaz con JavaScript; buena para interfaces muy interactivas.
+- **Híbridos y generación estática:** combinan HTML inicial del servidor con interactividad en el cliente.
+
+</KnowledgeBlock>
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Backend →](/theory/desarrollo-software/tipos-aplicaciones/web/backend/) | Servicios, datos y operación del lado servidor. |
+| [Frontend →](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/) | Interfaces que ejecutan en el navegador y otros clientes. |
+| [Web APIs →](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/) | Contratos, REST, GraphQL, gRPC, SOAP, OpenAPI y evolución de APIs web. |
+

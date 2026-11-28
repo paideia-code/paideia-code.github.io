@@ -1,15 +1,41 @@
 ---
 title: Paradigmas
 description: Modelos de pensamiento y organización para expresar programas.
-sidebar_position: 3
+sidebar_position: 2
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Paradigmas
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Paradigmas"
+  description="Modelos de pensamiento y organización para expresar programas."
+/>
 
-Un paradigma de programación ofrece conceptos y restricciones que orientan cómo se descompone y expresa una solución.
+<ContentMeta area="Programación y lenguajes" type="índice" />
 
+Un **paradigma** es una forma de pensar la estructura de un programa: como una secuencia de órdenes que cambian el estado, como objetos que colaboran, como funciones que transforman valores, o como hechos y reglas de los que se deduce una respuesta.
 
-<SidebarCards />
+Los paradigmas no compiten: la mayoría de los lenguajes actuales son [multiparadigma](/theory/programacion-lenguajes/lenguajes/multiparadigma/) y un mismo sistema combina varios. Conocerlos te da más herramientas para elegir la forma más clara de expresar cada parte.
+
+| Paradigma | Unidad principal | Pregunta que responde |
+|---|---|---|
+| Imperativo | instrucción que cambia estado | ¿qué pasos sigo? |
+| Declarativo | descripción del resultado | ¿qué quiero obtener? |
+| Orientado a objetos | objeto con estado y comportamiento | ¿quién es responsable de qué? |
+| Funcional | función pura y valor inmutable | ¿cómo transformo estos datos? |
+| Lógico | hechos y reglas | ¿qué puedo deducir? |
+| Orientado a aspectos | aspecto transversal | ¿cómo aplico esto en todas partes sin repetirlo? |
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Programación imperativa](/theory/programacion-lenguajes/paradigmas/imperativo/) | Paradigma que expresa cambios de estado mediante instrucciones y secuencias. |
+| [Programación declarativa](/theory/programacion-lenguajes/paradigmas/declarativo/) | Paradigma que expresa qué resultado se desea sin detallar todos los pasos. |
+| [Orientación a objetos](/theory/programacion-lenguajes/paradigmas/orientacion-objetos/) | Paradigma que organiza comportamiento y estado alrededor de objetos. |
+| [Programación funcional](/theory/programacion-lenguajes/paradigmas/funcional/) | Paradigma basado en funciones, composición e inmutabilidad. |
+| [Programación lógica](/theory/programacion-lenguajes/paradigmas/logico/) | Paradigma que expresa hechos, reglas y relaciones para obtener deducciones. |
+| [Programación orientada a aspectos](/theory/programacion-lenguajes/paradigmas/aspect-oriented-programming/) | Paradigma para modularizar comportamientos transversales mediante aspectos. |
+

@@ -1,0 +1,66 @@
+---
+title: SVG
+description: Formato vectorial basado en XML para gráficos escalables.
+sidebar_position: 3
+slug: /datos-comunicacion/web-presentacion/svg
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="SVG en 30 segundos">
+
+- **SVG** describe gráficos vectoriales con XML: formas, trazos, texto y degradados que se ven nítidos a cualquier tamaño.
+- Es ideal para iconos, logotipos, diagramas y gráficos de datos; para fotografías se usan formatos de mapa de bits.
+- Al estar en el DOM, se puede estilar con CSS, animar y hacer accesible.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="SVG">
+
+**SVG** (Scalable Vector Graphics) es un formato del W3C para gráficos bidimensionales definidos por geometría en lugar de píxeles. Puede incrustarse en HTML o usarse como imagen.
+
+</KnowledgeBlock>
+
+## Ejemplo
+
+```html
+<svg viewBox="0 0 100 10" role="img" aria-labelledby="t">
+  <title id="t">Progreso del curso: 70 %</title>
+  <rect width="100" height="10" rx="5" fill="#e5e7eb" />
+  <rect width="70" height="10" rx="5" fill="currentColor" />
+</svg>
+```
+
+| Uso | Forma de incluirlo |
+|---|---|
+| Icono que hereda el color del texto | SVG en línea con `fill="currentColor"` |
+| Imagen independiente | `img src="logo.svg"` con `alt` |
+| Gráfico interactivo | SVG en línea manipulado con JavaScript |
+
+El atributo `viewBox` define el sistema de coordenadas: el dibujo se escala al tamaño que le dé el CSS.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una barra de progreso accesible">
+
+La barra de progreso es una imagen PNG sin texto alternativo: un lector de pantalla no informa nada y en pantallas de alta densidad se ve borrosa. En SVG con `title` y `role="img"`, se ve nítida y se anuncia como «Progreso del curso: 70 %».
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- SVG de usuarios sin sanear: puede contener scripts.
+- Iconos sin nombre accesible o, si son decorativos, sin `aria-hidden="true"`.
+- Exportaciones de editores con miles de nodos innecesarios.
+
+## Relaciones
+
+- **Formato base:** [XML](/theory/datos-comunicacion/representacion-datos/xml/).
+- **En el DOM:** [DOM](/theory/datos-comunicacion/web-presentacion/dom/).
+
+## Fuentes
+
+- [W3C — SVG 2](https://www.w3.org/TR/SVG2/).
+- [MDN — SVG](https://developer.mozilla.org/es/docs/Web/SVG).

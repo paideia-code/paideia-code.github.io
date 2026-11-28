@@ -1,0 +1,28 @@
+---
+title: Diseño de módulos y paquetes
+description: "Agrupar clases en paquetes y módulos con dependencias que se puedan entender y cambiar."
+sidebar_position: 5
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Diseño de módulos y paquetes"
+  description="Agrupar clases en paquetes y módulos con dependencias que se puedan entender y cambiar."
+/>
+
+Entre la clase y la aplicación completa hay un nivel que suele pasarse por alto: cómo agrupamos el código en paquetes o módulos y qué dependencias permitimos entre ellos. Un buen diseño de clases puede perderse si los paquetes forman ciclos o si todo depende de un módulo que cambia cada semana.
+
+Esta sección cubre los dos criterios básicos para cortar el código (por capa técnica o por funcionalidad) y los principios de cohesión y acoplamiento de paquetes.
+
+## Temas
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Organización horizontal](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/horizontal-slicing/) | Organización de código | Agrupar el código por tipo técnico (controladores, servicios, repositorios): fácil de empezar, pero dispersa cada funcionalidad. |
+| [Vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/) | Organización de código | Agrupar el código por funcionalidad o capacidad de negocio, con todo lo necesario para ella junto y un límite claro hacia el resto. |
+| [Cohesión de paquetes: REP, CCP y CRP](/theory/diseno-arquitectura/modulos/cohesion-paquetes/) | Principio de paquetes | Tres principios para decidir qué clases van juntas en un mismo paquete o módulo: REP, CCP y CRP. |
+| [Acoplamiento de paquetes: ADP, SDP y SAP](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/) | Principio de paquetes | Tres principios para decidir cómo pueden depender los paquetes entre sí: ADP, SDP y SAP. |
+| [Métricas de estabilidad y abstracción](/theory/diseno-arquitectura/modulos/metricas-paquetes/) | Métrica | Medir cuán estable y cuán abstracto es un paquete para detectar los que serán difíciles de cambiar. |

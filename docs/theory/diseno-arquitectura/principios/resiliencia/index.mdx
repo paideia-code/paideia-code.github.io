@@ -1,23 +1,23 @@
 ---
-title: Principios de resiliencia
-description: Principios para orientar la respuesta del sistema ante fallos, degradación y recuperación.
-sidebar_position: 3
+title: "Principios de resiliencia"
+description: "Contener fallos y recuperar el trabajo sin agravar el problema."
+sidebar_position: 9
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Principios de resiliencia"
+  description="Contener fallos y recuperar el trabajo sin agravar el problema."
+/>
 
-# Principios de resiliencia
+La [resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/) parte de reconocer que las dependencias pueden fallar. Estos principios ayudan a preparar una respuesta y evitar que un fallo se extienda al resto del sistema.
 
-La [resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/) es el atributo superior de esta familia. Sus principios orientan la respuesta del sistema ante fallos, degradación y recuperación.
+| Entrada | Aporte y relaciones |
+|---|---|
+| [Diseñar para el fallo](/theory/diseno-arquitectura/principios/resiliencia/disenar-para-el-fallo/) | Anticipar fallos relevantes y preparar una respuesta que conserve operaciones útiles. |
+| [Limitar la propagación de fallos y el consumo de recursos](/theory/diseno-arquitectura/principios/resiliencia/limitar-propagacion-fallos/) | Evitar que una dependencia degradada consuma los recursos del resto del sistema. |
 
-Esta categoría conserva únicamente principios de resiliencia. Las formas concretas de contener fallos, limitar esperas y regular carga están en las [técnicas de resiliencia](/theory/diseno-arquitectura/tecnicas/resiliencia/).
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-La resiliencia se relaciona con la [confiabilidad](/theory/diseno-arquitectura/principios/confiabilidad/) y se concreta mediante las [técnicas de resiliencia](/theory/diseno-arquitectura/tecnicas/resiliencia/) y los [patrones de resiliencia](/theory/diseno-arquitectura/patrones/resiliencia/).
+Aplica estos criterios con las [técnicas y patrones de resiliencia](/theory/diseno-arquitectura/resiliencia/).

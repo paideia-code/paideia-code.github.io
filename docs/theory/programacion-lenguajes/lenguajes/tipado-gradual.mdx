@@ -1,11 +1,60 @@
 ---
 title: Tipado gradual
 description: Combinación de comprobaciones estáticas y dinámicas en un mismo lenguaje.
-sidebar_position: 6
+sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Tipado gradual
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-El tipado gradual permite combinar partes anotadas y comprobadas estáticamente con otras cuya comprobación se realiza durante la ejecución.
+<KnowledgeBlock kind="summary" title="Tipado gradual en 30 segundos">
 
+- El **tipado gradual** permite mezclar código con tipos y sin tipos en un mismo programa.
+- Se puede empezar dinámico y añadir anotaciones poco a poco donde más aporten.
+- Ejemplos: TypeScript sobre JavaScript, *type hints* de Python con mypy o Pyright, Sorbet en Ruby.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Tipado gradual">
+
+Un sistema de **tipado gradual** introduce un tipo «desconocido» (`any` en TypeScript, `Any` en Python) compatible con todos los demás. El comprobador verifica las partes anotadas y confía en las que no lo están.
+
+</KnowledgeBlock>
+
+## Cómo se adopta
+
+1. Activar el comprobador sin exigir anotaciones.
+2. Anotar primero los **límites**: funciones públicas, modelos de datos, respuestas de APIs.
+3. Endurecer la configuración por módulos (`strict` en TypeScript, `--strict` en mypy).
+4. Prohibir `any` implícito en el código nuevo.
+
+```python
+def promedio(notas: list[float]) -> float:
+    return sum(notas) / len(notas)
+```
+
+En Python, las anotaciones **no se comprueban al ejecutar**: el intérprete las ignora, y es el comprobador estático el que las usa. En TypeScript, los tipos desaparecen al compilar a JavaScript.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Migrar un servicio de JavaScript a TypeScript">
+
+Un servicio de 30 000 líneas no puede reescribirse de golpe. Se renombran los archivos a `.ts` con `allowJs`, se tipan primero los modelos (`Curso`, `Inscripcion`) y los clientes de APIs, y se activa `strict` carpeta por carpeta. Cada paso aporta garantías sin detener la entrega.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Llenar el código de `any` para que compile: se obtiene la ceremonia sin las garantías.
+- Confiar en los tipos de datos externos sin validarlos en tiempo de ejecución.
+
+## Relaciones
+
+- **Ejemplo principal:** [TypeScript](/theory/tecnologias/lenguajes/typescript/).
+- **Contexto:** [Tipado estático y dinámico](/theory/programacion-lenguajes/lenguajes/tipado-estatico-dinamico/).
+
+## Fuentes
+
+- Siek y Taha, «Gradual Typing for Functional Languages», *Scheme and Functional Programming Workshop*, 2006.
+- [Python — typing](https://docs.python.org/3/library/typing.html) y [mypy](https://mypy.readthedocs.io/).

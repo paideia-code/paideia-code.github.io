@@ -1,0 +1,122 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Factory Method"
+description: "Delegar en una subclase o implementación la decisión de qué objeto concreto crear."
+sidebar_position: 1
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/factory-method
+learning_id: design-patrones-mantenibilidad-factory-method
+learning_type: patrón
+---
+
+import {briefBank} from './factory-method-questions';
+import {factoryMethodExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" topics={['Creacional']} />
+
+<KnowledgeBlock kind="summary" title="Factory Method en 30 segundos">
+
+- Una operación necesita crear un objeto, pero el tipo exacto depende del contexto.
+- Se define un método «fábrica» que devuelve una interfaz; cada variante lo implementa y decide la clase concreta.
+- El código que usa el objeto deja de nombrar clases concretas y no cambia al añadir variantes.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma exporta el progreso de un curso. Hoy el informe se genera en PDF, pero los profesores piden también CSV, y ya se habla de un formato para el sistema académico de una universidad. El método `exportar()` empieza a llenarse de condicionales:
+
+```java
+if (formato.equals("pdf")) { generador = new GeneradorPdf(); }
+else if (formato.equals("csv")) { generador = new GeneradorCsv(); }
+// cada formato nuevo vuelve a tocar este método
+```
+
+El algoritmo de exportación (reunir datos, ordenarlos, escribir el archivo, registrar la descarga) es siempre el mismo. Lo único que varía es **qué generador se crea**, y esa decisión está enredada con el resto.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Factory Method">
+**Factory Method** define una operación para crear un objeto y deja que cada subclase o implementación decida qué clase concreta instanciar. El código que usa el resultado trabaja con la interfaz del producto, no con sus clases.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Exportador {
+    <<abstract>>
+    +exportar(curso) Archivo
+    #crearGenerador() Generador
+  }
+  class ExportadorPdf {
+    #crearGenerador() Generador
+  }
+  class ExportadorCsv {
+    #crearGenerador() Generador
+  }
+  class Generador {
+    <<interface>>
+    +escribir(filas) Archivo
+  }
+  Exportador <|-- ExportadorPdf
+  Exportador <|-- ExportadorCsv
+  Exportador ..> Generador : usa
+  ExportadorPdf ..> GeneradorPdf : crea
+  ExportadorCsv ..> GeneradorCsv : crea
+  Generador <|.. GeneradorPdf
+  Generador <|.. GeneradorCsv
+```
+
+El método `exportar()` vive una sola vez en la clase base y llama a `crearGenerador()` cuando necesita el objeto. Cada exportador concreto responde a esa pregunta a su manera. Añadir el formato de la universidad significa crear una clase nueva, sin modificar las que ya funcionan: es el [principio abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/) aplicado a la creación.
+
+## En código
+
+
+
+<CodeLanguages
+  title="El exportador define el proceso; cada variante elige su generador"
+  java={factoryMethodExample.java}
+  typescript={factoryMethodExample.typescript}
+/>
+
+Fíjate en que `exportar()` no contiene ningún `new` de un generador concreto. Si mañana el CSV necesita otro separador, el cambio queda dentro de `ExportadorCsv`.
+
+En lenguajes con funciones de primera clase, la misma idea suele escribirse sin herencia: el exportador recibe una función `() => Generador`. Es la misma intención (separar la creación del uso) con menos clases, y se acerca a la [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/).
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Un proceso estable necesita crear objetos de distintos tipos según la variante. | Solo hay un tipo concreto y no se espera otro: un `new` directo es más claro. |
+| Quieres que un framework o una clase base deje un «hueco» que el código cliente complete. | La elección depende de datos en tiempo de ejecución que ninguna subclase conoce; ahí encaja mejor una fábrica simple o un mapa de constructores. |
+| Las variantes deben añadirse sin modificar el código existente. | La jerarquía de creadores crecería en paralelo a la de productos sin aportar nada más. |
+
+## Errores comunes
+
+- **Crear una subclase solo para cambiar un `new`.** Si la única diferencia es la clase creada, una función o un parámetro suele bastar.
+- **Confundirlo con una «fábrica simple»** (una clase con un `switch` que crea objetos). La fábrica simple centraliza la decisión; Factory Method la reparte entre variantes.
+- **Devolver la clase concreta** en lugar de la interfaz: el cliente vuelve a depender del tipo que se quería ocultar.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Factory Method">
+Ganamos **mantenibilidad**: las variantes se agregan sin tocar el proceso común y el cliente depende solo de interfaces. Pagamos con más clases y una indirección más al leer el código. Si las variantes nunca llegan, esa estructura es coste sin beneficio.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se generaliza en:** [Abstract Factory](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/abstract-factory/), cuando hay que crear familias de objetos que deben combinar entre sí.
+- **Suele vivir dentro de:** [Template Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/template-method/): el método fábrica es uno de los pasos que la subclase completa.
+- **Alternativa:** [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/), cuando quien arma la aplicación decide la implementación y la clase solo la recibe.
+- **Principio que aplica:** [Abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/) e [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Factory Method](https://refactoring.guru/es/design-patterns/factory-method).

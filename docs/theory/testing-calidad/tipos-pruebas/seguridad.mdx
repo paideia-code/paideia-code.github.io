@@ -3,9 +3,59 @@ title: Pruebas de seguridad
 description: Evaluación de controles y exposición ante amenazas.
 sidebar_position: 8
 ---
-<UnderConstruction />
 
-# Pruebas de seguridad
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Las pruebas de seguridad buscan accesos, exposiciones y comportamientos que violen propiedades de protección.
+<KnowledgeBlock kind="summary" title="Pruebas de seguridad en 30 segundos">
 
+- Las **pruebas de seguridad** buscan debilidades que permitan acceder, modificar o interrumpir lo que no se debe.
+- Combinan análisis estático (**SAST**), análisis de dependencias (**SCA**), pruebas dinámicas (**DAST**), revisión de configuración y **pruebas de penetración** manuales.
+- Las pruebas automáticas cubren lo conocido; los fallos de lógica de autorización suelen requerir casos escritos a propósito.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas de seguridad">
+
+Las **pruebas de seguridad** evalúan si los controles de un sistema protegen la confidencialidad, integridad y disponibilidad frente a amenazas, y si hay vulnerabilidades explotables.
+
+</KnowledgeBlock>
+
+## Técnicas y cuándo usarlas
+
+| Técnica | Qué detecta | Cuándo |
+|---|---|---|
+| SAST | patrones peligrosos en el código | en cada cambio |
+| SCA | dependencias con vulnerabilidades conocidas | en cada construcción y periódicamente |
+| Secretos | credenciales en el repositorio | antes de cada commit o push |
+| DAST | vulnerabilidades en la aplicación en ejecución | en entornos de prueba |
+| Pruebas de autorización | acceso a recursos ajenos | casos automatizados por cada rol y recurso |
+| Pentest | cadenas de ataque realistas | antes de lanzamientos y periódicamente |
+
+Una prueba de autorización típica: con la sesión del estudiante A, pedir `GET /estudiantes/B/notas` y comprobar que la respuesta es `403` o `404`.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="La prueba que faltaba">
+
+Un pentest encuentra que un docente puede modificar notas de cursos que no imparte cambiando el identificador en la petición. Se corrige la autorización y se añade una prueba automática por rol que intenta modificar recursos ajenos, para que la regresión no vuelva.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Confiar solo en escáneres automáticos.
+- Ignorar alertas de dependencias durante meses.
+- Probar la seguridad solo una vez antes del lanzamiento.
+
+## Relaciones
+
+- **Amenazas:** [Modelado de amenazas](/theory/diseno-arquitectura/tecnicas/seguridad/modelado-amenazas/).
+- **Aplicación:** [Seguridad de aplicaciones](/theory/desarrollo-software/tipos-aplicaciones/web/backend/seguridad-aplicaciones/).
+- **Dependencias:** [Supply chain](/theory/despliegue/seguridad-operativa/supply-chain/).
+
+## Fuentes
+
+- [OWASP — Web Security Testing Guide](https://owasp.org/www-project-web-security-testing-guide/).
+- [OWASP — Application Security Verification Standard](https://owasp.org/www-project-application-security-verification-standard/).

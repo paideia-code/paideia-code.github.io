@@ -1,17 +1,29 @@
 ---
 title: Infraestructura
 description: Recursos y capacidades base que sostienen la ejecución de sistemas.
-sidebar_position: 2
+sidebar_position: 1
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Infraestructura
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Infraestructura"
+  description="Recursos y capacidades base que sostienen la ejecución de sistemas."
+/>
 
-Esta sección reunirá los conceptos y decisiones sobre la infraestructura que sostiene los sistemas desplegados.
+<ContentMeta area="Despliegue y operación" type="índice" />
 
+La **infraestructura** son los recursos sobre los que corre el software: servidores (físicos o virtuales), almacenamiento y red. Hoy casi siempre se **describe como código** y se crea con herramientas que la hacen reproducible, revisable y fácil de recrear.
 
-## Contenido
+## Temas
 
-<SidebarCards />
+| Tema | Qué estudia |
+|---|---|
+| [Servidores](/theory/despliegue/infraestructura/servidores/) | Recursos de cómputo que proporcionan capacidad de ejecución a un sistema. |
+| [Almacenamiento](/theory/despliegue/infraestructura/almacenamiento/) | Capacidades persistentes para conservar datos y artefactos. |
+| [Infraestructura como código](/theory/despliegue/infraestructura/infraestructura-como-codigo/) | Gestión declarativa y reproducible de recursos de infraestructura. |
+| [Terraform](/theory/tecnologias/herramientas-infraestructura/terraform/) | Herramienta declarativa para aprovisionar y gestionar infraestructura. |
+| [Ansible](/theory/tecnologias/herramientas-infraestructura/ansible/) | Herramienta para automatizar configuración y tareas sobre sistemas. |
+

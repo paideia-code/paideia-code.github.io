@@ -1,0 +1,41 @@
+.demo {
+  margin-block: 1rem;
+  color: var(--pc-text);
+}
+
+.demo > strong,
+.demo label {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.demo input {
+  width: 100%;
+  accent-color: var(--learning-blue);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 1rem;
+  margin-block: 1.25rem;
+}
+
+.metrics > div {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.5rem;
+  background: var(--pc-surface);
+}
+
+.metrics dd {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.demo summary {
+  cursor: pointer;
+}

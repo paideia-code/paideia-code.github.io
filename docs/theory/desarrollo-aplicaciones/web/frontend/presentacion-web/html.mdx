@@ -1,0 +1,77 @@
+---
+title: HTML
+description: Lenguaje de marcado que estructura documentos web.
+sidebar_position: 1
+slug: /datos-comunicacion/web-presentacion/html
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="HTML en 30 segundos">
+
+- **HTML** estructura el contenido de una página con **elementos** que tienen significado: encabezados, párrafos, listas, enlaces, formularios, tablas.
+- Usar el elemento correcto (**HTML semántico**) da accesibilidad, comportamiento por teclado y SEO sin código extra.
+- El estándar vigente es el *HTML Living Standard* del WHATWG.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="HTML">
+
+**HTML** (HyperText Markup Language) es el lenguaje de marcado de la web. Un documento HTML es un árbol de elementos que el navegador convierte en el DOM.
+
+</KnowledgeBlock>
+
+## Estructura semántica
+
+```html
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Redes · Paideia</title>
+  </head>
+  <body>
+    <header><nav aria-label="Principal">…</nav></header>
+    <main>
+      <h1>Redes</h1>
+      <section aria-labelledby="eval"><h2 id="eval">Evaluaciones</h2>…</section>
+    </main>
+    <footer>…</footer>
+  </body>
+</html>
+```
+
+| En lugar de… | Usa… | Ganas |
+|---|---|---|
+| `div` clicable | `button` | foco, `Enter`/`Espacio`, rol |
+| `div` como enlace | `a href` | abrir en pestaña nueva, historial |
+| negritas como título | `h1`–`h6` | estructura navegable para lectores de pantalla |
+| tabla para maquetar | CSS Grid | tablas solo para datos tabulares |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un botón que no es un botón">
+
+El botón «Inscribirme» es un `div` con un manejador de clic. Con ratón funciona; con teclado no recibe foco, y un lector de pantalla lo anuncia como texto. Cambiarlo por `<button type="button">` lo arregla sin añadir código.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Omitir `lang` en `html`.
+- Saltar niveles de encabezado.
+- Imágenes sin `alt` (o con `alt` decorativo cuando la imagen informa).
+
+## Relaciones
+
+- **Presentación:** [CSS](/theory/datos-comunicacion/web-presentacion/css/).
+- **Modelo en memoria:** [DOM](/theory/datos-comunicacion/web-presentacion/dom/).
+- **Accesibilidad:** [Accesibilidad web](/theory/datos-comunicacion/web-presentacion/accesibilidad-web/).
+
+## Fuentes
+
+- [WHATWG — HTML Living Standard](https://html.spec.whatwg.org/).
+- [MDN — HTML](https://developer.mozilla.org/es/docs/Web/HTML).

@@ -1,0 +1,104 @@
+---
+sidebar_custom_props:
+  quality_attribute: resiliencia
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/resiliencia/retry
+title: "Retry y reintentos seguros"
+description: "Repetir una operación que falló por un problema pasajero, con esperas crecientes y un límite, sin empeorar la situación."
+sidebar_position: 2
+learning_id: design-patrones-resiliencia-retry
+learning_type: patrón
+---
+
+import {briefBank} from './retry-questions';
+import {retryExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Retry en 30 segundos">
+
+- Muchos fallos son **pasajeros**: un corte de red, un reinicio, un pico. Reintentar suele resolverlos.
+- Reintentar bien exige: solo errores transitorios, **operaciones idempotentes**, un **límite** de intentos y **espera exponencial con jitter**.
+- Reintentar mal multiplica la carga sobre un servicio que ya está sufriendo.
+
+</KnowledgeBlock>
+
+## El problema
+
+El servicio de correo falla el 1 % de las veces por cortes breves del proveedor. El equipo agrega reintentos inmediatos, hasta 5. Un día el proveedor se degrada de verdad: cada petición se convierte en 5, todas al mismo tiempo, y el proveedor recibe cinco veces más carga justo cuando menos puede atenderla. Los reintentos convirtieron un problema en una caída.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Retry">
+El patrón **Retry** repite una operación fallida con la expectativa de que el error sea transitorio. Para no causar daño, se combina con una **espera exponencial** entre intentos (1 s, 2 s, 4 s…), **jitter** (un componente aleatorio para que los clientes no reintenten sincronizados) y un **límite** de intentos o de tiempo total.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  I1[Intento 1] -->|falla transitoria| E1["espera ~1 s ± jitter"] --> I2[Intento 2]
+  I2 -->|falla| E2["espera ~2 s ± jitter"] --> I3[Intento 3]
+  I3 -->|falla| F[Rendirse: error, DLQ o degradar]
+  I1 -->|"error permanente (400, 404)"| F
+```
+
+Antes de reintentar, tres preguntas:
+
+1. **¿Es transitorio?** Timeouts, 503, 429, errores de conexión: sí. 400, 404, 409, errores de validación: no; reintentar no cambiará nada.
+2. **¿Es seguro repetirlo?** Lecturas y operaciones [idempotentes](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/): sí. Un cobro sin clave de idempotencia: no.
+3. **¿Cabe en el presupuesto?** Los reintentos deben terminar antes del timeout de quien nos llama.
+
+Además, en una cadena de servicios, si **cada nivel** reintenta 3 veces, tres niveles producen 27 intentos. Lo habitual es reintentar en un solo nivel (cerca del origen del fallo) y que los demás fallen rápido. Un [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) detiene los reintentos cuando el servicio está claramente caído.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Reintentos con espera exponencial, jitter y solo para errores transitorios"
+  java={retryExample.java}
+  typescript={retryExample.typescript}
+/>
+
+La clave de idempotencia se genera **una vez** fuera del bucle: todos los intentos representan la misma operación, y el proveedor puede reconocer los repetidos. Si se generara dentro, cada intento sería un correo nuevo.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El error es transitorio y la operación es idempotente. | El error es permanente (datos inválidos, sin permiso). |
+| Hay margen de tiempo para reintentar. | El servicio está claramente caído: un Circuit Breaker es mejor que insistir. |
+| Reintentas en un solo nivel de la cadena. | Varios niveles ya reintentan: multiplicarás la carga. |
+
+## Errores comunes
+
+- **Reintentar inmediatamente** y sin jitter, sincronizando a todos los clientes.
+- **Reintentar operaciones no idempotentes** (cobros, envíos) sin clave.
+- **Reintentar errores 4xx**, que nunca van a funcionar.
+- **Reintentos en cada nivel**, que se multiplican.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Retry">
+Ganamos **tolerancia a fallos pasajeros** sin intervención humana. Pagamos con más latencia en los fallos, más carga sobre el servicio que falla y el riesgo de duplicar efectos si la operación no es idempotente.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Necesita:** [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/) e [idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/).
+- **Se detiene con:** [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/).
+- **Tras agotar intentos:** [DLQ](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/) o [degradación](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Del lado del servidor:** [rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/) y `Retry-After`.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [AWS Builders' Library — Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/).
+- [Microsoft — Patrón Retry](https://learn.microsoft.com/es-es/azure/architecture/patterns/retry).
+- [Resilience4j — Retry](https://resilience4j.readme.io/docs/retry).

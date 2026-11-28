@@ -1,0 +1,60 @@
+---
+title: Accesibilidad
+description: Diseño de interfaces utilizables con distintas capacidades y dispositivos.
+sidebar_position: 6
+slug: /desarrollo-software/tipos-aplicaciones/web/frontend/accesibilidad
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Accesibilidad en 30 segundos">
+
+- Una interfaz **accesible** se puede usar con teclado, lector de pantalla, ampliación, contraste alto o control por voz.
+- En aplicaciones con mucha interacción, los problemas típicos son el **foco** (modales, navegación de SPA), los componentes personalizados sin semántica y los cambios dinámicos que no se anuncian.
+- La base es HTML semántico; ARIA solo completa lo que HTML no puede expresar.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Accesibilidad">
+
+La **accesibilidad en aplicaciones frontend** es la aplicación de las pautas WCAG a interfaces dinámicas: que cada control tenga nombre, rol y estado, que todo sea operable con teclado y que los cambios relevantes se comuniquen.
+
+</KnowledgeBlock>
+
+## Puntos críticos en una SPA
+
+| Situación | Práctica |
+|---|---|
+| Cambio de ruta | mover el foco al título de la nueva vista y actualizar `document.title` |
+| Modal | atrapar el foco dentro, cerrar con `Esc`, devolverlo al botón que lo abrió |
+| Componente propio (desplegable, pestañas) | seguir el patrón ARIA correspondiente y su navegación por teclado |
+| Notificaciones | región `aria-live` para anunciarlas |
+| Carga | indicar `aria-busy` o anunciar «cargando» y «listo» |
+
+Las pruebas automáticas (axe, Lighthouse) detectan una parte de los problemas; recorrer la aplicación solo con teclado y con un lector de pantalla detecta el resto.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un modal que atrapa al usuario">
+
+El modal de confirmación de inscripción no mueve el foco: un usuario de teclado sigue tabulando por la página de fondo sin saber que hay un modal abierto. Usar `<dialog>` con `showModal()`, que gestiona el foco y `Esc`, resuelve el problema con HTML nativo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- `div` con `onClick` en lugar de `button`.
+- Quitar el contorno de foco (`outline: none`) sin alternativa visible.
+- Añadir ARIA incorrecto, que es peor que no añadirlo.
+
+## Relaciones
+
+- **Fundamentos:** [Accesibilidad web](/theory/datos-comunicacion/web-presentacion/accesibilidad-web/).
+- **Atributo de calidad:** [Usabilidad](/theory/diseno-arquitectura/atributos-calidad/usabilidad/).
+
+## Fuentes
+
+- [W3C WAI — ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/).
+- [W3C — WCAG 2.2](https://www.w3.org/TR/WCAG22/).

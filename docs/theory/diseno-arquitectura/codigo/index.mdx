@@ -1,0 +1,72 @@
+---
+title: Diseño del código
+description: "Técnicas y patrones que hacen que una clase o función sea fácil de leer, probar y cambiar."
+sidebar_position: 4
+hide_title: true
+sidebar_group: Diseñar por niveles
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Diseño del código"
+  description="Técnicas y patrones que hacen que una clase o función sea fácil de leer, probar y cambiar."
+/>
+
+El primer nivel de diseño está dentro de una clase o una función. Aquí se decide cómo representar valores, cómo elegir comportamiento sin llenar el código de condicionales y cómo cambiar la estructura sin romper lo que ya funciona.
+
+Casi todo lo de esta sección sirve sobre todo a la [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/). Los [principios de mantenibilidad](/theory/diseno-arquitectura/principios/mantenibilidad/), como SOLID o composición sobre herencia, explican el criterio; estas páginas muestran el mecanismo con código.
+
+## Temas
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Inmutabilidad](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inmutabilidad/) | Técnica | Representar un cambio creando un valor nuevo en lugar de modificar el existente. |
+| [Null Object](/theory/diseno-arquitectura/patrones/mantenibilidad/null-object/) | Patrón | Representar una ausencia válida con un objeto que cumple el mismo contrato y no hace nada sorprendente. |
+| [Doble despacho](/theory/diseno-arquitectura/tecnicas/mantenibilidad/doble-despacho/) | Técnica | Elegir el comportamiento según el tipo de dos objetos a la vez, mediante dos llamadas encadenadas. |
+| [Specification](/theory/diseno-arquitectura/patrones/mantenibilidad/specification/) | Patrón | Dar nombre a una regla de negocio como un objeto que se puede evaluar, combinar y reutilizar. |
+| [Code smells](/theory/diseno-arquitectura/codigo/code-smells/) | Concepto | Reconocer las señales en el código que suelen indicar un problema de diseño y saber qué refactorización aplicar. |
+| [Refactorización](/theory/diseno-arquitectura/tecnicas/mantenibilidad/refactorizacion/) | Técnica | Mejorar la estructura interna del código en pasos pequeños sin cambiar lo que hace. |
+
+## Patrones GoF
+
+Los 23 patrones del libro *Design Patterns* (Gamma, Helm, Johnson y Vlissides, 1994), agrupados por el problema que resuelven: crear objetos, componer estructuras o repartir comportamiento. La [guía del libro](/theory/libros/design-patterns-elements/) acompaña su lectura capítulo a capítulo.
+
+### Creacionales
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Factory Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/factory-method/) | Patrón | Delegar en una subclase o implementación la decisión de qué objeto concreto crear. |
+| [Abstract Factory](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/abstract-factory/) | Patrón | Crear familias de objetos relacionados que deben usarse juntos, sin nombrar sus clases concretas. |
+| [Builder](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/builder/) | Patrón | Construir un objeto complejo paso a paso, con nombres claros y validación antes de crearlo. |
+| [Prototype](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/prototype/) | Patrón | Crear objetos nuevos copiando un ejemplar ya configurado, en lugar de construirlos desde cero. |
+| [Singleton](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/singleton/) | Patrón | Garantizar una única instancia de una clase y un punto de acceso a ella, y conocer por qué hoy se usa con cautela. |
+
+### Estructurales
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Adapter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter/) | Patrón | Hacer que una clase con una interfaz incompatible funcione donde el código espera otra. |
+| [Bridge](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/bridge/) | Patrón | Separar una abstracción de su implementación para que ambas puedan variar sin multiplicar clases. |
+| [Composite](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/composite/) | Patrón | Tratar de la misma forma a un elemento individual y a un grupo de elementos organizados en árbol. |
+| [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/) | Patrón | Agregar responsabilidades a un objeto envolviéndolo en otro con la misma interfaz. |
+| [Facade](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/facade/) | Patrón | Ofrecer una interfaz simple para un conjunto de clases que, juntas, resuelven una tarea compleja. |
+| [Flyweight](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/flyweight/) | Patrón | Compartir la parte común de muchos objetos parecidos para reducir el uso de memoria. |
+| [Proxy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/proxy/) | Patrón | Poner un sustituto delante de un objeto para controlar cuándo y cómo se accede a él. |
+
+### De comportamiento
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/) | Patrón | Encapsular algoritmos intercambiables detrás de una interfaz común y elegir uno según el contexto. |
+| [Template Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/template-method/) | Patrón | Fijar los pasos de un algoritmo en una clase base y dejar que las subclases completen algunos de ellos. |
+| [Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/) | Patrón | Avisar automáticamente a varios objetos interesados cuando cambia el estado de otro. |
+| [Command](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/command/) | Patrón | Convertir una petición en un objeto para poder guardarla, encolarla, registrarla o deshacerla. |
+| [State](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/state/) | Patrón | Cambiar el comportamiento de un objeto según su estado interno, con una clase por estado. |
+| [Chain of Responsibility](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/chain-of-responsibility/) | Patrón | Pasar una petición por una cadena de manejadores, donde cada uno decide si la atiende o la deja seguir. |
+| [Iterator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/iterator/) | Patrón | Recorrer los elementos de una colección sin conocer cómo está guardada por dentro. |
+| [Mediator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/mediator/) | Patrón | Centralizar la coordinación entre varios objetos para que no tengan que conocerse entre sí. |
+| [Memento](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/memento/) | Patrón | Guardar una instantánea del estado de un objeto para poder restaurarlo, sin exponer su interior. |
+| [Visitor](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/visitor/) | Patrón | Agregar operaciones nuevas sobre una estructura de objetos sin modificar sus clases. |
+| [Interpreter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/interpreter/) | Patrón | Representar una gramática pequeña como clases y evaluar sus expresiones recorriendo un árbol. |

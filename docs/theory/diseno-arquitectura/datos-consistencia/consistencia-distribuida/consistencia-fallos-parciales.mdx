@@ -1,0 +1,118 @@
+---
+title: Consistencia y fallos parciales
+description: "Por qué una operación que toca varios sistemas puede quedar a medias, y qué opciones hay para manejarlo."
+sidebar_position: 1
+learning_id: design-architecture-comunicacion-integracion-consistencia-fallos-parciales
+learning_type: concepto
+slug: /diseno-arquitectura/arquitectura/comunicacion-integracion/consistencia-fallos-parciales
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: concepto
+---
+
+import {briefBank} from './consistencia-fallos-parciales-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Consistencia y fallos parciales en 30 segundos">
+
+- Cuando una operación toca **varios sistemas**, uno puede confirmar y otro fallar: no hay una transacción que los cubra a todos.
+- Un *timeout* no dice si la operación se hizo o no: el resultado es **desconocido**.
+- Las herramientas son: diseñar para repetir (idempotencia), registrar intenciones (outbox), compensar (saga) y reconciliar.
+
+</KnowledgeBlock>
+
+## El problema
+
+Para inscribir a Ana, el servicio de inscripciones llama al servicio de pagos. Pagos cobra la tarjeta, pero la respuesta se pierde por un corte de red. Inscripciones recibe un *timeout*. ¿Se cobró o no? Si reintenta, puede cobrar dos veces. Si da por fallido, Ana pagó y no quedó inscrita.
+
+Dentro de una base de datos, una transacción resolvería esto. Entre dos servicios, no existe esa garantía.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Consistencia y fallos parciales">
+Un **fallo parcial** ocurre cuando una parte de una operación distribuida tiene éxito y otra falla, o cuando no se sabe qué ocurrió. En un sistema distribuido, la red puede perder, retrasar o duplicar mensajes, y un proceso puede caer en cualquier momento. La consistencia entre servicios hay que **diseñarla**: no viene gratis.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant I as Inscripciones
+  participant P as Pagos
+  I->>P: cobrar(ana, 25 000)
+  P->>P: cobro OK
+  P--xI: respuesta perdida
+  Note over I: timeout: ¿cobró o no?
+```
+
+Ante una llamada remota hay **tres** resultados posibles, no dos: éxito, fallo y **desconocido**. Un buen diseño trata explícitamente el tercero.
+
+| Herramienta | Qué resuelve |
+|---|---|
+| [Idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/) | Poder repetir una operación sin duplicar su efecto. Así el «desconocido» se resuelve reintentando. |
+| [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/) | Guardar el cambio local y el mensaje a enviar en la misma transacción, para no perder ninguno. |
+| [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/) | Dividir la operación en pasos locales con acciones de compensación si un paso posterior falla. |
+| Consultar el estado | Preguntar al otro sistema «¿qué pasó con la operación X?» antes de decidir. |
+| Reconciliación | Un proceso periódico compara ambos lados y corrige diferencias. |
+
+El protocolo de **commit en dos fases** (2PC) existe, pero exige que todos los participantes lo soporten, bloquea recursos mientras espera y casi nunca está disponible entre servicios HTTP o proveedores externos. Por eso los sistemas modernos prefieren la consistencia eventual con estas herramientas.
+
+
+
+## Diseñar la inscripción con pago externo
+
+Un diseño robusto para el caso de Ana combina varias herramientas:
+
+1. Inscripciones crea la inscripción en estado **PENDIENTE_PAGO** y genera una **clave de idempotencia** para el cobro, en la misma transacción.
+2. Llama a Pagos con esa clave. Si hay *timeout*, reintenta **con la misma clave**: Pagos reconoce la repetición y no cobra dos veces.
+3. Cuando Pagos confirma (por respuesta o por un evento), la inscripción pasa a **CONFIRMADA**.
+4. Si Pagos rechaza el cobro, la inscripción pasa a **CANCELADA** y se libera el cupo (compensación).
+5. Un proceso de **reconciliación** revisa cada hora las inscripciones que llevan mucho en PENDIENTE_PAGO y consulta su estado real en Pagos.
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDIENTE_PAGO
+  PENDIENTE_PAGO --> CONFIRMADA: pago confirmado
+  PENDIENTE_PAGO --> CANCELADA: pago rechazado / compensación
+  PENDIENTE_PAGO --> PENDIENTE_PAGO: timeout → reintento idempotente
+```
+
+El estado intermedio es la clave: hace visible que la operación está en curso, en lugar de fingir que es instantánea.
+
+## Qué preguntarse
+
+| Pregunta | Si la respuesta es «sí»… |
+|---|---|
+| ¿La operación toca más de un sistema o base de datos? | No hay transacción que lo cubra: diseña estados intermedios y recuperación. |
+| ¿Puede repetirse una llamada (reintentos, mensajes duplicados)? | Hazla idempotente. |
+| ¿Se puede deshacer un paso ya confirmado en otro sistema? | Define su compensación; si no se puede, ese paso va al final. |
+
+## Errores comunes
+
+- **Tratar el timeout como fallo** y ejecutar acciones que suponen que nada ocurrió.
+- **Reintentar sin idempotencia**, duplicando cobros o mensajes.
+- **Esconder los estados intermedios**, de modo que nadie sabe qué operaciones quedaron a medias.
+- **Asumir que 2PC está disponible** entre servicios que no lo soportan.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Consistencia y fallos parciales">
+Aceptar la consistencia eventual permite **sistemas independientes y disponibles**. Se paga con estados intermedios visibles para el usuario, con lógica de compensación y reconciliación, y con más casos que probar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Fundamento teórico:** [CAP y PACELC](/theory/diseno-arquitectura/datos-consistencia/consistencia-distribuida/cap-pacelc/).
+- **Herramientas:** [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/), [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/) y [claves de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/).
+- **Se diseña junto a:** [timeouts explícitos](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/) y [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulos 8 y 9.
+- [Pat Helland — Life beyond Distributed Transactions](https://queue.acm.org/detail.cfm?id=3025012), ACM Queue, 2016.
+- [Microsoft — Compensating Transaction pattern](https://learn.microsoft.com/es-es/azure/architecture/patterns/compensating-transaction).

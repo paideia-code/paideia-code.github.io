@@ -1,17 +1,39 @@
 ---
 title: Entrega continua
 description: Automatización del camino que lleva los cambios desde el código hasta los entornos ejecutables.
-sidebar_position: 6
+sidebar_position: 5
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Entrega continua
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Entrega continua"
+  description="Automatización del camino que lleva los cambios desde el código hasta los entornos ejecutables."
+/>
 
-Esta sección reunirá prácticas y decisiones para automatizar la entrega frecuente y segura de cambios.
+<ContentMeta area="Despliegue y operación" type="índice" />
 
+La **entrega continua** convierte cada cambio aprobado en un artefacto probado y listo para producción, y lo despliega con poco riesgo. Este grupo trata la **mecánica**: el pipeline, los artefactos que produce y las estrategias para desplegar de forma gradual (blue/green, canary). La práctica de equipo que la sostiene se estudia en [Entrega continua](/theory/metodologias-practicas/practicas-ingenieria/entrega-continua/) de Metodologías.
 
-## Contenido
+```mermaid
+flowchart LR
+  C[Commit] --> B[Construir y probar]
+  B --> A[Artefacto versionado]
+  A --> S[Desplegar en pruebas]
+  S --> V[Verificar]
+  V --> P[Desplegar en producción de forma gradual]
+  P --> O[Observar y, si falla, revertir]
+```
 
-<SidebarCards />
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Pipelines](/theory/despliegue/entrega-continua/pipelines/) | Flujos automatizados para validar, empaquetar y entregar cambios. |
+| [Artefactos](/theory/despliegue/entrega-continua/artefactos/) | Salidas versionadas y promovibles producidas durante la entrega. |
+| [Estrategias de despliegue](/theory/despliegue/entrega-continua/estrategias-despliegue/) | Formas de introducir cambios controlando riesgo, disponibilidad y reversión. |
+| [Blue/Green](/theory/despliegue/entrega-continua/blue-green/) | Estrategia que mantiene dos entornos para cambiar el tráfico entre versiones. |
+| [Canary](/theory/despliegue/entrega-continua/canary/) | Estrategia que expone gradualmente una versión a una parte del tráfico. |
+

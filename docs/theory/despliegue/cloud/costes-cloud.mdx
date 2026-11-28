@@ -1,9 +1,59 @@
 ---
-title: Costes cloud
+title: "Costes en la nube"
 description: Principios para estimar, asignar y controlar el coste de capacidades cloud.
-sidebar_position: 6
+sidebar_position: 5
 ---
-<UnderConstruction />
 
-El coste cloud depende del consumo, el modelo de precios, la retención y las decisiones de arquitectura.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Costes en la nube en 30 segundos">
+
+- En la nube el coste es **variable**: depende de lo que se ejecuta, cuánto tiempo, cuántos datos se guardan y cuántos se transfieren.
+- Los principales componentes son cómputo, almacenamiento, transferencia de datos y servicios gestionados.
+- **FinOps** es la práctica de hacer visible el coste, asignarlo a equipos y optimizarlo continuamente.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Costes en la nube">
+
+La **gestión de costes en la nube** abarca medir, asignar, prever y optimizar el gasto en servicios cloud, equilibrando coste, rendimiento y fiabilidad.
+
+</KnowledgeBlock>
+
+## Palancas
+
+| Palanca | Ejemplo |
+|---|---|
+| Dimensionar bien | reducir instancias sobredimensionadas tras medir el uso |
+| Apagar lo que no se usa | entornos de pruebas fuera de horario |
+| Compromisos de uso | planes de ahorro o instancias reservadas para la base estable |
+| Capacidad interrumpible | instancias *spot* para trabajos batch tolerantes |
+| Clases de almacenamiento | mover datos fríos a clases baratas |
+| Transferencia | evitar tráfico innecesario entre zonas o hacia Internet |
+| Etiquetas y presupuestos | coste por equipo y alertas de presupuesto |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="La factura que se duplicó">
+
+La factura de un mes se duplica. El desglose por etiquetas muestra que un entorno de pruebas de carga quedó encendido con 40 instancias. Un presupuesto con alerta al 80 % y el apagado automático de entornos temporales evitan que se repita.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Recursos sin etiquetas ni responsable.
+- Ignorar la transferencia de datos al estimar.
+- Optimizar coste sacrificando la fiabilidad que el negocio necesita.
+
+## Relaciones
+
+- **Elasticidad:** [Elasticidad](/theory/despliegue/cloud/elasticidad/).
+- **En AWS:** [Costes y control del consumo](/theory/aws/fundamentos/costes-control-consumo/).
+
+## Fuentes
+
+- [FinOps Foundation — FinOps Framework](https://www.finops.org/framework/).
+- [AWS Well-Architected — Cost Optimization Pillar](https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html).

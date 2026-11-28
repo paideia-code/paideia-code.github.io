@@ -1,15 +1,40 @@
 ---
 title: Errores y excepciones
 description: Formas de representar, propagar y tratar resultados no esperados.
-sidebar_position: 5
+sidebar_position: 4
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Errores y excepciones
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Errores y excepciones"
+  description="Formas de representar, propagar y tratar resultados no esperados."
+/>
 
-Los lenguajes ofrecen mecanismos para representar resultados fallidos, propagar contexto y decidir si una condición puede recuperarse.
+<ContentMeta area="Programación y lenguajes" type="índice" />
 
+Todo programa encuentra situaciones que no salen como se esperaba: datos inválidos, recursos que no responden, reglas de negocio que impiden una operación o errores de programación. Manejar errores bien significa **distinguir** esos casos, **decidir** quién puede hacer algo con cada uno y **comunicarlos** sin perder información.
 
-<SidebarCards />
+Las páginas recorren las dos formas de representar errores (excepciones y valores), cómo se propagan, la diferencia entre errores recuperables y no recuperables, y entre errores de dominio y técnicos.
+
+<KnowledgeBlock kind="model" title="Tres preguntas ante cualquier error">
+
+1. **¿Qué tipo de error es?** Del dominio (regla de negocio), técnico (infraestructura) o de programación (bug).
+2. **¿Quién puede actuar?** El usuario (corregir datos), el sistema (reintentar, degradar) o el equipo (arreglar el código).
+3. **¿Qué hay que conservar?** Contexto para el diagnóstico, sin filtrar datos sensibles.
+
+</KnowledgeBlock>
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Error frente a excepción](/theory/programacion-lenguajes/errores-excepciones/error-vs-excepcion/) | Distinción entre una condición fallida y el mecanismo que altera el flujo. |
+| [Errores recuperables y no recuperables](/theory/programacion-lenguajes/errores-excepciones/recuperables-no-recuperables/) | Clasificación según la posibilidad de continuar con una respuesta válida. |
+| [Propagación de errores](/theory/programacion-lenguajes/errores-excepciones/propagacion/) | Movimiento de un fallo entre funciones, capas o componentes. |
+| [Errores de dominio](/theory/programacion-lenguajes/errores-excepciones/errores-dominio/) | Fallos que representan reglas o condiciones propias del negocio. |
+| [Errores técnicos](/theory/programacion-lenguajes/errores-excepciones/errores-tecnicos/) | Fallos causados por infraestructura, recursos o condiciones de ejecución. |
+| [Errores como valores](/theory/programacion-lenguajes/errores-excepciones/errores-como-valores/) | Representación explícita de éxito y fallo dentro del modelo de datos. |
+

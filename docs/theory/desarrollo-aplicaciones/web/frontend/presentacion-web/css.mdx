@@ -1,0 +1,61 @@
+---
+title: CSS
+description: Lenguaje que describe la presentación visual de documentos.
+sidebar_position: 2
+slug: /datos-comunicacion/web-presentacion/css
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="CSS en 30 segundos">
+
+- **CSS** describe cómo se presentan los elementos: colores, tipografía, espaciado, disposición y animaciones.
+- Las reglas se aplican por **selectores** y se resuelven con la **cascada**: origen, especificidad y orden.
+- Para disposición se usan **Flexbox** (una dimensión) y **Grid** (dos dimensiones); el diseño **responsivo** adapta la página con *media* y *container queries*.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="CSS">
+
+**CSS** (Cascading Style Sheets) es el lenguaje de estilos de la web. Separa la presentación del contenido: el mismo HTML puede verse distinto según la hoja de estilos y el dispositivo.
+
+</KnowledgeBlock>
+
+## Piezas clave
+
+```css
+:root { --color-primario: #1d4ed8; --espacio: 1rem; }
+
+.catalogo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--espacio);
+}
+
+.tarjeta:focus-within { outline: 2px solid var(--color-primario); }
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un catálogo que se rompe en móvil">
+
+El catálogo usa tres columnas fijas de 400 px y en un móvil aparece una barra de desplazamiento horizontal. `grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr))` crea tantas columnas como quepan, de una en móvil a cuatro en escritorio, sin media queries.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- `!important` para ganar a la especificidad en lugar de ordenar la cascada.
+- Tamaños de letra en `px` que ignoran la configuración del usuario.
+- Contraste insuficiente entre texto y fondo.
+
+## Relaciones
+
+- **Estructura:** [HTML](/theory/datos-comunicacion/web-presentacion/html/).
+- **Rendimiento:** [Rendimiento web](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/rendimiento-web/).
+
+## Fuentes
+
+- [MDN — CSS](https://developer.mozilla.org/es/docs/Web/CSS).
+- [W3C — CSS Snapshot](https://www.w3.org/TR/CSS/).

@@ -1,0 +1,36 @@
+---
+title: Representación de datos
+description: Formatos, serialización y esquemas para representar información.
+sidebar_position: 2
+slug: /datos-comunicacion/representacion-datos/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Representación de datos"
+  description="Formatos, serialización y esquemas para representar información."
+/>
+
+<ContentMeta area="Datos y persistencia" type="índice" />
+
+Para guardar datos en un archivo o enviarlos por la red hay que convertirlos de estructuras en memoria a **texto o bytes** con un formato acordado, y reconstruirlos al otro lado. Esta conversión parece trivial hasta que aparecen fechas con zona horaria, números grandes, campos nuevos o un emisor que no conoces.
+
+El grupo recorre los formatos más usados (JSON, XML, YAML), el proceso de serializar y deserializar, los **esquemas** que formalizan la estructura y cómo **evolucionar** formatos sin romper a quienes los consumen.
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [JSON](/theory/datos-comunicacion/representacion-datos/json/) | Formato textual estructurado para intercambiar datos. |
+| [XML](/theory/datos-comunicacion/representacion-datos/xml/) | Lenguaje de marcado extensible para datos estructurados. |
+| [YAML](/theory/datos-comunicacion/representacion-datos/yaml/) | Formato legible para configuración y datos estructurados. |
+| [Serialización](/theory/datos-comunicacion/representacion-datos/serializacion/) | Conversión de estructuras de memoria a una representación transferible. |
+| [Deserialización](/theory/datos-comunicacion/representacion-datos/deserializacion/) | Reconstrucción de estructuras a partir de una representación externa. |
+| [Esquemas](/theory/datos-comunicacion/representacion-datos/esquemas/) | Definiciones formales de la estructura y restricciones de los datos. |
+| [Compatibilidad de esquemas](/theory/datos-comunicacion/representacion-datos/compatibilidad-esquemas/) | Criterios para cambiar esquemas sin romper consumidores. |
+| [Evolución de formatos](/theory/datos-comunicacion/representacion-datos/evolucion-formatos/) | Cambios controlados en formatos de datos a lo largo del tiempo. |
+| [Jackson](/theory/tecnologias/librerias/jackson/) | Librería del ecosistema Java para procesar datos en formatos como JSON. |
+

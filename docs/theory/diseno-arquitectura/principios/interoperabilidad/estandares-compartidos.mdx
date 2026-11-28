@@ -1,0 +1,113 @@
+---
+title: Estándares y convenciones compartidas
+description: "Usar formatos, protocolos y convenciones conocidos en las integraciones, en lugar de inventar uno propio para cada caso."
+sidebar_position: 4
+learning_id: design-principios-interoperabilidad-estandares-compartidos
+learning_type: principio
+---
+
+import {briefBank} from './estandares-compartidos-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Estándares y convenciones compartidas en 30 segundos">
+
+- Cada formato inventado es algo que **cada consumidor** debe aprender, implementar y depurar.
+- Los **estándares** (HTTP, JSON, ISO 8601, OAuth, OpenAPI, CloudEvents) traen herramientas, librerías y conocimiento ya hechos.
+- Dentro de la organización, las **convenciones comunes** (nombres, errores, paginación) hacen que todas las APIs se sientan como una.
+
+</KnowledgeBlock>
+
+## El problema
+
+Cada servicio de la plataforma devuelve los errores a su manera: uno con `{ "error": "..." }`, otro con `{ "mensaje": ..., "codigo": ... }`, otro con texto plano y código 200. Las fechas van como `27/11/2026`, `2026-11-27` o milisegundos desde 1970. El frontend tiene una función de manejo de errores distinta para cada servicio y un error de zona horaria que aparece cada cambio de horario.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Estándares y convenciones compartidas">
+Este principio pide **preferir estándares abiertos** para todo lo que no sea diferenciador, y **acordar convenciones** para lo que los estándares dejan abierto. Así, las integraciones se apoyan en conocimiento y herramientas existentes, y cada nueva interfaz se parece a las anteriores.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  E["Estándares abiertos<br/>HTTP · JSON · ISO 8601 · RFC 9457 · OAuth 2 · OpenAPI · CloudEvents"]
+  C["Convenciones de la organización<br/>nombres · paginación · versionado · ids"]
+  A["Cada API"]
+  E --> C --> A
+```
+
+Estándares que resuelven problemas habituales:
+
+| Problema | Estándar |
+|---|---|
+| Fechas y horas | **ISO 8601 / RFC 3339** en UTC: `2026-11-27T13:00:00Z`. |
+| Errores en APIs HTTP | **Problem Details, RFC 9457**: `type`, `title`, `status`, `detail`. |
+| Semántica de operaciones | **Métodos y códigos HTTP** (RFC 9110) usados según su significado. |
+| Autenticación y autorización | **OAuth 2.0 / OpenID Connect**. |
+| Descripción de APIs | **OpenAPI** (síncronas), **AsyncAPI** (eventos). |
+| Sobre de eventos | **CloudEvents**: `id`, `source`, `type`, `time`. |
+| Monedas, países, idiomas | **ISO 4217, ISO 3166, BCP 47**. |
+| Trazas | **W3C Trace Context**. |
+
+Lo que los estándares no fijan se resuelve con una **guía de estilo de APIs** de la organización (nombres en `camelCase` o `snake_case`, paginación por cursor, prefijos de versión) y, mejor aún, con un **linter** (Spectral) que la verifique en el CI.
+
+
+
+## Un error con Problem Details
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/problem+json
+
+{
+  "type": "https://plataforma.ejemplo.cl/errores/sin-cupo",
+  "title": "El curso no tiene cupos disponibles",
+  "status": 409,
+  "detail": "El curso 'Programación I' (sección 3) completó sus 30 cupos.",
+  "instance": "/cursos/812/inscripciones",
+  "cursoId": 812,
+  "listaEsperaDisponible": true
+}
+```
+
+Spring (`ProblemDetail`) y la mayoría de los frameworks lo soportan de forma nativa. El frontend tiene **un** manejador de errores para todos los servicios, y los campos extra (`listaEsperaDisponible`) permiten reaccionar según el caso.
+
+## ¿Estándar o propio?
+
+| Usa el estándar si… | Inventa solo si… |
+|---|---|
+| Existe uno ampliamente adoptado para el problema. | Es tu diferenciación de negocio. |
+| Vas a integrarte con terceros. | Ningún estándar cubre el caso y lo has comprobado. |
+| Quieres aprovechar librerías y herramientas. | — |
+
+## Errores comunes
+
+- **Formatos de fecha locales** o ambiguos.
+- **Errores con código 200** y el problema en el cuerpo.
+- **Inventar autenticación.**
+- **Guía de estilo sin verificación automática**, que nadie sigue.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Estándares y convenciones compartidas">
+Ganamos **integraciones más rápidas y menos errores**, con herramientas existentes. Pagamos con adaptarnos a decisiones ajenas y, a veces, con estándares más generales de lo que necesitamos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa:** [contratos explícitos](/theory/diseno-arquitectura/principios/interoperabilidad/contratos-explicitos/).
+- **Técnicas:** [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/) y [mapeo y normalización](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/mapeo-normalizacion/).
+- **Atributo:** [interoperabilidad](/theory/diseno-arquitectura/atributos-calidad/interoperabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457).
+- [RFC 3339 — Date and Time on the Internet](https://www.rfc-editor.org/rfc/rfc3339).
+- [CloudEvents](https://cloudevents.io/).
+- [Zalando — RESTful API Guidelines](https://opensource.zalando.com/restful-api-guidelines/).

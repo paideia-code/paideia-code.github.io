@@ -1,0 +1,105 @@
+---
+title: Consumidores competidores y grupos de consumo
+description: "Varios consumidores leen de la misma cola y se reparten los mensajes, para procesar más rápido y tolerar caídas."
+sidebar_position: 5
+learning_id: design-tecnicas-patrones-escalabilidad-consumidores-competidores
+learning_type: patrón
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores
+---
+
+import {briefBank} from './consumidores-competidores-questions';
+import {consumidoresExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Consumidores competidores y grupos de consumo en 30 segundos">
+
+- Varios consumidores **compiten** por los mensajes de una cola: cada mensaje lo procesa **uno**.
+- Agregar consumidores aumenta el rendimiento; si uno cae, los demás siguen.
+- En Kafka, el paralelismo está limitado por el número de **particiones**, y el orden se mantiene solo **dentro** de cada una.
+
+</KnowledgeBlock>
+
+## El problema
+
+La generación de certificados se hace en un consumidor que procesa 10 por segundo. Al cierre del semestre se publican 30 000 certificados a la vez, y la cola tarda casi una hora en vaciarse. Si ese consumidor cae, nadie recibe su certificado hasta que alguien lo reinicie.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Consumidores competidores y grupos de consumo">
+El patrón **Competing Consumers** (Hohpe y Woolf) consiste en tener varios consumidores leyendo del mismo canal punto a punto. El broker entrega cada mensaje a uno solo de ellos. En Kafka, la misma idea se implementa con **grupos de consumo**: los consumidores de un grupo se reparten las particiones del tópico.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  P[Productor] --> Q[["Cola certificados"]]
+  Q --> C1[Consumidor 1]
+  Q --> C2[Consumidor 2]
+  Q --> C3[Consumidor 3]
+```
+
+Consecuencias de repartir:
+
+- **Se pierde el orden global.** Si dos mensajes del mismo estudiante van a consumidores distintos, pueden procesarse en cualquier orden. Cuando el orden importa, se agrupa por clave: en Kafka, la clave del mensaje decide la partición, y cada partición la consume un solo miembro del grupo.
+- **Escalar tiene un techo** en Kafka: con 6 particiones, el séptimo consumidor del grupo queda ocioso.
+- **Rebalanceos.** Cuando un consumidor entra o sale, las particiones se redistribuyen y el procesamiento se pausa brevemente; un mensaje en curso puede reentregarse. Por eso el consumidor debe ser [idempotente](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+- **El prefetch reparte la carga**: con un prefetch alto, un consumidor acapara mensajes mientras otros esperan.
+
+El número de consumidores puede ajustarse automáticamente según el **largo de la cola** (con KEDA en Kubernetes, por ejemplo), que es una señal mejor que la CPU.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Varios consumidores sobre la misma cola"
+  java={consumidoresExample.java}
+  typescript={consumidoresExample.typescript}
+/>
+
+Para escalar más allá de una instancia, se despliegan más réplicas del mismo servicio: el broker reparte automáticamente. Con 10 consumidores, los 30 000 certificados se generan en unos 5 minutos en lugar de una hora.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El trabajo de cada mensaje es independiente. | Todos los mensajes deben procesarse en estricto orden global. |
+| Necesitas más rendimiento o tolerar la caída de consumidores. | El volumen es bajo y un consumidor basta (aunque dos dan redundancia). |
+| La carga varía y quieres escalar con el largo de la cola. | — |
+
+## Errores comunes
+
+- **Asumir orden** entre mensajes que van a consumidores distintos.
+- **Más consumidores que particiones** en Kafka.
+- **Prefetch alto** que impide un reparto justo.
+- **Consumidores no idempotentes**, con duplicados en los rebalanceos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Consumidores competidores y grupos de consumo">
+Ganamos **rendimiento escalable y tolerancia a fallos** de consumidores. Pagamos con la pérdida del orden global, rebalanceos y la necesidad de idempotencia.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Sobre:** [colas de mensajes](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/).
+- **Requiere:** [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+- **Equivalente para HTTP:** [balanceo de carga](/theory/diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga/).
+- **Se combina con:** [backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Enterprise Integration Patterns — Competing Consumers](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html).
+- [Microsoft — Patrón Competing Consumers](https://learn.microsoft.com/es-es/azure/architecture/patterns/competing-consumers).
+- [Apache Kafka — Consumers](https://kafka.apache.org/documentation/#intro_consumers).

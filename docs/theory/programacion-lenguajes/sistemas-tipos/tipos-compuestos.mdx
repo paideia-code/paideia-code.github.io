@@ -3,9 +3,60 @@ title: Tipos compuestos
 description: Tipos formados combinando otros tipos para representar estructuras más ricas.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Tipos compuestos
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-Los tipos compuestos combinan otros tipos para representar colecciones, registros, tuplas, uniones y estructuras de dominio.
+<KnowledgeBlock kind="summary" title="Tipos compuestos en 30 segundos">
 
+- Los **tipos compuestos** combinan otros tipos: **productos** (registros, clases, tuplas: «A y B») y **sumas** (uniones, enums con datos: «A o B»).
+- Las colecciones (listas, mapas, conjuntos) son tipos compuestos genéricos.
+- Modelar bien con sumas y productos hace **imposibles los estados inválidos**.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Tipos compuestos">
+
+Un **tipo compuesto** se define a partir de otros tipos. Un **tipo producto** contiene un valor de cada componente; un **tipo suma** contiene un valor de exactamente una de sus variantes.
+
+</KnowledgeBlock>
+
+## Productos y sumas
+
+```ts
+// producto: un Curso tiene id Y nombre Y cupos
+type Curso = { id: string; nombre: string; cupos: number };
+
+// suma: un Pago está pendiente O aprobado O rechazado
+type Pago =
+  | { estado: 'pendiente' }
+  | { estado: 'aprobado'; fecha: Date; monto: number }
+  | { estado: 'rechazado'; motivo: string };
+```
+
+Con un único tipo con todos los campos opcionales podríamos tener un pago «rechazado» con fecha de aprobación. Con la suma, ese estado no se puede construir. Java lo expresa con `sealed interface` y `record`; Rust y Swift con `enum` con datos.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Modelar el estado de una inscripción">
+
+Una inscripción puede estar solicitada, confirmada (con fecha y sección) o anulada (con motivo). Representarla con tres booleanos (`confirmada`, `anulada`, `solicitada`) permite 8 combinaciones, la mayoría absurdas. Una suma con tres variantes permite solo las 3 válidas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar varios booleanos que juntos representan un estado.
+- Campos opcionales que solo tienen sentido en ciertos estados.
+
+## Relaciones
+
+- **Base:** [Tipos primitivos](/theory/programacion-lenguajes/sistemas-tipos/tipos-primitivos/).
+- **Colecciones parametrizadas:** [Genéricos](/theory/programacion-lenguajes/sistemas-tipos/genericos/).
+- **En diseño:** [Preservar invariantes](/theory/diseno-arquitectura/principios/confiabilidad/preservar-invariantes/).
+
+## Fuentes
+
+- Yaron Minsky, [«Effective ML»](https://blog.janestreet.com/effective-ml-revisited/), Jane Street, 2011 («make illegal states unrepresentable»).
+- [TypeScript Handbook — Unions](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types).

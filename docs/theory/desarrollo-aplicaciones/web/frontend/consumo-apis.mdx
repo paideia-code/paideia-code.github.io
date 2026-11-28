@@ -1,0 +1,71 @@
+---
+title: Consumo de APIs
+description: Integración del frontend con servicios externos.
+sidebar_position: 8
+slug: /desarrollo-software/tipos-aplicaciones/web/frontend/consumo-apis
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Consumo de APIs en 30 segundos">
+
+- El frontend obtiene y envía datos llamando a APIs con `fetch`, Axios o el cliente HTTP del framework.
+- Cada llamada tiene **estados**: cargando, éxito, vacío y error; la interfaz debe representar los cuatro.
+- Conviene centralizar la configuración (URL base, autenticación, timeouts, manejo de errores) en un cliente propio, y tipar las respuestas desde el contrato.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Consumo de APIs">
+
+**Consumir una API** desde el frontend es traducir acciones del usuario en peticiones HTTP, interpretar las respuestas y reflejarlas en el estado de la interfaz, manejando latencia y fallos.
+
+</KnowledgeBlock>
+
+## Un cliente centralizado
+
+```ts
+async function api<T>(ruta: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${ruta}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw await ErrorApi.desde(res);
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+```
+
+| Preocupación | Práctica |
+|---|---|
+| Carreras entre respuestas | cancelar la petición anterior (`AbortController`, `switchMap`) |
+| Datos repetidos | caché con revalidación |
+| Sesión caducada | interceptar `401` y redirigir o renovar |
+| Tipos | generarlos desde OpenAPI o validarlos al recibir |
+| CORS | configurarlo en el servidor, no «desactivarlo» en el cliente |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Resultados desordenados">
+
+En el buscador, la petición de «re» tarda más que la de «redes» y llega después: la lista muestra resultados de «re». Cancelar la petición anterior al lanzar una nueva, o ignorar respuestas obsoletas, hace que siempre se muestre la última búsqueda.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- No mostrar estados de carga ni de error.
+- Repetir URL base y cabeceras en cada llamada.
+- Guardar tokens de acceso en `localStorage` sin valorar el riesgo de XSS.
+
+## Relaciones
+
+- **Librería:** [Axios](/theory/tecnologias/librerias/axios/).
+- **Contratos:** [OpenAPI](/theory/datos-comunicacion/apis-contratos/openapi/).
+- **Estado del servidor:** [Estado](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/estado/).
+
+## Fuentes
+
+- [MDN — Using the Fetch API](https://developer.mozilla.org/es/docs/Web/API/Fetch_API/Using_Fetch).
+- [MDN — CORS](https://developer.mozilla.org/es/docs/Web/HTTP/CORS).

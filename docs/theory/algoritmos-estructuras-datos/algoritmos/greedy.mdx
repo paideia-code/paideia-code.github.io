@@ -1,0 +1,59 @@
+---
+title: "Algoritmos voraces"
+description: Algoritmos que toman la mejor decisión local en cada paso.
+sidebar_position: 5
+slug: /fundamentos/algoritmos/greedy
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Algoritmos voraces en 30 segundos">
+
+- Un algoritmo **voraz** (*greedy*) toma en cada paso la opción que parece mejor ahora y no la reconsidera.
+- Es simple y rápido, pero solo da el óptimo si el problema cumple la **propiedad de elección voraz** y tiene **subestructura óptima**.
+- Hay que demostrar que funciona; si no, es una heurística que puede fallar.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Algoritmos voraces">
+
+Un **algoritmo voraz** construye la solución paso a paso eligiendo siempre la alternativa localmente óptima según un criterio. Su corrección se suele probar con un argumento de intercambio: cualquier solución óptima puede transformarse en la voraz sin empeorar.
+
+</KnowledgeBlock>
+
+## Cuándo funciona y cuándo no
+
+| Problema | ¿Voraz óptimo? | Criterio |
+|---|---|---|
+| Seleccionar el máximo de actividades sin solaparse | Sí | la que **termina antes** |
+| Árbol de expansión mínima (Kruskal, Prim) | Sí | la arista más barata que no forma ciclo |
+| Caminos mínimos con pesos no negativos (Dijkstra) | Sí | el nodo pendiente más cercano |
+| Códigos de Huffman | Sí | unir los dos símbolos menos frecuentes |
+| Cambio de monedas con {1, 3, 4} para 6 | No | la voraz da 4+1+1; el óptimo es 3+3 |
+| Mochila 0/1 | No | requiere programación dinámica |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Asignar salas a clases">
+
+Hay 30 clases con hora de inicio y fin, y queremos usar el menor número de salas. Ordenamos las clases por hora de inicio y asignamos cada una a una sala que ya esté libre; si no hay ninguna, abrimos una nueva. Usando un heap con la hora de fin de cada sala, el algoritmo cuesta `O(n log n)` y es óptimo: el número de salas coincide con el máximo de clases simultáneas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Suponer que la elección local lleva al óptimo global sin comprobarlo (el caso de las monedas).
+- Elegir un criterio incorrecto: en la selección de actividades, «la más corta» o «la que empieza antes» no son óptimas.
+- No reconocer que el problema necesita explorar alternativas: [backtracking](/theory/fundamentos/algoritmos/backtracking/) o [programación dinámica](/theory/fundamentos/algoritmos/programacion-dinamica/).
+
+## Relaciones
+
+- **Algoritmos voraces en grafos:** [Algoritmos sobre grafos](/theory/fundamentos/algoritmos/grafos/).
+- **Estructura auxiliar habitual:** [Heaps](/theory/fundamentos/estructuras-datos/heaps/).
+
+## Fuentes
+
+- Cormen et al., *Introduction to Algorithms*, 4.ª ed., capítulo 15.
+- Kleinberg y Tardos, *Algorithm Design*, Pearson, 2005, capítulo 4.

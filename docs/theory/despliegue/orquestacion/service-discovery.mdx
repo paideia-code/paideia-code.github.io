@@ -1,9 +1,57 @@
 ---
-title: Service discovery
+title: "Descubrimiento de servicios"
 description: Localización dinámica de servicios disponibles dentro de un sistema.
-sidebar_position: 3
+sidebar_position: 2
 ---
-<UnderConstruction />
 
-Service discovery permite que los consumidores encuentren destinos que cambian durante la operación.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Descubrimiento de servicios en 30 segundos">
+
+- En un clúster, las instancias aparecen y desaparecen; el **descubrimiento de servicios** permite encontrarlas por **nombre** en lugar de por IP.
+- Puede resolverse con DNS interno, con un registro de servicios o con una malla de servicios.
+- Va unido a la salud: solo se descubren las instancias que están listas para recibir tráfico.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Descubrimiento de servicios">
+
+El **service discovery** es el mecanismo por el que un cliente obtiene las direcciones actuales de las instancias sanas de un servicio a partir de un nombre lógico.
+
+</KnowledgeBlock>
+
+## Enfoques
+
+| Enfoque | Cómo | Ejemplos |
+|---|---|---|
+| DNS interno | el nombre resuelve a una IP virtual o a las instancias | Service de Kubernetes, Cloud Map |
+| Registro de servicios | las instancias se registran; el cliente consulta | Consul, Eureka |
+| Malla de servicios | un proxy junto a cada servicio resuelve y enruta | Istio, Linkerd |
+
+En Kubernetes, `http://inscripciones.academico.svc.cluster.local` siempre apunta a los pods listos del servicio `inscripciones`, aunque cambien a cada despliegue.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una IP fija en la configuración">
+
+El servicio de notas tenía configurada la IP de la API de cursos. Tras un reinicio, la IP cambió y las llamadas fallaron durante una hora. Usar el nombre del servicio en el DNS interno elimina el problema.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- IPs fijas en la configuración.
+- Considerar «lista» una instancia que aún está arrancando.
+
+## Relaciones
+
+- **Nombres:** [DNS](/theory/datos-comunicacion/redes-protocolos/dns/).
+- **Salud:** [Health check](/theory/diseno-arquitectura/patrones/observabilidad/health-check/).
+- **Herramienta:** [Kubernetes](/theory/tecnologias/herramientas-infraestructura/kubernetes/).
+
+## Fuentes
+
+- [Kubernetes — Service](https://kubernetes.io/docs/concepts/services-networking/service/).
+- [Kubernetes — DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/).

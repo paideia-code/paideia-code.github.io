@@ -1,0 +1,57 @@
+---
+title: Intérpretes
+description: Programas que ejecutan instrucciones a partir de su representación fuente o intermedia.
+sidebar_position: 3
+slug: /fundamentos/compiladores-e-interpretes/interpretes
+---
+
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Intérpretes en 30 segundos">
+
+- Un **intérprete** ejecuta un programa directamente, sin producir antes un ejecutable completo.
+- Puede recorrer el árbol sintáctico (*tree-walking*) o, más habitual, compilar a **bytecode** y ejecutarlo en una **máquina virtual**.
+- Los intérpretes modernos incluyen compiladores **JIT** que traducen a código máquina las partes más ejecutadas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Intérpretes">
+
+Un **intérprete** es un programa que lee una representación del programa y realiza las operaciones que describe. Su ciclo básico es: leer la siguiente instrucción, decodificarla y ejecutarla.
+
+</KnowledgeBlock>
+
+## Estrategias
+
+| Estrategia | Cómo funciona | Ejemplos |
+|---|---|---|
+| Recorrido del AST | evalúa nodo a nodo | intérpretes didácticos, algunas plantillas |
+| Bytecode + VM | compila a instrucciones simples y las ejecuta en un bucle | CPython, Ruby YARV, Lua |
+| Bytecode + JIT | interpreta y compila a máquina lo caliente | JVM HotSpot, V8, PyPy |
+
+Ventajas de interpretar: arranque rápido, **REPL** interactivo, portabilidad y facilidad para inspeccionar el programa en ejecución. Coste: cada operación pasa por el bucle del intérprete, salvo que el JIT la compile.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un REPL para explorar datos">
+
+En una consola de Python, un analista carga las notas, prueba un filtro, mira el resultado y ajusta, sin compilar nada. Esa retroalimentación inmediata es la razón por la que los lenguajes interpretados dominan la exploración de datos y el scripting.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Atribuir la lentitud de un programa a «ser interpretado» sin medir dónde se va el tiempo.
+- Benchmarks de código JIT sin fase de calentamiento.
+
+## Relaciones
+
+- **Alternativa:** [Compiladores](/theory/fundamentos/compiladores-e-interpretes/compiladores/).
+- **Lo que necesitan al ejecutar:** [Runtime](/theory/fundamentos/compiladores-e-interpretes/runtime/).
+
+## Fuentes
+
+- Robert Nystrom, [*Crafting Interpreters*](https://craftinginterpreters.com/), partes II y III.
+- [V8 — Documentation](https://v8.dev/docs).

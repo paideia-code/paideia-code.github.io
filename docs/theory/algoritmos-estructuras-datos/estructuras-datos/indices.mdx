@@ -1,0 +1,59 @@
+---
+title: Índices
+description: Estructuras auxiliares para localizar datos con mayor rapidez.
+sidebar_position: 10
+slug: /fundamentos/estructuras-datos/indices
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Índices en 30 segundos">
+
+- Un **índice** es una estructura auxiliar que permite encontrar datos sin recorrerlos todos, a cambio de memoria y de trabajo extra al escribir.
+- Los índices **B+tree** sirven para igualdad, rangos y orden; los índices **hash**, solo para igualdad.
+- Cada índice acelera ciertas lecturas y encarece todas las escrituras: se crean para consultas concretas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Índices">
+
+Un **índice** asocia los valores de una o varias columnas (o claves) con la ubicación de los registros que los contienen. Es la misma idea que el índice alfabético de un libro.
+
+</KnowledgeBlock>
+
+## Tipos y usos
+
+| Tipo | Sirve para | Ejemplo |
+|---|---|---|
+| B+tree | `=`, `<`, `>`, `BETWEEN`, `ORDER BY`, prefijos | índice por defecto en PostgreSQL y MySQL |
+| Hash | solo `=` | índices hash de PostgreSQL, tablas en memoria |
+| Compuesto | varias columnas en un orden | `(curso_id, fecha)` |
+| Invertido | texto completo, arrays, JSON | GIN en PostgreSQL, motores de búsqueda |
+
+Un índice compuesto `(curso_id, fecha)` sirve para filtrar por `curso_id` o por `curso_id` y `fecha`, pero no para filtrar solo por `fecha`: se usa de izquierda a derecha, como una guía telefónica ordenada por apellido y luego nombre.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Listar las inscripciones de un curso">
+
+La consulta `SELECT * FROM inscripcion WHERE curso_id = 42 ORDER BY fecha` sobre 5 millones de filas recorre la tabla entera sin índice. Con un índice `(curso_id, fecha)`, la base de datos salta a las filas del curso 42 y las lee ya ordenadas. A cambio, cada inscripción nueva actualiza también ese índice.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Indexar todas las columnas «por si acaso», encareciendo las escrituras.
+- Crear un índice compuesto con las columnas en un orden que las consultas no aprovechan.
+- Aplicar funciones a la columna en la consulta (`WHERE lower(email) = …`) e impedir que se use el índice, salvo que sea un índice de expresión.
+
+## Relaciones
+
+- **Estructuras base:** [Árboles](/theory/fundamentos/estructuras-datos/arboles/) y [Tablas hash](/theory/fundamentos/estructuras-datos/tablas-hash/).
+- **En bases de datos:** [PostgreSQL](/theory/tecnologias/bases-de-datos/postgresql/) y [SQL](/theory/datos-comunicacion/consulta-transformacion/sql/).
+
+## Fuentes
+
+- [PostgreSQL — Indexes](https://www.postgresql.org/docs/current/indexes.html).
+- [Use The Index, Luke!](https://use-the-index-luke.com/es).

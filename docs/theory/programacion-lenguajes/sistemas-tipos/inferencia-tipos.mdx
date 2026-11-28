@@ -3,9 +3,62 @@ title: Inferencia de tipos
 description: Deducción automática de tipos a partir del uso de las expresiones.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Inferencia de tipos
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-La inferencia de tipos deduce información de tipos a partir de expresiones y restricciones, reduciendo anotaciones explícitas.
+<KnowledgeBlock kind="summary" title="Inferencia de tipos en 30 segundos">
 
+- La **inferencia de tipos** permite que el compilador deduzca los tipos que no escribes.
+- Conserva la seguridad del tipado estático con menos ruido: `const total = 0` es `number` sin anotarlo.
+- Conviene anotar explícitamente los **límites** (parámetros y retornos públicos) y dejar inferir lo local.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Inferencia de tipos">
+
+La **inferencia de tipos** es el proceso por el que el compilador calcula el tipo de una expresión a partir de su uso y de los tipos conocidos. Va desde la inferencia local (`var` en Java) hasta la global del algoritmo Hindley-Milner (Haskell, OCaml).
+
+</KnowledgeBlock>
+
+## Ejemplos
+
+```java
+var inscritos = new ArrayList<Estudiante>(); // ArrayList<Estudiante>
+var mapa = Map.of("redes", 30);               // Map<String, Integer>
+```
+
+```ts
+const notas = [6.5, 4.0, 5.8];          // number[]
+const aprobadas = notas.filter(n => n >= 4); // number[]
+```
+
+| Alcance | Lenguajes |
+|---|---|
+| Variables locales | Java (`var`), C# (`var`), C++ (`auto`), Go (`:=`) |
+| Local con flujo | TypeScript, Kotlin, Swift, Rust |
+| Global (Hindley-Milner) | Haskell, OCaml, F# |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una firma que cambia sin querer">
+
+Una función pública sin tipo de retorno anotado devuelve `Curso`. Alguien añade un `return null` en una rama y el tipo inferido pasa a `Curso | null`, propagándose a 20 llamadas. Con el retorno anotado, el error aparece en la propia función.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- No anotar las firmas públicas y dejar que cambien sin querer.
+- Inferir `any` (TypeScript sin `strict`) creyendo que hay tipos.
+
+## Relaciones
+
+- **Contexto:** [Tipado estático y dinámico](/theory/programacion-lenguajes/lenguajes/tipado-estatico-dinamico/).
+- **Con genéricos:** [Genéricos](/theory/programacion-lenguajes/sistemas-tipos/genericos/).
+
+## Fuentes
+
+- Benjamin C. Pierce, *Types and Programming Languages*, MIT Press, 2002, capítulo 22.
+- [TypeScript Handbook — Type Inference](https://www.typescriptlang.org/docs/handbook/type-inference.html).

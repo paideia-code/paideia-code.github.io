@@ -3,9 +3,57 @@ title: Pruebas de compatibilidad
 description: Verificación en entornos, versiones o interfaces diferentes.
 sidebar_position: 11
 ---
-<UnderConstruction />
 
-# Pruebas de compatibilidad
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Las pruebas de compatibilidad comprueban que el software funciona con combinaciones soportadas.
+<KnowledgeBlock kind="summary" title="Pruebas de compatibilidad en 30 segundos">
 
+- Las **pruebas de compatibilidad** comprueban que el software funciona en los **entornos** previstos (navegadores, dispositivos, sistemas operativos) y con las **versiones** de sus interfaces.
+- Se definen a partir de una **matriz** basada en lo que usan de verdad los usuarios y los clientes de la API.
+- Incluyen compatibilidad hacia atrás: clientes viejos con servidores nuevos y datos antiguos con código nuevo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas de compatibilidad">
+
+Una **prueba de compatibilidad** verifica que un producto se comporta correctamente en distintas combinaciones de plataformas, configuraciones y versiones con las que debe convivir.
+
+</KnowledgeBlock>
+
+## Dimensiones
+
+| Dimensión | Ejemplo |
+|---|---|
+| Navegadores | Chrome, Firefox, Safari y Edge en sus dos últimas versiones |
+| Dispositivos y pantallas | móvil de gama media, tableta, escritorio |
+| Sistemas operativos | Windows, macOS, Linux, Android, iOS |
+| Versiones de API | app móvil 3.x y 4.x contra el backend nuevo |
+| Datos | registros creados por versiones anteriores |
+| Dependencias | versiones mínimas y máximas soportadas de una librería |
+
+La matriz se decide con datos de uso (analítica, registros de la API) y se automatiza lo más común; lo raro, se prueba manualmente o en servicios de dispositivos en la nube.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Safari y las fechas">
+
+El formulario de matrícula usa un formato de fecha que Chrome interpreta y Safari no: en iPhone, la fecha de nacimiento queda vacía. Añadir Safari en iOS a la matriz de pruebas E2E del flujo de matrícula lo habría detectado.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Probar solo en el navegador del equipo de desarrollo.
+- Una matriz enorme que no se puede mantener.
+
+## Relaciones
+
+- **APIs:** [Compatibilidad de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/compatibilidad/).
+- **Atributo:** [Portabilidad](/theory/diseno-arquitectura/atributos-calidad/portabilidad/).
+
+## Fuentes
+
+- [MDN — Cross browser testing](https://developer.mozilla.org/en-US/docs/Learn/Tools_and_testing/Cross_browser_testing).
+- [Can I use](https://caniuse.com/).

@@ -3,9 +3,59 @@ title: Defectos, errores y fallos
 description: Distinción entre causa humana, defecto interno y comportamiento observable incorrecto.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Defectos, errores y fallos
+<ContentMeta area="Testing y calidad" level="básico" type="concepto" />
 
-Un error puede introducir un defecto que se manifiesta como fallo cuando se ejecuta bajo ciertas condiciones.
+<KnowledgeBlock kind="summary" title="Defectos, errores y fallos en 30 segundos">
 
+- Un **error** (o equivocación) es una acción humana incorrecta: entender mal un requisito, escribir `>` en lugar de `>=`.
+- Un **defecto** (o bug) es la imperfección que ese error deja en el código o en un documento.
+- Un **fallo** es el comportamiento incorrecto observable cuando el defecto se ejecuta en ciertas condiciones. Hay defectos que nunca producen fallos visibles.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Defectos, errores y fallos">
+
+La terminología estándar distingue la **causa** (error humano), el **artefacto defectuoso** (defecto) y la **manifestación** (fallo). Las pruebas detectan fallos; la depuración localiza defectos; las revisiones y la mejora del proceso reducen errores.
+
+</KnowledgeBlock>
+
+## La cadena
+
+```mermaid
+flowchart LR
+  E[Error: se entendió mal la regla] --> D[Defecto: se escribió mayor que 4 en lugar de mayor o igual]
+  D --> F[Fallo: un 4,0 aparece como reprobado]
+```
+
+| Actividad | Actúa sobre |
+|---|---|
+| Revisión de requisitos y código | errores y defectos antes de ejecutar |
+| Pruebas | fallos, que revelan defectos |
+| Depuración | localizar y corregir el defecto |
+| Análisis de causa raíz | entender el error para evitar que se repita |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El 4,0 reprobado">
+
+Un estudiante con nota 4,0 aparece reprobado. El fallo lleva al defecto (`> 4` en lugar de `>= 4`), y el análisis muestra el error: el requisito decía «nota mínima 4,0» y se interpretó como «mayor que 4». Además de corregir la línea, se añade una prueba en el valor límite 4,0 y se aclara la redacción del requisito.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Corregir el síntoma sin buscar el defecto.
+- Corregir el defecto sin añadir una prueba que lo habría detectado.
+
+## Relaciones
+
+- **Pruebas que no detectan fallos:** [Falsos negativos](/theory/testing-calidad/problemas/falsos-negativos/).
+- **Prevenir errores:** [Aseguramiento de calidad](/theory/testing-calidad/qa/aseguramiento-calidad/).
+
+## Fuentes
+
+- [ISTQB — Glossary](https://glossary.istqb.org/).
+- [ISO/IEC/IEEE 24765 — Systems and software engineering vocabulary](https://www.iso.org/standard/71952.html).

@@ -1,0 +1,61 @@
+---
+title: Concurrencia y sincronización
+description: Composición de tareas que progresan durante intervalos de tiempo solapados.
+sidebar_position: 8
+slug: /fundamentos/sistemas/concurrencia
+---
+
+<ContentMeta area="Sistemas operativos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Concurrencia y sincronización en 30 segundos">
+
+- Cuando varios hilos acceden a datos compartidos y al menos uno escribe, el resultado puede depender del orden de ejecución: una **condición de carrera**.
+- La **exclusión mutua** (locks, mutex) garantiza que solo un hilo ejecute una sección crítica a la vez.
+- Los locks introducen sus propios riesgos: **interbloqueo** (*deadlock*), inanición y contención.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Concurrencia y sincronización">
+
+La **concurrencia** es la ejecución de varias tareas cuyos intervalos de vida se solapan. La **sincronización** es el conjunto de mecanismos (locks, semáforos, variables de condición, operaciones atómicas) que coordinan su acceso a recursos compartidos.
+
+</KnowledgeBlock>
+
+## Herramientas de sincronización
+
+| Mecanismo | Para qué |
+|---|---|
+| Mutex / lock | una sola tarea en la sección crítica |
+| Lock de lectura-escritura | muchas lecturas o una escritura |
+| Semáforo | limitar a N el acceso a un recurso |
+| Variable de condición | esperar hasta que se cumpla una condición |
+| Operación atómica (CAS) | actualizar un valor sin lock |
+
+Un **interbloqueo** requiere cuatro condiciones a la vez: exclusión mutua, retener y esperar, no expropiación y espera circular. Basta romper una; la forma más práctica es **adquirir siempre los locks en el mismo orden**.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El último cupo del curso">
+
+Dos hilos leen a la vez que queda 1 cupo, ambos inscriben y el curso termina con −1 cupos. Es una condición de carrera de tipo «leer, decidir, escribir». Se resuelve con un lock alrededor de la secuencia, con una operación atómica (`decrementar si es mayor que cero`) o, si el dato vive en una base de datos, con una actualización condicional o un control de concurrencia en la propia base.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Proteger la escritura pero no la lectura que decide la escritura.
+- Mantener un lock durante una operación de E/S lenta.
+- Adquirir dos locks en distinto orden en distintos lugares del código.
+
+## Relaciones
+
+- **Hilos:** [Hilos](/theory/fundamentos/sistemas/hilos/).
+- **Modelos sin memoria compartida:** [Actors](/theory/programacion-lenguajes/modelos-ejecucion/actors/) y [Message Passing](/theory/programacion-lenguajes/modelos-ejecucion/message-passing/).
+- **En datos:** [Control de concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/).
+
+## Fuentes
+
+- Arpaci-Dusseau, [*Operating Systems: Three Easy Pieces*](https://pages.cs.wisc.edu/~remzi/OSTEP/), capítulos 28 a 32.
+- Brian Goetz et al., *Java Concurrency in Practice*, Addison-Wesley, 2006.

@@ -1,0 +1,103 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Singleton"
+description: "Garantizar una única instancia de una clase y un punto de acceso a ella, y conocer por qué hoy se usa con cautela."
+sidebar_position: 5
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/singleton
+learning_id: design-patrones-mantenibilidad-singleton
+learning_type: patrón
+---
+
+import {briefBank} from './singleton-questions';
+import {singletonExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" topics={['Creacional']} />
+
+<KnowledgeBlock kind="summary" title="Singleton en 30 segundos">
+
+- Garantiza que una clase tenga una sola instancia y ofrece un acceso global a ella.
+- Resuelve la unicidad, pero introduce estado global: dependencias ocultas y pruebas más difíciles.
+- Hoy suele preferirse crear una sola instancia al arrancar la aplicación y pasarla por inyección de dependencias.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma lee su configuración (URL de la base de datos, claves de un proveedor de correo, límites de cupo) desde un archivo al arrancar. Leerla en cada petición sería lento, y tener dos copias distintas en memoria podría hacer que dos partes del sistema trabajen con valores diferentes.
+
+Queremos **una sola** configuración, cargada una vez y accesible desde donde se necesite.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Singleton">
+**Singleton** asegura que una clase tenga exactamente una instancia y ofrece un punto de acceso global a ella. La propia clase controla su creación, normalmente con un constructor privado y un método estático.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Configuracion {
+    -instancia$ Configuracion
+    -Configuracion()
+    +obtener()$ Configuracion
+    +valor(clave) String
+  }
+  Configuracion --> Configuracion : instancia única
+```
+
+La versión clásica resuelve las dos necesidades a la vez: unicidad y acceso global. El problema es la segunda. Cualquier clase puede llamar a `Configuracion.obtener()` sin declararlo en su constructor, así que la dependencia queda **oculta**. En las pruebas no hay forma limpia de sustituirla por otra configuración, y el estado compartido puede filtrarse de una prueba a otra.
+
+Por eso hoy se distingue entre «necesito una sola instancia» (legítimo) y «necesito acceso global» (casi nunca). La alternativa habitual es crear la instancia única en el punto de arranque de la aplicación y entregarla a quien la necesite.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Singleton clásico frente a instancia única inyectada"
+  java={singletonExample.java}
+  typescript={singletonExample.typescript}
+/>
+
+En Java, la inicialización en un campo `static final` es segura entre hilos; las versiones «perezosas» escritas a mano suelen tener errores de concurrencia. Un `enum` con un único valor es otra forma robusta que recomienda Joshua Bloch. En Node.js, un módulo se evalúa una vez por proceso, así que exportar una instancia ya es un singleton por proceso, aunque no entre varios procesos o servidores.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Debe existir una sola instancia de verdad (un registro de hardware, un pool que controla un recurso limitado). | Solo buscas comodidad para acceder a algo desde cualquier lado: eso es estado global. |
+| La instancia no tiene estado mutable o su estado es seguro de compartir. | Necesitas sustituirla en pruebas o tener configuraciones distintas por inquilino. |
+| Un framework o contenedor de dependencias gestiona ese ciclo de vida por ti. | Ejecutas varias instancias de la aplicación: el «único» deja de serlo entre servidores. |
+
+## Errores comunes
+
+- **Confundir «una instancia» con «acceso global».** Lo primero puede ser necesario; lo segundo casi siempre se puede evitar.
+- **Inicialización perezosa no segura entre hilos**, que crea dos instancias bajo carga.
+- **Guardar estado mutable de la petición** (usuario actual, carrito) en un singleton: se mezcla entre usuarios.
+- **Asumir unicidad en un sistema distribuido**: cada proceso o contenedor tiene su propia instancia.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Singleton">
+Ganamos **control** sobre una instancia costosa o que debe ser única. Pagamos con **acoplamiento oculto**, pruebas más difíciles y riesgo de estado compartido. Es el patrón GoF más discutido: úsalo cuando la unicidad sea un requisito real y, aun así, entrega la instancia de forma explícita.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa preferida:** [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/) con una instancia de ciclo de vida único, que conserva la unicidad sin el acceso global.
+- **Se usa en:** [Abstract Factory](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/abstract-factory/) y [Facade](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/facade/), que a menudo necesitan una única instancia activa.
+- **Se relaciona con:** [Flyweight](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/flyweight/), que también comparte instancias, pero muchas y por valor.
+- **Principio en tensión:** [Bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/): el acceso global crea dependencias que no se ven.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- Joshua Bloch, *Effective Java*, 3.ª ed., ítem 3: «Enforce the singleton property with a private constructor or an enum type».
+- [Refactoring.Guru — Singleton](https://refactoring.guru/es/design-patterns/singleton).

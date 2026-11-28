@@ -1,0 +1,69 @@
+---
+title: PostgreSQL
+description: Sistema gestor de bases de datos relacionales de código abierto.
+sidebar_position: 1
+slug: /tecnologias/bases-de-datos/postgresql
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="PostgreSQL en 30 segundos">
+
+- **PostgreSQL** es una base de datos relacional de código abierto, conocida por su cumplimiento del estándar SQL, su fiabilidad y su extensibilidad.
+- Ofrece transacciones ACID, control de concurrencia **MVCC**, tipos avanzados (JSONB, arrays, rangos) e índices variados (B-tree, GIN, GiST, BRIN).
+- Es una elección por defecto sólida para datos de negocio; escalar escrituras más allá de un nodo requiere particionado o extensiones.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="PostgreSQL">
+
+**PostgreSQL** es un sistema de gestión de bases de datos objeto-relacional desarrollado por una comunidad desde 1996. Cada transacción ve una instantánea consistente de los datos gracias a MVCC: las lecturas no bloquean las escrituras.
+
+</KnowledgeBlock>
+
+## Rasgos destacados
+
+| Rasgo | Para qué sirve |
+|---|---|
+| MVCC | lecturas sin bloquear escrituras |
+| JSONB + índices GIN | documentos semiestructurados dentro de un modelo relacional |
+| Restricciones ricas (`CHECK`, `EXCLUDE`, claves foráneas) | reglas garantizadas por la base |
+| Extensiones | PostGIS (geografía), pgvector (vectores), pg_stat_statements |
+| Replicación en streaming | réplicas de lectura y alta disponibilidad |
+
+```sql
+CREATE TABLE inscripcion (
+  estudiante_id bigint NOT NULL REFERENCES estudiante(id),
+  curso_id      bigint NOT NULL REFERENCES curso(id),
+  estado        text   NOT NULL CHECK (estado IN ('solicitada','confirmada','anulada')),
+  creada_en     timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (estudiante_id, curso_id)
+);
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Tabla que crece sin parar">
+
+Tras meses con muchas actualizaciones, una tabla ocupa el triple de lo esperado. MVCC deja versiones antiguas de las filas que **autovacuum** debe limpiar; una transacción abierta durante horas impide la limpieza. Detectar transacciones largas y ajustar autovacuum devuelve la tabla a su tamaño normal.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Transacciones abiertas durante mucho tiempo.
+- Abrir una conexión por petición sin pool (cada conexión es un proceso del servidor).
+- Usar `timestamp` sin zona en lugar de `timestamptz`.
+
+## Relaciones
+
+- **Modelo:** [Modelo relacional](/theory/datos-comunicacion/modelos-datos/modelo-relacional/).
+- **Lenguaje:** [SQL](/theory/datos-comunicacion/consulta-transformacion/sql/).
+- **Concurrencia:** [Control de concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/).
+
+## Fuentes
+
+- [PostgreSQL — Documentation](https://www.postgresql.org/docs/current/).
+- [PostgreSQL — Concurrency Control (MVCC)](https://www.postgresql.org/docs/current/mvcc.html).

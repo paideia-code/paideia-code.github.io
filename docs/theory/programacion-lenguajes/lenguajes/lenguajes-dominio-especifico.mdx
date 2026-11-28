@@ -1,11 +1,62 @@
 ---
 title: Lenguajes de dominio específico
 description: Lenguajes diseñados para expresar soluciones en un dominio concreto.
-sidebar_position: 8
+sidebar_position: 7
 ---
-<UnderConstruction />
 
-# Lenguajes de dominio específico
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Un lenguaje de dominio específico (DSL) concentra su notación y semántica en un problema o contexto particular, en lugar de buscar generalidad.
+<KnowledgeBlock kind="summary" title="Lenguajes de dominio específico en 30 segundos">
 
+- Un **lenguaje de dominio específico** (DSL) resuelve bien un tipo concreto de problema y nada más: SQL, HTML, CSS, expresiones regulares, YAML de CI.
+- Los **externos** tienen su propia sintaxis y analizador; los **internos** se construyen dentro de un lenguaje general (builders, APIs fluidas).
+- Acercan el código a quien conoce el dominio, a cambio de herramientas y aprendizaje propios.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Lenguajes de dominio específico">
+
+Un **DSL** es un lenguaje con expresividad limitada y centrado en un dominio. Frente a un lenguaje de propósito general, renuncia a poder expresarlo todo para expresar su dominio de forma más clara y segura.
+
+</KnowledgeBlock>
+
+## Tipos y ejemplos
+
+| Tipo | Ejemplos | Ventaja | Coste |
+|---|---|---|---|
+| Externo | SQL, regex, GraphQL, HCL de Terraform, Gherkin | sintaxis a medida | analizador, editor y errores propios |
+| Interno | Gradle Kotlin DSL, matchers de prueba, query builders | reutiliza el lenguaje anfitrión | limitado por su sintaxis |
+
+```sql
+SELECT c.nombre, COUNT(*) AS inscritos
+FROM inscripcion i JOIN curso c ON c.id = i.curso_id
+GROUP BY c.nombre;
+```
+
+SQL describe **qué** datos queremos; el motor decide **cómo** obtenerlos. Esa es la promesa típica de un DSL.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Reglas de aprobación configurables">
+
+Cada facultad define reglas como «aprueba si el promedio es al menos 4,0 y la asistencia al menos 75 %». En lugar de cambiar código Java cada vez, se ofrece un DSL interno legible (`promedio().alMenos(4.0).y(asistencia().alMenos(0.75))`) que el equipo valida y prueba como cualquier otro código.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Crear un DSL externo para un problema que cambia poco: el coste de mantenerlo supera al beneficio.
+- Un DSL que crece hasta ser un lenguaje general mal diseñado.
+
+## Relaciones
+
+- **Paradigma:** [Programación declarativa](/theory/programacion-lenguajes/paradigmas/declarativo/).
+- **Implementación:** [Lexer y parser](/theory/fundamentos/compiladores-e-interpretes/lexer-parser/).
+- **Patrón GoF:** [Interpreter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/interpreter/).
+
+## Fuentes
+
+- Martin Fowler, *Domain-Specific Languages*, Addison-Wesley, 2010.
+- [Martin Fowler — DomainSpecificLanguage](https://martinfowler.com/bliki/DomainSpecificLanguage.html).

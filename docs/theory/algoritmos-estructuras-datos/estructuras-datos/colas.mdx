@@ -1,0 +1,54 @@
+---
+title: Colas
+description: Estructuras con política First In, First Out.
+sidebar_position: 5
+slug: /fundamentos/estructuras-datos/colas
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Colas en 30 segundos">
+
+- Una **cola** (*queue*) atiende primero lo que llegó primero: **FIFO**.
+- `enqueue` añade al final y `dequeue` saca del principio, ambas `O(1)` con una implementación adecuada.
+- Variantes: **cola doble** (*deque*), **cola de prioridad** (un heap) y **colas acotadas** que bloquean o rechazan cuando se llenan.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Colas">
+
+Una **cola** es una colección que preserva el orden de llegada. Modela cualquier situación en la que el trabajo llega antes de poder procesarse.
+
+</KnowledgeBlock>
+
+## Implementación y usos
+
+Implementar una cola con un array y `shift()` en JavaScript cuesta `O(n)` por extracción; se usa un **buffer circular** o una lista enlazada para que ambas operaciones sean `O(1)`. En Java, `ArrayDeque` es la opción habitual en memoria y `ArrayBlockingQueue` cuando varios hilos producen y consumen.
+
+Usos: BFS en grafos, planificación de tareas, buffers de entrada y salida, y comunicación entre productores y consumidores. La misma idea, distribuida y persistente, es una **cola de mensajes**.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Atender solicitudes de revisión de notas">
+
+Las solicitudes de revisión se atienden por orden de llegada. Una cola acotada a 500 solicitudes evita que un pico agote la memoria: cuando se llena, el sistema responde «inténtalo más tarde» en lugar de aceptar trabajo que no podrá atender a tiempo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar `Array.shift()` en bucles grandes sin notar su coste lineal.
+- Colas **sin límite** que crecen hasta agotar la memoria cuando el consumidor es más lento.
+
+## Relaciones
+
+- **Pareja opuesta:** [Pilas](/theory/fundamentos/estructuras-datos/pilas/).
+- **Cola de prioridad:** [Heaps](/theory/fundamentos/estructuras-datos/heaps/).
+- **Versión distribuida:** [mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Bags, Queues, and Stacks](https://algs4.cs.princeton.edu/13stacks/).
+- [Java SE — Queue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Queue.html).

@@ -1,0 +1,67 @@
+---
+title: Redis
+description: Almacén de datos en memoria usado como key-value y cache.
+sidebar_position: 5
+slug: /tecnologias/bases-de-datos/redis
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Redis en 30 segundos">
+
+- **Redis** es un almacén de datos **en memoria** con estructuras ricas: cadenas, hashes, listas, conjuntos, conjuntos ordenados y streams.
+- Responde en microsegundos, por eso se usa como **caché**, almacén de sesiones, contador, limitador de tasa y cola ligera.
+- Puede persistir a disco (RDB, AOF), pero su papel habitual es el de datos que pueden reconstruirse o perderse con poco daño.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Redis">
+
+**Redis** es un servidor de estructuras de datos en memoria que ejecuta los comandos de forma atómica en un hilo principal. Valkey es una bifurcación de código abierto compatible.
+
+</KnowledgeBlock>
+
+## Estructuras y usos
+
+| Estructura | Comandos | Uso típico |
+|---|---|---|
+| String | `GET`, `SET`, `INCR`, `EXPIRE` | caché, contadores |
+| Hash | `HGET`, `HSET` | objetos pequeños, sesiones |
+| List | `LPUSH`, `BRPOP` | colas simples |
+| Set / Sorted set | `SADD`, `ZADD`, `ZRANGE` | únicos, rankings |
+| Stream | `XADD`, `XREADGROUP` | registros de eventos con grupos de consumidores |
+
+```text
+SET curso:42:ficha "{...json...}" EX 300   # caché 5 minutos
+INCR limite:ip:203.0.113.7                 # contador de peticiones
+EXPIRE limite:ip:203.0.113.7 60
+```
+
+Los comandos individuales son atómicos; para operaciones compuestas se usan transacciones (`MULTI`) o scripts Lua.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Caché de la ficha de curso">
+
+La ficha de un curso se consulta 2 000 veces por minuto y cambia una vez al día. Guardarla en Redis 5 minutos reduce la carga de la base de datos en más del 99 %. Al editar el curso se borra la clave para que la siguiente lectura obtenga los datos nuevos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usarlo como única copia de datos importantes sin persistencia ni réplica.
+- Claves sin expiración que llenan la memoria.
+- Comandos `O(n)` sobre colecciones enormes (`KEYS *`) que bloquean el servidor.
+
+## Relaciones
+
+- **Patrón:** [Cache-Aside](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/).
+- **Técnica:** [Rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/).
+- **Modelo:** [Modelos NoSQL](/theory/datos-comunicacion/modelos-datos/modelos-nosql/).
+
+## Fuentes
+
+- [Redis — Documentation](https://redis.io/docs/latest/).
+- [Redis — Data types](https://redis.io/docs/latest/develop/data-types/).

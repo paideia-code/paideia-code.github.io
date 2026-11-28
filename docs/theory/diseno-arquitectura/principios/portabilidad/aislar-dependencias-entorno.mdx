@@ -1,0 +1,117 @@
+---
+title: "Aislar dependencias del entorno"
+description: "Mantener el núcleo de la aplicación independiente de la plataforma donde corre, concentrando lo específico del entorno en pocos lugares."
+sidebar_position: 10
+learning_id: design-principios-portabilidad-aislar-dependencias-entorno
+learning_type: principio
+---
+
+import {briefBank} from './aislar-dependencias-entorno-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Aislar dependencias del entorno en 30 segundos">
+
+- Lo que depende del **entorno** (sistema operativo, nube, proveedor, rutas, variables) se concentra en **pocos lugares** bien definidos.
+- El núcleo (reglas, casos de uso) **no sabe** dónde corre.
+- Así, cambiar de entorno (local, CI, otra nube) toca la configuración y los adaptadores, no el núcleo.
+
+</KnowledgeBlock>
+
+## El problema
+
+El código de la plataforma usa `C:\temp\` para archivos temporales (escrito por alguien en Windows), llama directamente al SDK de AWS en veinte clases y lee variables de entorno con nombres de un proveedor de hosting en particular. Ejecutarlo en el portátil de un desarrollador con Linux, en el CI o en otra nube exige parches por todas partes.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Aislar dependencias del entorno">
+Este principio pide **separar el núcleo de la aplicación de los detalles del entorno** de ejecución. Las dependencias del entorno se aíslan detrás de [configuración externa](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/), adaptadores e interfaces, de modo que la [portabilidad](/theory/diseno-arquitectura/atributos-calidad/portabilidad/) sea una cuestión de reemplazar piezas de la periferia.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Nucleo[Núcleo: sin dependencias del entorno]
+    D[Dominio y casos de uso]
+  end
+  D --> P1["«puerto» AlmacenArchivos"]
+  D --> P2["«puerto» Reloj"]
+  P1 --> S3[Adaptador S3] & FS[Adaptador disco local]
+  C[Configuración externa] --> S3 & FS
+```
+
+Dependencias de entorno frecuentes y cómo aislarlas:
+
+| Dependencia | Cómo aislarla |
+|---|---|
+| Rutas, separadores, codificación | APIs del lenguaje (`Path`, `path.join`), directorios temporales del sistema, UTF-8 explícito. |
+| Servicios del proveedor (S3, SQS) | Un puerto propio y un adaptador por proveedor. |
+| Configuración y secretos | [Configuración externa](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/) con nombres propios. |
+| Hora y zona horaria | Inyectar un reloj; guardar en UTC. |
+| Sistema operativo y librerías nativas | [Empaquetado](/theory/diseno-arquitectura/tecnicas/portabilidad/adaptacion-empaquetado/) en contenedor. |
+| Red y descubrimiento de servicios | Nombres configurables, nunca IPs en el código. |
+
+La medida razonable: aislar lo que **probablemente cambie** o lo que **necesitas reemplazar en pruebas**. Abstraer toda una nube «por si nos cambiamos» rara vez compensa; aislar el almacenamiento de archivos sí, porque además permite pruebas sin la nube.
+
+
+
+## Un reloj y un almacén inyectados
+
+```java
+// El dominio pide un reloj, no llama a la hora del sistema.
+class PlazoEntrega {
+  private final Clock reloj;
+  PlazoEntrega(Clock reloj) { this.reloj = reloj; }
+  boolean vencido(Instant limite) { return Instant.now(reloj).isAfter(limite); }
+}
+
+// Producción: Clock.systemUTC(). Pruebas: Clock.fixed(...) para simular el último minuto del plazo.
+
+// Almacén: el puerto es propio; S3 o disco local son detalles.
+public interface AlmacenArchivos {
+  void guardar(String clave, InputStream contenido, long bytes);
+  InputStream leer(String clave);
+}
+// application-local.yml → AlmacenDiscoLocal (Files.createTempDirectory)
+// application-prod.yml  → AlmacenS3 (bucket desde configuración)
+```
+
+La misma aplicación corre en el portátil (disco local), en el CI (almacén en memoria) y en producción (S3), cambiando solo la configuración.
+
+## Qué aislar
+
+| Aísla… | No hace falta aislar… |
+|---|---|
+| Lo que difiere entre desarrollo, CI y producción. | Lo que es idéntico en todos los entornos. |
+| Servicios de un proveedor con probabilidad de cambio. | Estándares estables (SQL estándar, HTTP). |
+| La hora del sistema, para probar plazos. | — |
+
+## Errores comunes
+
+- **Rutas y separadores fijos** del sistema operativo del desarrollador.
+- **SDKs del proveedor** repartidos por el dominio.
+- **`now()` dentro de las reglas**, imposibles de probar en el borde del plazo.
+- **Abstraer la nube entera** sin necesidad.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Aislar dependencias del entorno">
+Ganamos **ejecución en cualquier entorno** y pruebas sin infraestructura. Pagamos con interfaces y adaptadores en la periferia.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [configuración externa](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/) y [empaquetado](/theory/diseno-arquitectura/tecnicas/portabilidad/adaptacion-empaquetado/).
+- **Arquitectura:** [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/).
+- **Principio base:** [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/).
+- **Atributo:** [portabilidad](/theory/diseno-arquitectura/atributos-calidad/portabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [The Twelve-Factor App](https://12factor.net/es/).
+- Alistair Cockburn, [«Hexagonal Architecture»](https://alistair.cockburn.us/hexagonal-architecture/), 2005.

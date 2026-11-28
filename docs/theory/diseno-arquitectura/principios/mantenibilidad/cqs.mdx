@@ -1,15 +1,102 @@
 ---
 title: CQS (Command-Query Separation)
-description: Principio de diseño que mantiene separadas las operaciones que modifican el estado de las que consultan información.
+description: "Separar los métodos que cambian el estado de los que lo consultan, para que preguntar nunca tenga efectos ocultos."
 sidebar_position: 8
+learning_id: design-cqs
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {cqsBank} from './cqs-questions';
+import {cqsExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="CQS (Command-Query Separation) en 30 segundos">
+
+- Cada método es un **comando** (cambia el estado y no devuelve datos) o una **consulta** (devuelve datos y no cambia nada).
+- Así, **preguntar es seguro**: llamar a una consulta dos veces, o en un log, no altera nada.
+- Es un principio a nivel de método; **CQRS** lleva la idea a la arquitectura con modelos separados.
+
+</KnowledgeBlock>
+
+## El problema
+
+`curso.getSiguienteEnEspera()` devuelve a la siguiente estudiante de la lista de espera… y además la saca de la lista. Un desarrollador lo llama en un log de depuración para ver quién sigue. Esa estudiante desaparece de la lista sin ser inscrita, y nadie entiende por qué.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="CQS (Command-Query Separation)">
+La **separación entre comandos y consultas** (Bertrand Meyer, *Object-Oriented Software Construction*, 1988) establece que *hacer una pregunta no debe cambiar la respuesta*. Un **comando** realiza una acción con efectos; una **consulta** devuelve información sin efectos observables. Meyer lo usó como base del diseño por contrato: las consultas se pueden usar en aserciones porque no alteran nada.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Mal["Mezcla"]
+    X["getSiguienteEnEspera()<br/>devuelve Y quita de la lista"]
+  end
+  subgraph Bien["Separado"]
+    Q["siguienteEnEspera()<br/>consulta: solo devuelve"]
+    C["promoverSiguiente()<br/>comando: cambia el estado"]
+  end
+```
+
+Reglas prácticas:
+
+- Los nombres reflejan el tipo: las consultas son sustantivos o preguntas (`cuposDisponibles()`, `estaLleno()`); los comandos son verbos de acción (`inscribir()`, `promoverSiguiente()`).
+- Una consulta puede tener efectos **no observables** (una caché interna, un log técnico) sin violar el principio.
+- Excepciones razonables: operaciones atómicas donde separar crearía una carrera, como `pop()` en una pila concurrente o `INSERT … RETURNING id`. Ahí se acepta devolver un resultado del comando, documentándolo.
+- Un comando puede devolver un **resultado de la operación** (el id creado, un resultado de validación) sin violar el espíritu del principio, siempre que no se use como forma de consultar estado.
+
+A nivel de arquitectura, [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/) separa modelos enteros de escritura y lectura; CQS es la versión pequeña de esa idea, aplicable en cualquier clase.
 
 
-# CQS (Command-Query Separation)
 
-CQS propone que una operación sea un comando que cambia el estado o una consulta que devuelve información, pero no ambas cosas a la vez. Es un principio a nivel de diseño de operaciones: [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/) lleva esa separación a una escala arquitectónica, con modelos y flujos de lectura y escritura potencialmente independientes.
+## En código
 
-## Relaciones
 
-Se relaciona con la mantenibilidad porque hace más explícitos los contratos, responsabilidades y efectos secundarios de cada operación.
+
+<CodeLanguages
+  title="Preguntar y actuar por separado"
+  java={cqsExample.java}
+  typescript={cqsExample.typescript}
+/>
+
+En TypeScript, usar un *getter* para las consultas comunica que no tienen efectos: nadie espera que leer una propiedad cambie el objeto.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Diseñas la API pública de una clase o módulo. | Una operación atómica exige devolver y cambiar a la vez (y se documenta). |
+| Quieres que las consultas sean seguras de usar en cualquier lugar. | — |
+| Escribes pruebas o aserciones que consultan estado. | — |
+
+## Errores comunes
+
+- **Getters con efectos** (`getX` que modifica o carga y guarda).
+- **Comandos que devuelven el estado completo** como forma de consultar.
+- **Nombres que no dicen** si un método cambia algo.
+- **Aplicarlo a ciegas** a operaciones que deben ser atómicas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de CQS (Command-Query Separation)">
+Ganamos **consultas seguras y predecibles**, y código más fácil de razonar y probar. Pagamos con alguna llamada adicional (consultar después de actuar) y con excepciones que hay que justificar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **A nivel de arquitectura:** [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/).
+- **Se combina con:** [encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/).
+- **Relacionado con:** [idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/) (las consultas lo son).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={cqsBank} />
+</div>
+
+## Fuentes
+
+- Bertrand Meyer, *Object-Oriented Software Construction*, 2.ª ed., Prentice Hall, 1997.
+- [Martin Fowler — CommandQuerySeparation](https://martinfowler.com/bliki/CommandQuerySeparation.html).

@@ -1,0 +1,60 @@
+---
+title: MySQL
+description: Sistema gestor de bases de datos relacionales.
+sidebar_position: 2
+slug: /tecnologias/bases-de-datos/mysql
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="MySQL en 30 segundos">
+
+- **MySQL** es una base de datos relacional de código abierto muy extendida en aplicaciones web; su motor de almacenamiento por defecto es **InnoDB**, transaccional.
+- Destaca por su sencillez operativa, su rendimiento en lecturas y la disponibilidad en casi todos los proveedores; **MariaDB** es una bifurcación compatible.
+- Conviene revisar valores por defecto como el juego de caracteres (`utf8mb4`) y el modo SQL estricto.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="MySQL">
+
+**MySQL** es un sistema de gestión de bases de datos relacionales mantenido por Oracle. InnoDB ofrece transacciones ACID, bloqueo por fila, claves foráneas y MVCC.
+
+</KnowledgeBlock>
+
+## Rasgos y cuidados
+
+| Aspecto | Recomendación |
+|---|---|
+| Codificación | `utf8mb4` (el antiguo `utf8` no admite todos los caracteres, como emojis) |
+| Modo SQL | estricto, para rechazar datos inválidos en lugar de truncarlos |
+| Aislamiento por defecto | `REPEATABLE READ` (distinto de PostgreSQL, que usa `READ COMMITTED`) |
+| Replicación | binlog asíncrona o semisíncrona; Group Replication para alta disponibilidad |
+| Índices | B-tree en InnoDB; la clave primaria determina el orden físico de las filas |
+
+En InnoDB la tabla se almacena ordenada por la **clave primaria** (índice agrupado), y los índices secundarios guardan la clave primaria. Claves primarias cortas y crecientes mejoran inserciones e índices.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Nombres que se cortan">
+
+Un estudiante escribe su nombre con un carácter fuera del plano básico de Unicode y la base de datos, configurada con `utf8` de 3 bytes, lo rechaza o lo corta. Migrar la base, las tablas y la conexión a `utf8mb4` resuelve el problema.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- `utf8` en lugar de `utf8mb4`.
+- Modo SQL no estricto que trunca datos en silencio.
+- Claves primarias UUID aleatorias en tablas muy grandes sin evaluar su efecto en el índice agrupado.
+
+## Relaciones
+
+- **Alternativa:** [PostgreSQL](/theory/tecnologias/bases-de-datos/postgresql/).
+- **Lenguaje:** [SQL](/theory/datos-comunicacion/consulta-transformacion/sql/).
+
+## Fuentes
+
+- [MySQL 8.4 Reference Manual](https://dev.mysql.com/doc/refman/8.4/en/).
+- [MySQL — The InnoDB Storage Engine](https://dev.mysql.com/doc/refman/8.4/en/innodb-storage-engine.html).

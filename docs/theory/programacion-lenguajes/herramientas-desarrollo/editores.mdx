@@ -1,0 +1,59 @@
+---
+title: "Editores e IDE"
+description: Herramientas para escribir, navegar y modificar código con feedback inmediato.
+sidebar_position: 3
+slug: /tecnologias/herramientas-desarrollo/editores
+---
+
+<ContentMeta area="Programación y lenguajes" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Editores e IDE en 30 segundos">
+
+- Un **editor de código** edita texto con resaltado y extensiones (VS Code, Neovim); un **IDE** integra además compilación, depuración, refactorización y pruebas (IntelliJ IDEA, Visual Studio).
+- La frontera se difumina gracias al **Language Server Protocol** (LSP), que da a cualquier editor autocompletado, errores y navegación de un lenguaje.
+- Lo importante no es la herramienta, sino que el equipo comparta formato, linters y configuración en el repositorio.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Editores e IDE">
+
+Un **editor** o **IDE** es el entorno donde se escribe, navega y depura el código. Sus funciones más valiosas dependen de entender el lenguaje: ir a la definición, buscar usos, renombrar de forma segura y mostrar errores al escribir.
+
+</KnowledgeBlock>
+
+## Funciones que más ayudan
+
+| Función | Para qué |
+|---|---|
+| Ir a la definición / buscar usos | entender código ajeno |
+| Renombrar y extraer (refactorización) | cambiar estructura sin romper |
+| Diagnósticos en línea | ver errores antes de compilar o ejecutar |
+| Depurador con puntos de ruptura | inspeccionar el estado real |
+| Formateo al guardar | evitar discusiones de estilo |
+
+`.editorconfig`, la configuración del formateador (Prettier, Spotless) y la del linter viven en el repositorio para que todos los editores apliquen las mismas reglas.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un renombrado seguro">
+
+Renombrar `Alumno` a `Estudiante` en 140 archivos con buscar y reemplazar cambia también comentarios, cadenas y `AlumnoDTO` de otro módulo. La refactorización del IDE renombra solo las referencias reales al tipo y actualiza las importaciones.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Configuración de formato solo local, que produce diferencias ruidosas en cada commit.
+- No usar el depurador y llenar el código de `print`.
+
+## Relaciones
+
+- **Construcción:** [Build tools](/theory/tecnologias/herramientas-desarrollo/build-tools/).
+- **Refactorizar:** [Refactorización](/theory/diseno-arquitectura/tecnicas/mantenibilidad/refactorizacion/).
+
+## Fuentes
+
+- [Language Server Protocol](https://microsoft.github.io/language-server-protocol/).
+- [EditorConfig](https://editorconfig.org/).

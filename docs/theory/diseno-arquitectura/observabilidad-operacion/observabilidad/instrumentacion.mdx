@@ -1,0 +1,107 @@
+---
+sidebar_custom_props:
+  quality_attribute: observabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/observabilidad/instrumentacion
+title: "Instrumentación: logs, métricas y trazas"
+description: "Hacer que el código emita logs, métricas y trazas útiles, para poder entender desde fuera qué está pasando dentro."
+sidebar_position: 1
+learning_id: design-tecnicas-observabilidad-instrumentacion
+learning_type: técnica
+---
+
+import {briefBank} from './instrumentacion-questions';
+import {instrumentacionExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Instrumentación: logs, métricas y trazas en 30 segundos">
+
+- **Métricas**: números agregados en el tiempo (tasa, errores, latencia). Baratas; dicen *que* algo pasa.
+- **Trazas**: el recorrido de una petición por los servicios. Dicen *dónde* se va el tiempo.
+- **Logs estructurados**: eventos con contexto. Dicen *qué* pasó exactamente. Los tres se unen por el **id de traza**.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un viernes, los docentes reportan que publicar notas «a veces falla». Los logs son líneas de texto como `Error al procesar`, sin id de usuario ni de curso, repartidas en seis instancias. No hay métricas de errores por endpoint ni forma de seguir una petición entre la API, el servicio de notas y el de correo. El equipo tarda dos días en reproducir el problema.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Instrumentación: logs, métricas y trazas">
+La **instrumentación** es el código (o la configuración) que hace que un sistema emita **telemetría**: las señales que permiten observarlo desde fuera. **OpenTelemetry** es el estándar abierto que unifica las APIs, el formato y la recolección de métricas, trazas y logs, independiente del proveedor que las almacene.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  A[API] & N[Notas] & C[Correo] -->|"OTLP"| COL[Collector de OpenTelemetry]
+  COL --> M[(Métricas<br/>Prometheus)]
+  COL --> T[(Trazas<br/>Tempo / Jaeger)]
+  COL --> L[(Logs<br/>Loki / Elastic)]
+  M & T & L --> G[Paneles y alertas]
+```
+
+Qué instrumentar:
+
+- **Métricas RED en cada servicio**: tasa de peticiones, errores y duración (en [histogramas](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/)), por endpoint. Más métricas de negocio: entregas recibidas, notas publicadas, pagos fallidos.
+- **Métricas USE de los recursos**: pools de conexiones, colas, memoria.
+- **Trazas** en cada entrada y salida: peticiones HTTP, consultas, mensajes publicados y consumidos. La auto-instrumentación de OpenTelemetry cubre la mayoría sin tocar el código.
+- **Logs estructurados** (JSON) con campos fijos: nivel, mensaje, `trace_id`, ids del dominio (curso, estudiante), resultado. Sin datos personales sensibles ni secretos.
+
+Cuidado con la **cardinalidad**: una etiqueta de métrica con el id de estudiante crea millones de series y colapsa el almacén. Los ids van en trazas y logs; las métricas llevan dimensiones acotadas (endpoint, código de estado, tipo de error).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Métricas, traza y log correlacionados"
+  java={instrumentacionExample.java}
+  typescript={instrumentacionExample.typescript}
+/>
+
+Con esto, la pregunta del viernes se responde en minutos: la métrica de errores muestra que fallan solo los cursos grandes, una traza de un fallo muestra que el tiempo se va en el servicio de correo, y el log de esa traza dice qué error devolvió.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Cualquier servicio que vaya a producción. | — |
+| Sistemas distribuidos, donde una petición cruza varios servicios. | — |
+| Funciones de negocio cuyo estado quieres vigilar. | — |
+
+## Errores comunes
+
+- **Logs de texto libre** sin estructura ni contexto.
+- **Ids de usuario como etiqueta de métrica** (cardinalidad explosiva).
+- **Registrar datos personales o secretos.**
+- **Instrumentar sin propagar el contexto**, con trazas cortadas en cada servicio.
+- **Medir solo lo técnico** y nunca el negocio.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Instrumentación: logs, métricas y trazas">
+Ganamos **diagnósticos en minutos** en lugar de días. Pagamos con almacenamiento y procesamiento de telemetría (que conviene muestrear y limitar) y con disciplina en los nombres y los campos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Une señales con:** [correlación](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/).
+- **Alimenta:** [alertas](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/) y [SLO](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+- **Base de:** [análisis de cuellos de botella](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/).
+- **Atributo:** [observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [OpenTelemetry — Documentación](https://opentelemetry.io/docs/).
+- Charity Majors, Liz Fong-Jones y George Miranda, *Observability Engineering*, O'Reilly, 2022.
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulo 6.

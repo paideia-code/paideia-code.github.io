@@ -1,0 +1,61 @@
+---
+title: Deserialización
+description: Reconstrucción de estructuras a partir de una representación externa.
+sidebar_position: 5
+slug: /datos-comunicacion/representacion-datos/deserializacion
+---
+
+<ContentMeta area="Datos y persistencia" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Deserialización en 30 segundos">
+
+- **Deserializar** es reconstruir estructuras en memoria a partir de bytes o texto recibidos.
+- Es un **límite de confianza**: los datos pueden venir incompletos, con tipos inesperados, gigantes o maliciosos.
+- Se combina con **validación**: primero comprobar que el formato es correcto y luego que los valores tienen sentido.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Deserialización">
+
+La **deserialización** es el proceso inverso a la serialización: interpretar una representación externa y construir los objetos correspondientes, aplicando reglas de mapeo entre campos externos y tipos internos.
+
+</KnowledgeBlock>
+
+## Decisiones al deserializar
+
+| Situación | Opciones |
+|---|---|
+| Campo desconocido | ignorarlo (tolerante) o rechazar (estricto) |
+| Campo obligatorio ausente | rechazar con un error claro |
+| Tipo incorrecto (`"edad": "veinte"`) | rechazar; no convertir en silencio |
+| Documento enorme | limitar tamaño y profundidad |
+| Tipos polimórficos | lista explícita de tipos permitidos |
+
+La regla general en integraciones es ser **tolerante al leer** (ignorar campos nuevos que no conoces) y **estricto con lo que necesitas** (los campos que usas deben estar y ser válidos).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una deserialización que ejecuta código">
+
+Una librería configurada para deserializar «cualquier clase indicada en el JSON» recibe un mensaje que nombra una clase del classpath capaz de ejecutar comandos. Es una vulnerabilidad clásica de deserialización insegura. Desactivar el tipado polimórfico por defecto o usar una lista de tipos permitidos la elimina.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Deserializar en clases del dominio sin pasar por validación.
+- Habilitar tipado polimórfico genérico en Jackson u otros.
+- Fallar con mensajes que no dicen qué campo es inválido.
+
+## Relaciones
+
+- **Inversa:** [Serialización](/theory/datos-comunicacion/representacion-datos/serializacion/).
+- **Principio de integración:** [Tolerant Reader](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/).
+- **Seguridad:** [Validación en los límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/).
+
+## Fuentes
+
+- [OWASP — Deserialization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html).
+- [Jackson — Polymorphic Deserialization](https://github.com/FasterXML/jackson-docs/wiki/JacksonPolymorphicDeserialization).

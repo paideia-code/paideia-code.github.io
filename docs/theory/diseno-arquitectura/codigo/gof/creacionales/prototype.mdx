@@ -1,0 +1,110 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Prototype"
+description: "Crear objetos nuevos copiando un ejemplar ya configurado, en lugar de construirlos desde cero."
+sidebar_position: 4
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/prototype
+learning_id: design-patrones-mantenibilidad-prototype
+learning_type: patrón
+---
+
+import {briefBank} from './prototype-questions';
+import {prototypeExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['Creacional']} />
+
+<KnowledgeBlock kind="summary" title="Prototype en 30 segundos">
+
+- Crear un objeto desde cero es costoso o requiere muchos pasos de configuración.
+- Se parte de un ejemplar ya configurado (el prototipo) y se clona; luego se ajusta solo lo que cambia.
+- La clave está en decidir qué se copia y qué se comparte entre el original y la copia.
+
+</KnowledgeBlock>
+
+## El problema
+
+Los profesores crean cursos nuevos a partir de plantillas: «Curso de 8 semanas con evaluación final», «Taller de un día», «Bootcamp con proyecto». Cada plantilla trae módulos, rúbricas, fechas relativas y configuración de certificado.
+
+Construir un curso así desde cero repite decenas de pasos, y el código que lo hace tiene que conocer todos los tipos de módulo. Lo natural para el profesor es «duplicar» una plantilla y cambiar el título y las fechas. El código debería poder hacer lo mismo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Prototype">
+**Prototype** crea objetos nuevos copiando un ejemplar existente. Cada objeto sabe clonarse a sí mismo, así que el cliente puede duplicar algo sin conocer su clase concreta.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class PlantillaCurso {
+    <<interface>>
+    +clonar() PlantillaCurso
+  }
+  class CursoSemanal {
+    -modulos: List~Modulo~
+    +clonar() PlantillaCurso
+  }
+  class Taller {
+    +clonar() PlantillaCurso
+  }
+  PlantillaCurso <|.. CursoSemanal
+  PlantillaCurso <|.. Taller
+  class Catalogo {
+    -plantillas: Map
+    +nuevoDesde(nombre) PlantillaCurso
+  }
+  Catalogo --> PlantillaCurso
+```
+
+El catálogo guarda ejemplares listos y entrega **copias**. La decisión importante es la profundidad de la copia: si el clon comparte la lista de módulos con la plantilla, editar el curso nuevo modificaría la plantilla y todos los cursos creados desde ella. Los objetos mutables internos se copian; los inmutables pueden compartirse sin riesgo.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Clonar una plantilla copiando lo mutable"
+  java={prototypeExample.java}
+  typescript={prototypeExample.typescript}
+/>
+
+En JavaScript existe `structuredClone()`, que copia en profundidad datos simples, pero no conserva métodos ni clases propias. Por eso, para objetos de dominio conviene que cada clase defina su propio `clonar()`. En Java, `Object.clone()` y `Cloneable` tienen problemas de diseño conocidos; un método o constructor de copia explícito es más seguro.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Crear un objeto es caro o largo, y existen configuraciones típicas para partir. | Los objetos son simples de construir: clonar no ahorra nada. |
+| El cliente debe duplicar objetos sin conocer su clase concreta. | Los objetos tienen referencias circulares o recursos (conexiones, archivos) difíciles de copiar bien. |
+| Las variantes se definen como datos (plantillas) más que como clases nuevas. | La diferencia entre variantes es de comportamiento, no de configuración: ahí encajan [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/) o subclases. |
+
+## Errores comunes
+
+- **Copia superficial accidental:** el clon comparte listas u objetos mutables con el original y los cambios se filtran entre ambos.
+- **Usar `Cloneable` en Java** sin conocer sus trampas (constructor no invocado, campos `final`).
+- **Clonar identidad:** si el objeto tiene un identificador, el clon necesita uno nuevo, no una copia del anterior.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Prototype">
+Ganamos **rapidez y flexibilidad** para crear variantes configuradas sin multiplicar clases. Pagamos con la responsabilidad de mantener `clonar()` correcto en cada clase: un campo nuevo que no se copia bien produce errores sutiles que aparecen lejos del origen.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa a:** [Abstract Factory](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/abstract-factory/) y [Factory Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/factory-method/), cuando las variantes son configuraciones más que clases.
+- **Se apoya en:** [inmutabilidad](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inmutabilidad/): lo inmutable puede compartirse entre original y copia sin riesgo.
+- **Se combina con:** [Memento](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/memento/), que también copia estado, pero para restaurarlo y no para crear objetos nuevos.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- Joshua Bloch, *Effective Java*, 3.ª ed., ítem 13: «Override clone judiciously».
+- [MDN — structuredClone()](https://developer.mozilla.org/es/docs/Web/API/Window/structuredClone).

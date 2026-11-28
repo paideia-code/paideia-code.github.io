@@ -1,0 +1,72 @@
+---
+title: JSON
+description: Formato textual estructurado para intercambiar datos.
+sidebar_position: 1
+slug: /datos-comunicacion/representacion-datos/json
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="formato" />
+
+<KnowledgeBlock kind="summary" title="JSON en 30 segundos">
+
+- **JSON** es un formato de texto para datos estructurados con seis tipos: objeto, array, cadena, número, booleano y `null`.
+- Es el formato por defecto de las APIs web y de muchas configuraciones, por ser legible y tener soporte en todos los lenguajes.
+- No tiene tipos para fechas, decimales exactos ni binarios: hay que acordar convenciones (ISO 8601, cadenas, Base64).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="JSON">
+
+**JSON** (JavaScript Object Notation) es un formato de intercambio de datos ligero e independiente del lenguaje, definido en el RFC 8259 y en ECMA-404. Su texto debe codificarse en UTF-8 cuando se intercambia entre sistemas.
+
+</KnowledgeBlock>
+
+## Sintaxis y convenciones
+
+```json
+{
+  "id": "insc-981",
+  "estudiante": { "id": 17, "nombre": "Ana Pérez" },
+  "curso": "redes",
+  "fecha": "2026-03-04T14:30:00-03:00",
+  "arancel": "125000.50",
+  "becada": false,
+  "observaciones": null
+}
+```
+
+| Necesidad | Convención habitual |
+|---|---|
+| Fechas y horas | cadena ISO 8601 con zona (`2026-03-04T14:30:00-03:00`) |
+| Dinero o decimales exactos | cadena o entero en la unidad mínima |
+| Identificadores de 64 bits | cadena (JavaScript pierde precisión pasado 2⁵³) |
+| Binarios | Base64 o un enlace al recurso |
+
+JSON no admite comentarios ni comas finales; variantes como JSON5 o JSONC sí, pero solo para configuración.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un identificador que cambia solo">
+
+El backend envía `"id": 9007199254740993` y el frontend en JavaScript lo lee como `9007199254740992`, porque `number` es coma flotante de 64 bits. La inscripción consultada después no existe. Enviar los identificadores grandes como cadena evita el problema.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Fechas sin zona horaria.
+- Números grandes o decimales monetarios como `number`.
+- Construir JSON concatenando texto en lugar de usar un serializador.
+
+## Relaciones
+
+- **Proceso:** [Serialización](/theory/datos-comunicacion/representacion-datos/serializacion/) y [Deserialización](/theory/datos-comunicacion/representacion-datos/deserializacion/).
+- **Estructura formal:** [Esquemas](/theory/datos-comunicacion/representacion-datos/esquemas/).
+- **En Java:** [Jackson](/theory/tecnologias/librerias/jackson/).
+
+## Fuentes
+
+- [RFC 8259 — The JSON Data Interchange Format](https://www.rfc-editor.org/rfc/rfc8259).
+- [JSON.org](https://www.json.org/json-es.html).

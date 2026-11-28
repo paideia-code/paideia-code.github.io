@@ -1,0 +1,37 @@
+---
+title: Datos y persistencia
+description: Representación, serialización, consulta, transformación y persistencia de datos.
+sidebar_position: 5
+slug: /datos-comunicacion/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Datos y persistencia"
+  description="Representación, serialización, consulta, transformación y persistencia de datos."
+/>
+
+<ContentMeta area="Datos y persistencia" type="índice" />
+
+Los datos sobreviven a los programas: una aplicación se reescribe, pero las inscripciones, notas y pagos de hace cinco años deben seguir siendo legibles y correctos. Esta área estudia cómo **estructurar** la información (modelos de datos), cómo **representarla** para intercambiarla (JSON, XML, YAML, esquemas), cómo **consultarla y transformarla** (SQL, XPath, XQuery) y qué **bases de datos** la almacenan.
+
+| Pregunta | Grupo |
+|---|---|
+| ¿Tablas, documentos, claves o grafos? | [Modelos de datos](/theory/datos-comunicacion/modelos-datos/) |
+| ¿Cómo la envío o la guardo como texto o bytes? | [Representación de datos](/theory/datos-comunicacion/representacion-datos/) |
+| ¿Cómo obtengo el subconjunto que necesito? | [Consulta y transformación](/theory/datos-comunicacion/consulta-transformacion/) |
+| ¿Qué motor uso? | [Bases de datos](/theory/tecnologias/bases-de-datos/) |
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Modelos de datos →](/theory/datos-comunicacion/modelos-datos/) | Formas de estructurar la información persistente: relacional, documental, clave-valor, columnar y de grafos. |
+| [Representación de datos →](/theory/datos-comunicacion/representacion-datos/) | Formatos, serialización y esquemas para representar información. |
+| [Consulta y transformación →](/theory/datos-comunicacion/consulta-transformacion/) | Lenguajes y técnicas para seleccionar y transformar datos. |
+| [Bases de datos →](/theory/tecnologias/bases-de-datos/) | Tecnologías para persistir, consultar y gestionar los datos de los sistemas. |
+
+Las transacciones, el control de concurrencia, la replicación y la consistencia entre servicios se estudian como problemas de diseño en [Datos y consistencia](/theory/diseno-arquitectura/datos-consistencia/). Los índices como estructura de datos están en [Índices](/theory/fundamentos/estructuras-datos/indices/).

@@ -1,0 +1,120 @@
+---
+title: Monolito modular
+description: "Un solo despliegue organizado en módulos con límites, APIs y datos propios, que obtiene gran parte de los beneficios de los servicios sin su costo operativo."
+sidebar_position: 2
+learning_id: design-architecture-arquitectura-sistema-monolito-modular
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Enfoque arquitectónico
+slug: /diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular
+---
+
+import {briefBank} from './monolito-modular-questions';
+import {monolitoModularExample} from '@site/src/data/examples/sistemas';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="estilo" />
+
+<KnowledgeBlock kind="summary" title="Monolito modular en 30 segundos">
+
+- Un **monolito modular** se despliega como uno solo, pero por dentro está dividido en **módulos de negocio** con límites estrictos.
+- Cada módulo tiene su **API pública**, sus **datos propios** y oculta todo lo demás; los módulos se comunican por esas APIs o por eventos.
+- Es un excelente punto de llegada y, si hace falta, el mejor punto de partida para extraer servicios.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma es un monolito donde el código de notas lee las tablas de inscripción, el de pagos llama a métodos internos de contenidos y hay un paquete `util` con 300 clases. El equipo quiere pasar a microservicios para «ordenar». Pero al intentar extraer pagos, descubre 140 dependencias con el resto del código: cualquier servicio que extraiga arrastrará medio sistema.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Monolito modular">
+Un **monolito modular** es un monolito cuya estructura interna sigue [contextos delimitados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/) o capacidades de negocio, con **límites que se hacen cumplir**: cada módulo expone una API pública y encapsula su implementación y sus datos. Simon Brown lo resume: si no puedes construir un monolito bien estructurado, ¿qué te hace pensar que los microservicios son la respuesta?
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph App["Un despliegue"]
+    subgraph I["inscripciones"]
+      IA["api"] --- II["interno"]
+    end
+    subgraph C["contenidos"]
+      CA["api"] --- CI["interno"]
+    end
+    subgraph P["pagos"]
+      PA["api"] --- PI["interno"]
+    end
+    I -- "llama a api" --> P
+    I -- "evento" --> C
+  end
+  II --> S1[(esquema inscripciones)]
+  CI --> S2[(esquema contenidos)]
+  PI --> S3[(esquema pagos)]
+```
+
+Reglas que lo hacen funcionar:
+
+1. **Módulos por negocio**, no por capa técnica: `inscripciones`, `contenidos`, `pagos`, `evaluacion`.
+2. **API pública explícita** por módulo (un paquete `api`); el resto es interno y no se importa desde fuera.
+3. **Datos propios**: cada módulo es dueño de sus tablas (idealmente un esquema por módulo); nadie lee las tablas de otro.
+4. **Comunicación por API o eventos** internos (en proceso), con los mismos cuidados de contrato que entre servicios.
+5. **Límites verificados automáticamente**: ArchUnit, Spring Modulith, `eslint-plugin-boundaries` o [fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/) en el CI.
+
+Con esto se obtiene independencia de desarrollo, módulos comprensibles y la posibilidad de **extraer** un módulo a un servicio cuando haya una razón concreta (escala, equipo, tecnología), porque ya tiene límites, API y datos propios.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Límites verificados en el código"
+  java={monolitoModularExample.java}
+  typescript={monolitoModularExample.typescript}
+/>
+
+Con los límites verificados en cada build, las 140 dependencias de pagos se van eliminando una a una y no vuelven a aparecer. Cuando pagos esté limpio, extraerlo a un servicio será reemplazar la implementación en proceso de `Cobros` por un cliente HTTP.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Quieres independencia entre áreas sin el costo de un sistema distribuido. | Necesitas despliegues independientes por equipo ya, y el pipeline no da más. |
+| El dominio ya tiene límites razonablemente claros. | Un módulo necesita escala o tecnología muy distinta. |
+| Planeas extraer servicios más adelante. | — |
+
+## Errores comunes
+
+- **Módulos por capa técnica** (`controllers`, `services`).
+- **Límites solo por convención**, sin verificación automática.
+- **Tablas compartidas** entre módulos.
+- **Llamar a clases internas** de otro módulo «solo esta vez».
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Monolito modular">
+Ganamos **límites claros, módulos independientes en desarrollo** y la opción de extraer servicios después, manteniendo la simplicidad de un despliegue. Pagamos con disciplina (y herramientas) para mantener los límites y con despliegue y escalado todavía conjuntos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Evolución del:** [monolito](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito/).
+- **Paso previo a:** [microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/).
+- **Límites desde:** [contextos delimitados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/).
+- **Verificación:** [fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/) y [acoplamiento de paquetes](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Spring Modulith — Documentación](https://docs.spring.io/spring-modulith/reference/).
+- [Simon Brown — Modular monoliths (charla)](https://www.youtube.com/watch?v=5OjqD-ow8GE).
+- Sam Newman, *Building Microservices*, 2.ª ed., O'Reilly, 2021, capítulo 1.
+- [Kamil Grzybek — Modular Monolith: A Primer](https://www.kamilgrzybek.com/blog/posts/modular-monolith-primer).

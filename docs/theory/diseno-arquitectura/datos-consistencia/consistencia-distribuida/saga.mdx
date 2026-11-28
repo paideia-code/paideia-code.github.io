@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/confiabilidad-consistencia/saga
+title: "Saga"
+description: "Coordinar una operación que abarca varios servicios como una secuencia de pasos locales, con compensaciones si alguno falla."
+sidebar_position: 2
+learning_id: design-patrones-confiabilidad-consistencia-saga
+learning_type: patrón
+---
+
+import {briefBank} from './saga-questions';
+import {sagaExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Saga en 30 segundos">
+
+- Una **saga** divide una operación distribuida en pasos, cada uno una transacción local en un servicio.
+- Si un paso falla, se ejecutan **compensaciones** que deshacen semánticamente los pasos anteriores.
+- Puede coordinarse por **orquestación** (un coordinador central) o por **coreografía** (cada servicio reacciona a eventos).
+
+</KnowledgeBlock>
+
+## El problema
+
+Inscribirse en un curso de pago toca tres servicios: Inscripciones reserva el cupo, Pagos cobra y Certificados prepara el expediente. Cada uno tiene su base de datos. Si el cobro falla después de reservar el cupo, el cupo queda bloqueado para siempre. No hay una transacción que abarque las tres bases.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Saga">
+Una **saga**, descrita por Garcia-Molina y Salem en 1987, es una secuencia de transacciones locales T1, T2, …, Tn. Cada una tiene una **transacción compensatoria** C1, C2, … que deshace su efecto en términos de negocio. Si Tk falla, se ejecutan Ck−1, …, C1 en orden inverso.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  T1["T1 · Reservar cupo"] --> T2["T2 · Cobrar"]
+  T2 --> T3["T3 · Confirmar inscripción"]
+  T2 -. falla .-> C1["C1 · Liberar cupo"]
+  T3 -. falla .-> C2["C2 · Reembolsar"] -.-> C1
+```
+
+Una compensación no es un *rollback*: los efectos intermedios **ya fueron visibles**. Si se reembolsa un cobro, el estudiante pudo ver el cargo en su banco. Por eso conviene ordenar los pasos: primero los que se compensan fácilmente (reservar), después los difíciles (cobrar) y al final los que no se pueden deshacer (enviar un correo, emitir un certificado).
+
+| | Orquestación | Coreografía |
+|---|---|---|
+| Quién decide | Un orquestador que conoce todos los pasos. | Cada servicio reacciona a eventos de los otros. |
+| Ventaja | El flujo se lee en un solo lugar; fácil de seguir. | Servicios más independientes. |
+| Riesgo | El orquestador concentra conocimiento. | El flujo está repartido y cuesta ver el total. |
+
+Ver [coreografía y orquestación](/theory/diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion/) para comparar ambas.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una saga orquestada con estado persistido y compensaciones"
+  java={sagaExample.java}
+  typescript={sagaExample.typescript}
+/>
+
+Tres propiedades hacen que la saga funcione en producción. El **estado se persiste** tras cada paso, para retomarla si el orquestador se cae. Cada paso y cada compensación son **idempotentes** (usan el `sagaId` como clave), porque se reintentarán. Y se distingue entre errores de **negocio** (pago rechazado: compensar) y **técnicos** (*timeout*: reintentar el mismo paso). Herramientas como Temporal, Camunda o AWS Step Functions resuelven buena parte de esta mecánica.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una operación de negocio abarca varios servicios con bases de datos propias. | Todo cabe en una base de datos: una transacción local es más simple y segura. |
+| Cada paso tiene una compensación de negocio razonable. | Algún paso intermedio no se puede compensar y no puede moverse al final. |
+| Se acepta que haya estados intermedios visibles durante un tiempo. | Se necesita aislamiento estricto: nadie puede ver los estados intermedios. |
+
+## Errores comunes
+
+- **Compensaciones no idempotentes** que, al reintentarse, reembolsan dos veces.
+- **No persistir el estado**, de modo que una caída deja la saga a medias sin saber dónde.
+- **Pasos irreversibles al principio** (enviar el certificado antes de cobrar).
+- **Tratar todos los errores igual**, compensando ante un *timeout* que debía reintentarse.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Saga">
+Ganamos **consistencia eventual entre servicios** sin transacciones distribuidas. Pagamos con lógica de compensación, estados intermedios visibles, pruebas de muchos caminos de fallo y falta de aislamiento entre sagas concurrentes.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Resuelve:** los [fallos parciales](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/consistencia-fallos-parciales/).
+- **Se coordina por:** [orquestación o coreografía](/theory/diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion/).
+- **Necesita:** [idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/) y [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/) para publicar eventos.
+- **Se parece a:** [Command](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/command/) con deshacer, a escala de sistema.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Hector Garcia-Molina y Kenneth Salem, «Sagas», *ACM SIGMOD*, 1987.
+- [Chris Richardson — Pattern: Saga](https://microservices.io/patterns/data/saga.html).
+- [Microsoft — Patrón Saga](https://learn.microsoft.com/es-es/azure/architecture/reference-architectures/saga/saga).

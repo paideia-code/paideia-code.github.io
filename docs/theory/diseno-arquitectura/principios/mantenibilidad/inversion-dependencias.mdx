@@ -1,29 +1,103 @@
 ---
 title: Inversión de dependencias
-description: Principio que dirige las dependencias hacia abstracciones estables en lugar de detalles concretos de implementación.
-sidebar_position: 6
+description: "Que las políticas importantes no dependan de detalles técnicos: ambos dependen de abstracciones que define la política."
+sidebar_position: 14
+learning_id: design-dependency-inversion
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {dependencyInversionBank} from './inversion-dependencias-questions';
+import {dipExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Inversión de dependencias en 30 segundos">
+
+- Los módulos de **alto nivel** (las reglas del negocio) no deben depender de los de **bajo nivel** (base de datos, correo, frameworks).
+- Ambos dependen de una **abstracción**, y esa abstracción la **define y posee el alto nivel**.
+- La flecha del código apunta hacia las reglas, aunque la ejecución vaya de las reglas hacia la base.
+
+</KnowledgeBlock>
+
+## El problema
+
+El caso de uso de inscripción crea directamente un `PostgresInscripcionDao` y un `SendGridClient`. Para probar la regla de lista de espera hay que levantar PostgreSQL y tener una clave de SendGrid. Cuando la universidad pide cambiar de proveedor de correo, hay que modificar el caso de uso, el corazón del negocio, por un detalle de infraestructura.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Inversión de dependencias">
+El **principio de inversión de dependencias** (la D de SOLID) dice: *los módulos de alto nivel no deben depender de los de bajo nivel; ambos deben depender de abstracciones. Las abstracciones no deben depender de los detalles; los detalles deben depender de las abstracciones*. Es la base de la [arquitectura hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) y de [Clean Architecture](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Dominio["Alto nivel (posee las interfaces)"]
+    CU[InscribirEstudiante] --> PI["«interface»<br/>Inscripciones"]
+    CU --> PN["«interface»<br/>Notificador"]
+  end
+  subgraph Infra["Bajo nivel"]
+    PG[InscripcionesPostgres] -.implementa.-> PI
+    SG[NotificadorSendGrid] -.implementa.-> PN
+  end
+```
+
+Lo que se «invierte» es la dirección de la dependencia en el código. Sin el principio, la regla importa la base de datos. Con él, la regla declara qué necesita (`Inscripciones`, `Notificador`) en sus propios términos, y la infraestructura implementa esas interfaces. El paquete de infraestructura importa el del dominio, nunca al revés.
+
+Tres detalles importan:
+
+- **La interfaz es del cliente**: se llama `Notificador` y tiene `inscripcionRecibida(…)`, no `SendGridApi.sendEmail(template, vars)`. Si la interfaz copia la forma del proveedor, el detalle sigue filtrándose.
+- **Alguien tiene que unir las piezas**: la [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/) (manual o con un contenedor) crea las implementaciones concretas en el punto de composición de la aplicación.
+- **No se aplica a todo**: depender directamente de la librería estándar o de tipos estables está bien. Se invierte la dependencia hacia lo **volátil** (infraestructura, proveedores, frameworks).
 
 
-# Inversión de dependencias
 
-## Definición e intención
+## En código
 
-Las políticas estables no deben depender de mecanismos volátiles; ambos dependen de contratos, y los detalles implementan esos contratos.
 
-## Problema
 
-Cuando el dominio conoce una base de datos, un transporte o un proveedor concreto, cambiar ese detalle obliga a modificar y probar la lógica central.
+<CodeLanguages
+  title="El dominio define la interfaz; la infraestructura la implementa"
+  java={dipExample.java}
+  typescript={dipExample.typescript}
+/>
 
-## Aplicación
+Cambiar de proveedor de correo ahora es escribir otra clase que implemente `Notificador` y cambiar una línea en el punto de composición. El caso de uso no se entera. Una [fitness function](/theory/diseno-arquitectura/decisiones/fitness-functions/) puede impedir que el paquete `dominio` importe `infra`.
 
-Define puertos junto a la política que los necesita y conecta adaptadores en el borde de la aplicación. La dirección de las dependencias debe apuntar hacia las reglas estables.
+## Cuándo usarlo y cuándo no
 
-## Beneficios y trade-offs
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Las reglas del negocio dependen de infraestructura volátil. | La dependencia es estable (la librería estándar). |
+| Quieres probar reglas sin base ni servicios externos. | Es un script o un prototipo desechable. |
+| Prevés cambiar de proveedor o tecnología. | — |
 
-Permite probar políticas con dobles y sustituir infraestructura. Añade composición y contratos que deben mantenerse coherentes; no justifica interfaces para cada clase.
+## Errores comunes
 
-## Relaciones
+- **Interfaces que copian al proveedor**, con sus tipos y conceptos.
+- **La interfaz en el paquete de infraestructura**, de modo que el dominio sigue importándolo.
+- **Invertir todo**, incluso dependencias estables.
+- **Crear las implementaciones dentro del caso de uso** con `new`.
 
-Se apoya en [bajo acoplamiento](./bajo-acoplamiento) y aparece en arquitecturas [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) y [Clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Inversión de dependencias">
+Ganamos **reglas independientes de los detalles**: se prueban en memoria y sobreviven a cambios de tecnología. Pagamos con interfaces adicionales y un punto de composición que hay que mantener.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se implementa con:** [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/).
+- **Base de:** [arquitectura hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) y [Clean Architecture](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+- **Parte de:** [SOLID](/theory/diseno-arquitectura/principios/mantenibilidad/solid/).
+- **A nivel de paquetes:** [principio de dependencias estables](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={dependencyInversionBank} />
+</div>
+
+## Fuentes
+
+- Robert C. Martin, [«The Dependency Inversion Principle»](https://web.archive.org/web/20110714224327/http://www.objectmentor.com/resources/articles/dip.pdf), *C++ Report*, 1996.
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulo 11.

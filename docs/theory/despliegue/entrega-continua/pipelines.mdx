@@ -3,7 +3,68 @@ title: Pipelines
 description: Flujos automatizados para validar, empaquetar y entregar cambios.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-Un pipeline encadena controles repetibles desde el cambio de código hasta su entrega.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Pipelines en 30 segundos">
+
+- Un **pipeline** automatiza el camino de un cambio: compilar, probar, analizar, empaquetar, desplegar y verificar.
+- Se divide en **etapas** que se ejecutan en orden, de las más rápidas a las más costosas, y se detiene en el primer fallo.
+- Se define como código en el repositorio (GitHub Actions, GitLab CI, Jenkins, Azure Pipelines).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pipelines">
+
+Un **pipeline de entrega** es una secuencia automatizada de pasos que transforma un cambio en el control de versiones en una versión desplegada, aplicando comprobaciones de calidad en cada etapa.
+
+</KnowledgeBlock>
+
+## Etapas típicas
+
+| Etapa | Contenido | Tiempo orientativo |
+|---|---|---|
+| Commit | compilar, pruebas unitarias, linter, análisis | menos de 10 min |
+| Integración | pruebas de integración y contrato, construir imagen | 10–20 min |
+| Pruebas | desplegar en pruebas, E2E críticas, seguridad dinámica | variable |
+| Producción | despliegue gradual, prueba de humo, vigilancia | minutos |
+
+```yaml
+# GitHub Actions (fragmento)
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: ./gradlew build
+      - run: docker build -t $REGISTRY/api:$GITHUB_SHA .
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un pipeline que nadie espera">
+
+El pipeline tarda 50 minutos y los desarrolladores fusionan sin esperar el resultado. Reordenando (unitarias y linter primero), paralelizando y moviendo las E2E largas a una etapa posterior, el feedback del commit baja a 8 minutos y vuelve a ser útil.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Pipelines lentos que se ignoran.
+- Pasos manuales escondidos en medio.
+- Credenciales de producción accesibles a cualquier rama.
+
+## Relaciones
+
+- **Práctica:** [Integración continua](/theory/metodologias-practicas/practicas-ingenieria/integracion-continua/).
+- **Condiciones:** [Quality gates](/theory/testing-calidad/qa/quality-gates/).
+- **En AWS:** [CI/CD en AWS](/theory/nube/aws/07-operacion/03-cicd/).
+
+## Fuentes
+
+- [GitHub Actions — Documentation](https://docs.github.com/es/actions).
+- Jez Humble y David Farley, *Continuous Delivery*, Addison-Wesley, 2010, capítulo 5.

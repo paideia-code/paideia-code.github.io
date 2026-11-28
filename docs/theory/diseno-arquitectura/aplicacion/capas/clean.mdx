@@ -1,0 +1,136 @@
+---
+title: Clean
+description: "Una síntesis de hexagonal y onion con una regla central: las dependencias del código siempre apuntan hacia las políticas de más alto nivel."
+sidebar_position: 4
+learning_id: design-architecture-arquitectura-interna-clean
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Enfoque arquitectónico
+slug: /diseno-arquitectura/arquitectura/arquitectura-interna/clean
+---
+
+import {briefBank} from './clean-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="estilo" />
+
+<KnowledgeBlock kind="summary" title="Clean en 30 segundos">
+
+- **Clean Architecture** organiza el código en círculos: **entidades**, **casos de uso**, **adaptadores de interfaz** y **frameworks y drivers**.
+- La **regla de dependencia**: el código de un círculo interior no puede mencionar nada de uno exterior.
+- Su aporte práctico es poner los **casos de uso** como unidad central y tratar frameworks, bases y UI como **detalles**.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma está construida «sobre» Spring: las entidades tienen anotaciones JPA, los casos de uso reciben `HttpServletRequest` y las reglas lanzan excepciones del framework. Cuando el equipo quiere ofrecer la inscripción también por una cola y por la CLI de administración, descubre que el caso de uso no se puede llamar sin un contexto web.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Clean">
+**Clean Architecture** (Robert C. Martin, 2012) unifica las ideas de hexagonal, onion y otras en un diagrama de círculos concéntricos con una sola **regla de dependencia**: *las dependencias del código fuente solo pueden apuntar hacia dentro*. En el centro están las políticas más generales (entidades), y en el borde los detalles (frameworks, base de datos, UI).
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph FD["Frameworks y drivers · web, BD, colas"]
+    subgraph IA["Adaptadores de interfaz · controladores, presentadores, gateways"]
+      subgraph UC["Casos de uso · InscribirEstudiante"]
+        EN["Entidades · Seccion, Inscripcion"]
+      end
+    end
+  end
+```
+
+Los círculos:
+
+| Círculo | Contiene | Ejemplo |
+|---|---|---|
+| **Entidades** | Reglas de negocio de la organización, válidas en cualquier aplicación. | `Seccion.inscribir`, `Nota`. |
+| **Casos de uso** | Reglas específicas de esta aplicación; orquestan entidades. Definen sus puertos de entrada (*input boundary*) y salida. | `InscribirEstudiante`. |
+| **Adaptadores de interfaz** | Convierten datos entre el formato de los casos de uso y el de los detalles. | Controladores, presentadores, implementaciones de repositorios. |
+| **Frameworks y drivers** | Detalles: framework web, ORM, base de datos, broker. | Spring, Express, PostgreSQL. |
+
+Ideas propias de Clean, además de la regla de dependencia:
+
+- **Los casos de uso son la arquitectura**: al mirar la estructura del proyecto debería verse qué hace el sistema (inscribir, publicar notas), no qué framework usa (*screaming architecture*).
+- **Cruzar los límites con datos simples**: los casos de uso reciben y devuelven estructuras propias, no entidades del ORM ni objetos HTTP.
+- **El framework es un detalle**: se usa, pero desde fuera; el núcleo no hereda de sus clases ni usa sus anotaciones.
+
+Aplicada al pie de la letra (presentadores, *input/output boundaries* para todo) puede ser pesada. Lo esencial es la regla de dependencia y los casos de uso en el centro.
+
+
+
+## Un caso de uso que no conoce el framework
+
+```java
+// casos de uso: sin anotaciones de Spring ni JPA
+public final class InscribirEstudiante {
+  public record Entrada(String seccionId, String estudianteId, String claveIdempotencia) {}
+  public sealed interface Salida permits Inscrita, EnEspera, Rechazada {}
+  public record Inscrita(String inscripcionId) implements Salida {}
+  public record EnEspera(int posicion) implements Salida {}
+  public record Rechazada(String motivo) implements Salida {}
+
+  private final Secciones secciones;
+  public InscribirEstudiante(Secciones secciones) { this.secciones = secciones; }
+
+  public Salida ejecutar(Entrada e) { … }
+}
+
+// adaptador web: traduce HTTP ↔ Entrada/Salida
+@PostMapping("/secciones/{id}/inscripciones")
+ResponseEntity<?> inscribir(@PathVariable String id, @AuthenticationPrincipal Usuario u, @RequestHeader("Idempotency-Key") String k) {
+  return switch (caso.ejecutar(new InscribirEstudiante.Entrada(id, u.id(), k))) {
+    case Inscrita i  -> ResponseEntity.status(201).body(i);
+    case EnEspera w  -> ResponseEntity.status(202).body(w);
+    case Rechazada r -> ResponseEntity.status(409).body(ProblemDetail.forStatusAndDetail(CONFLICT, r.motivo()));
+  };
+}
+
+// adaptador de cola y CLI: el mismo caso de uso, otra traducción
+```
+
+La estructura de carpetas «grita» lo que hace el sistema: `inscripciones/InscribirEstudiante`, `notas/PublicarNotas`, y no `controllers/` o `services/`.
+
+## ¿Cuándo usarla?
+
+| Encaja si… | Es excesiva si… |
+|---|---|
+| La aplicación vivirá años y sobrevivirá a varios frameworks. | Es una aplicación pequeña o de vida corta. |
+| Los casos de uso se usan desde varios canales. | Cada caso de uso es un CRUD sin reglas. |
+| Quieres pruebas rápidas de la lógica sin el framework. | La ceremonia (boundaries, presentadores) no aporta. |
+
+## Errores comunes
+
+- **Aplicar toda la ceremonia** a casos triviales.
+- **Entidades con anotaciones del ORM** en el círculo central.
+- **Casos de uso que reciben objetos HTTP.**
+- **Carpetas por tipo técnico** que no muestran lo que hace el sistema.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Clean">
+Ganamos **un núcleo independiente del framework**, casos de uso visibles y pruebas rápidas. Pagamos con más tipos (entradas, salidas, mapeos) y con ceremonia si se aplica sin criterio.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Síntesis de:** [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) y [onion](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/onion/).
+- **Comparada con:** [capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/).
+- **Principio:** [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/).
+- **Organización:** [vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Robert C. Martin — The Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html), 2012.
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017.
+- [Robert C. Martin — Screaming Architecture](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html).

@@ -1,0 +1,63 @@
+---
+title: NestJS
+description: Framework para aplicaciones de servidor Node.js construido con TypeScript.
+sidebar_position: 10
+slug: /tecnologias/frameworks/nestjs
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="NestJS en 30 segundos">
+
+- **NestJS** es un framework de servidor para Node.js escrito en TypeScript, con módulos, inyección de dependencias y decoradores.
+- Su estructura (módulos, controladores, proveedores) se inspira en Angular y facilita organizar backends grandes en JavaScript.
+- Funciona sobre Express o Fastify e integra validación, GraphQL, WebSockets, microservicios y colas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="NestJS">
+
+**NestJS** es un framework progresivo para construir aplicaciones de servidor en Node.js. Organiza el código en **módulos** que declaran **controladores** (entrada) y **proveedores** (servicios inyectables).
+
+</KnowledgeBlock>
+
+## Piezas principales
+
+| Pieza | Papel |
+|---|---|
+| Módulo (`@Module`) | agrupa una funcionalidad y sus dependencias |
+| Controlador (`@Controller`) | rutas y respuestas HTTP |
+| Proveedor (`@Injectable`) | servicios, repositorios, clientes |
+| Pipe | validación y transformación de entrada |
+| Guard | autorización |
+| Interceptor | lógica transversal (logs, caché, mapeo de respuesta) |
+| Filtro de excepciones | traducción de errores a respuestas |
+
+```ts
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Validar la entrada">
+
+Con un `ValidationPipe` global y DTO anotados con `class-validator` (`@IsString()`, `@IsIn(['A', 'B'])`), una petición con `seccion: 'Z'` se rechaza con `400` antes de llegar al servicio. Sin la opción `whitelist`, los campos extra pasarían al servicio sin que nadie los espere.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Dependencias circulares entre módulos.
+- Lógica de negocio en controladores o guards.
+- Bloquear el bucle de eventos con trabajo de CPU.
+
+## Relaciones
+
+- **Lenguaje:** [TypeScript](/theory/tecnologias/lenguajes/typescript/).
+- **Alternativa en Java:** [Spring](/theory/tecnologias/frameworks/spring/).
+- **Modelo de ejecución:** [Event-Driven](/theory/programacion-lenguajes/modelos-ejecucion/event-driven/).
+
+## Fuentes
+
+- [NestJS — Documentation](https://docs.nestjs.com/).
+- [NestJS — Validation](https://docs.nestjs.com/techniques/validation).

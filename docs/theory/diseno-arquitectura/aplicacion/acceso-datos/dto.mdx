@@ -1,0 +1,103 @@
+---
+sidebar_custom_props:
+  quality_attribute: rendimiento
+  design_kind: patron
+title: "DTO — Data Transfer Object"
+description: "Un objeto simple, sin comportamiento, para transportar datos entre capas o sistemas, con la forma que necesita quien los recibe."
+sidebar_position: 4
+slug: /diseno-arquitectura/patrones/mantenibilidad/dto
+learning_id: design-patrones-rendimiento-dto
+learning_type: patrón
+---
+
+import {briefBank} from './dto-questions';
+import {dtoExample} from '@site/src/data/examples/aplicacion';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="DTO — Data Transfer Object en 30 segundos">
+
+- Un **DTO** es un contenedor de datos **sin lógica**, diseñado para cruzar un límite: una API, una cola, una capa.
+- Separa la **forma pública** de los datos del **modelo interno**: el dominio puede cambiar sin romper a los clientes.
+- Se diseña desde el **consumidor** (qué necesita ver) y nunca expone campos internos o sensibles por accidente.
+
+</KnowledgeBlock>
+
+## El problema
+
+La API de la plataforma devuelve directamente las entidades JPA. Un día se agrega a `Estudiante` el campo `hashContrasena` y la relación con `Pagos`. La respuesta de `/estudiantes/me` empieza a incluir el hash y todos los pagos (con carga perezosa que dispara 40 consultas). Además, renombrar un campo interno rompe la app móvil.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="DTO — Data Transfer Object">
+Un **Data Transfer Object** (Fowler, *PoEAA*) es un objeto que transporta datos entre procesos para reducir el número de llamadas, y por extensión cualquier estructura de datos simple usada para cruzar un límite. No tiene comportamiento de negocio; solo campos, y a veces lógica de serialización o validación de forma.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  E["Entidad Estudiante<br/>id · rut · hashContrasena · pagos · notas…"] -- "mapeo" --> D["EstudiantePerfilDto<br/>id · nombre · correo · carrera"]
+  D -- JSON --> C[Cliente]
+```
+
+Para qué sirven:
+
+- **Desacoplar** el contrato externo del modelo interno: el dominio se refactoriza sin romper clientes.
+- **Controlar qué sale**: solo los campos pensados para ese consumidor. Nada de hashes, campos internos ni relaciones cargadas por accidente.
+- **Dar la forma justa**: un DTO por caso de uso o pantalla (`CursoResumenDto` para listas, `CursoDetalleDto` para la ficha).
+- **Validar la entrada** en el límite ([validación en límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/)): un DTO de petición con sus restricciones.
+
+Cuidados: no poner lógica de negocio en los DTO (va en el dominio); mapear en un lugar (un *mapper*), no por todo el código; y en las proyecciones de lectura, pedir a la base solo los campos del DTO (evita cargar la entidad entera). Con records de Java o tipos de TypeScript, los DTO cuestan muy poco.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="DTO de entrada y de salida"
+  java={dtoExample.java}
+  typescript={dtoExample.typescript}
+/>
+
+Agregar campos internos a `Estudiante` ya no cambia la respuesta: el DTO decide qué sale. Y como el mapeo es explícito, la revisión de código ve exactamente qué datos se exponen.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Los datos cruzan un límite (API, cola, capa). | Es un objeto interno que no sale del módulo. |
+| El modelo interno tiene campos sensibles o que cambian. | — |
+| Distintos consumidores necesitan formas distintas. | — |
+
+## Errores comunes
+
+- **Devolver entidades del ORM** directamente.
+- **DTO con lógica de negocio.**
+- **Un DTO gigante** reutilizado para todo.
+- **Mapeo disperso** por los controladores.
+- **Cargar la entidad completa** para llenar un DTO de tres campos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de DTO — Data Transfer Object">
+Ganamos **contratos estables y control sobre lo que se expone**. Pagamos con clases o tipos adicionales y código de mapeo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Contrato:** [contratos explícitos](/theory/diseno-arquitectura/principios/interoperabilidad/contratos-explicitos/).
+- **Entrada:** [validación en límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/).
+- **Lo devuelve:** [DAO](/theory/diseno-arquitectura/patrones/mantenibilidad/dao/) o un servicio de consultas.
+- **Entre modelos:** [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Fowler, *Patterns of Enterprise Application Architecture*, Addison-Wesley, 2002, «Data Transfer Object».
+- [Martin Fowler — LocalDTO](https://martinfowler.com/bliki/LocalDTO.html).

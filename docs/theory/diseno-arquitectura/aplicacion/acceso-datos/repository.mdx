@@ -1,0 +1,118 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/mantenibilidad/repository
+title: "Repository"
+description: "Una colección aparente de objetos del dominio, que oculta cómo se guardan y recuperan, expresada en el lenguaje del dominio."
+sidebar_position: 2
+learning_id: design-patrones-mantenibilidad-repository
+learning_type: patrón
+---
+
+import {briefBank} from './repository-questions';
+import {repositoryExample} from '@site/src/data/examples/aplicacion';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Repository en 30 segundos">
+
+- Un **repositorio** se comporta como una **colección en memoria** de agregados: `buscar`, `guardar`, `porCurso`.
+- Oculta la base de datos, el ORM y el SQL; el dominio y los casos de uso solo ven la interfaz.
+- Hay **un repositorio por agregado**, y su interfaz se define en el **dominio**, con su lenguaje.
+
+</KnowledgeBlock>
+
+## El problema
+
+Los casos de uso de la plataforma construyen consultas SQL con cadenas, mapean filas a objetos a mano y repiten la misma consulta de «secciones abiertas de un periodo» en seis lugares, cada una con un filtro ligeramente distinto. Cuando cambia la tabla, hay que buscar todas las consultas; y probar un caso de uso exige una base de datos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Repository">
+El patrón **Repository** (Fowler, *PoEAA*; Evans, *DDD*) media entre el dominio y la capa de datos actuando como una **colección de objetos del dominio en memoria**. Los clientes piden objetos con métodos expresados en términos del dominio, y el repositorio se encarga de traducir esas peticiones a consultas y de reconstruir los objetos.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Secciones {
+    <<interface, dominio>>
+    +buscar(SeccionId) Optional~Seccion~
+    +abiertasEn(Periodo) List~Seccion~
+    +guardar(Seccion)
+  }
+  class SeccionesJpa {
+    <<infraestructura>>
+  }
+  class SeccionesEnMemoria {
+    <<pruebas>>
+  }
+  Secciones <|.. SeccionesJpa
+  Secciones <|.. SeccionesEnMemoria
+  InscribirEstudiante --> Secciones
+```
+
+Pautas de diseño:
+
+- **Un repositorio por agregado** (por su raíz): `Secciones`, no `Inscripciones` por separado si las inscripciones viven dentro de la sección.
+- **Interfaz en el dominio**, con nombres del dominio: `abiertasEn(periodo)`, no `findByEstadoAndPeriodoId`.
+- **Devuelve agregados completos** y consistentes, listos para operar.
+- **No es un DAO genérico**: no expone `update(campo, valor)` ni consultas arbitrarias. Si una pantalla necesita una lista con datos de varias tablas, es una **consulta de lectura** aparte (un *query service* o un modelo de lectura), no un método del repositorio.
+- **Implementación en memoria** para pruebas, con el mismo comportamiento.
+
+Diferencia con [DAO](/theory/diseno-arquitectura/patrones/mantenibilidad/dao/): el DAO está orientado a **tablas** y operaciones de datos; el repositorio, a **agregados** y al lenguaje del dominio. Con un ORM, el repositorio suele ser una capa fina sobre él.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Interfaz del dominio e implementación con el ORM"
+  java={repositoryExample.java}
+  typescript={repositoryExample.typescript}
+/>
+
+La consulta de «secciones abiertas de un periodo» existe ahora en un solo lugar, con un nombre que entiende la coordinación. Los casos de uso se prueban con `SeccionesEnMemoria`, y una prueba de integración aparte verifica que `SeccionesJpa` se comporta igual contra una base real.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay un modelo de dominio con agregados. | La aplicación es CRUD y el ORM ya basta. |
+| Quieres probar casos de uso sin base de datos. | Es una consulta de lectura para una pantalla (usa un servicio de consultas). |
+| Las consultas del dominio se repiten en varios lugares. | — |
+
+## Errores comunes
+
+- **Repositorios genéricos** con `findAll`, `update` y consultas arbitrarias.
+- **Un repositorio por tabla** en lugar de por agregado.
+- **Interfaz con nombres del ORM** (`findByXAndY`).
+- **Usarlo para pantallas** que necesitan datos de muchas tablas.
+- **Devolver entidades del ORM** al dominio.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Repository">
+Ganamos **un dominio independiente de la persistencia**, consultas con nombre propio y pruebas rápidas. Pagamos con mapeo entre el modelo del dominio y el de la base, y con una capa más sobre el ORM.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Persiste:** [agregados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/).
+- **Comparado con:** [DAO](/theory/diseno-arquitectura/patrones/mantenibilidad/dao/).
+- **Lo usa la:** [Service Layer](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/).
+- **Arquitectura:** [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) (puerto de salida).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Fowler, *Patterns of Enterprise Application Architecture*, Addison-Wesley, 2002, «Repository».
+- Eric Evans, *Domain-Driven Design*, Addison-Wesley, 2003, capítulo 6.
+- [Martin Fowler — Repository](https://martinfowler.com/eaaCatalog/repository.html).

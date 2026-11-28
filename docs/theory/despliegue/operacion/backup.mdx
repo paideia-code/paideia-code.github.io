@@ -1,9 +1,59 @@
 ---
-title: Backup
+title: "Copias de seguridad"
 description: Copias recuperables de datos y configuraciones importantes.
 sidebar_position: 6
 ---
-<UnderConstruction />
 
-Un backup solo es útil si su alcance, retención, integridad y restauración se comprueban regularmente.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Copias de seguridad en 30 segundos">
+
+- Una **copia de seguridad** permite recuperar datos perdidos o corrompidos por errores, ataques o fallos.
+- La regla **3-2-1**: 3 copias, en 2 tipos de soporte, 1 fuera del sitio (y, frente a ransomware, una **inmutable** o desconectada).
+- Una copia que nunca se ha restaurado es una suposición: hay que **probar la restauración** periódicamente.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Copias de seguridad">
+
+Un **backup** es una copia de los datos tomada en un momento dado y guardada de forma independiente del original, con el fin de restaurarlos. Las réplicas no son copias de seguridad: replican también los borrados y la corrupción.
+
+</KnowledgeBlock>
+
+## Decisiones
+
+| Decisión | Pregunta |
+|---|---|
+| RPO | ¿cuántos datos puedo perder? (frecuencia de copia) |
+| Retención | ¿cuánto tiempo conservo cada copia? |
+| Tipo | completa, incremental, continua (recuperación a un punto en el tiempo) |
+| Ubicación | otra región, otra cuenta, inmutable |
+| Cifrado y acceso | quién puede leer y, sobre todo, borrar las copias |
+| Prueba | ¿cada cuánto restauro y verifico? |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un borrado accidental">
+
+Un script de limpieza borra las notas del semestre anterior por un filtro mal escrito. La réplica de lectura ya tiene el borrado. La base de datos tiene recuperación a un punto en el tiempo con 7 días de retención: se restaura en una instancia aparte al minuto anterior al script y se recuperan las filas borradas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Confundir réplica con copia.
+- Copias en la misma cuenta y con los mismos permisos que producción.
+- No probar nunca una restauración.
+
+## Relaciones
+
+- **En diseño:** [Copias y restauración](/theory/diseno-arquitectura/tecnicas/disponibilidad/copias-restauracion/).
+- **Recuperación completa:** [Disaster recovery](/theory/despliegue/operacion/disaster-recovery/).
+- **Almacenamiento:** [Almacenamiento](/theory/despliegue/infraestructura/almacenamiento/).
+
+## Fuentes
+
+- [NIST SP 800-34 Rev. 1 — Contingency Planning Guide](https://csrc.nist.gov/pubs/sp/800/34/r1/upd1/final).
+- [CISA — Data Backup Options](https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf).

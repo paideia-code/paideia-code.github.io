@@ -1,21 +1,22 @@
 ---
-title: Principios de escalabilidad
-description: Principios y tácticas que permiten aumentar la capacidad del sistema sin depender de estado local.
-sidebar_position: 6
+title: "Principios de escalabilidad"
+description: "Aumentar capacidad sin perder las garantías de cada operación."
+sidebar_position: 7
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-# Principios de escalabilidad
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Principios de escalabilidad"
+  description="Aumentar capacidad sin perder las garantías de cada operación."
+/>
 
-La [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/) es el atributo superior de esta familia. Se beneficia de componentes que pueden replicarse y distribuirse de forma predecible.
+Diseñar para la [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/) exige reconocer qué estado y qué dependencias limitan el reparto de trabajo. Estos criterios preparan el diseño para aumentar capacidad.
 
-import SidebarCards from '@site/src/components/SidebarCards';
+| Entrada | Aporte y relaciones |
+|---|---|
+| [Diseño stateless](/theory/diseno-arquitectura/principios/escalabilidad/stateless/) | Evitar depender de una instancia concreta entre solicitudes; facilita reparto de carga y relevo. |
 
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-[Stateless](/theory/diseno-arquitectura/principios/escalabilidad/stateless/) también favorece la [confiabilidad](/theory/diseno-arquitectura/principios/confiabilidad/) al reducir el estado implícito por instancia. Las aplicaciones concretas se describen en las [técnicas de escalabilidad](/theory/diseno-arquitectura/tecnicas/escalabilidad/).
+Aplica estos criterios con las [técnicas y patrones de escalabilidad](/theory/diseno-arquitectura/rendimiento-escalabilidad/).

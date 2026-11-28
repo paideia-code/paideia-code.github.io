@@ -1,9 +1,58 @@
 ---
-title: Modelos de servicio
+title: "Modelos de servicio"
 description: Formas de consumir capacidades cloud según el nivel de gestión delegado.
-sidebar_position: 2
+sidebar_position: 1
 ---
-<UnderConstruction />
 
-Los modelos IaaS, PaaS y SaaS describen cuánto gestiona el proveedor y cuánto conserva el equipo.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Modelos de servicio en 30 segundos">
+
+- Los modelos de servicio indican **cuánto gestiona el proveedor**: IaaS (infraestructura), PaaS (plataforma), SaaS (aplicación) y variantes como CaaS y FaaS.
+- Cuanto más arriba, menos operación propia y menos control.
+- Un mismo sistema suele combinarlos: base de datos gestionada (PaaS), funciones (FaaS) y correo como servicio (SaaS).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Modelos de servicio">
+
+Los **modelos de servicio en la nube** clasifican la oferta según el nivel de abstracción entregado al cliente, siguiendo la definición del NIST: infraestructura, plataforma o software como servicio.
+
+</KnowledgeBlock>
+
+## Qué gestiona cada parte
+
+| Capa | On-premise | IaaS | CaaS / PaaS | FaaS | SaaS |
+|---|---|---|---|---|---|
+| Aplicación y datos | tú | tú | tú | tú | proveedor (tus datos sí) |
+| Runtime | tú | tú | proveedor | proveedor | proveedor |
+| Sistema operativo | tú | tú | proveedor | proveedor | proveedor |
+| Virtualización y hardware | tú | proveedor | proveedor | proveedor | proveedor |
+
+Ejemplos: máquinas virtuales (IaaS), contenedores gestionados y bases de datos gestionadas (CaaS/PaaS), funciones (FaaS), herramientas de correo o de videollamadas (SaaS).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Elegir para el servicio de inscripciones">
+
+Gestionar PostgreSQL en una máquina virtual (IaaS) exige parches, copias y réplicas a mano. Una base de datos gestionada (PaaS) incluye copias, réplicas y parches. El equipo, pequeño, prefiere pagar algo más y dedicar su tiempo al producto.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Elegir IaaS por costumbre y cargar al equipo con operación evitable.
+- Suponer que en SaaS o PaaS la seguridad de los datos es solo del proveedor.
+
+## Relaciones
+
+- **Responsabilidades:** [Responsabilidad compartida](/theory/despliegue/cloud/responsabilidad-compartida/).
+- **Runtime:** [Serverless](/theory/despliegue/runtime/serverless/).
+- **En AWS:** [Cloud computing: qué cambia al usar AWS](/theory/nube/aws/01-fundamentos/01-conceptos-cloud/).
+
+## Fuentes
+
+- [NIST SP 800-145 — The NIST Definition of Cloud Computing](https://csrc.nist.gov/pubs/sp/800/145/final).
+- [Microsoft Learn — Tipos de servicios en la nube](https://learn.microsoft.com/es-es/training/modules/describe-cloud-service-types/).

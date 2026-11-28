@@ -1,0 +1,142 @@
+---
+title: Usabilidad
+description: Conseguir objetivos con eficacia, eficiencia y satisfacción en un contexto definido.
+sidebar_position: 12
+learning_id: design-usability
+learning_type: lección
+---
+
+import {usabilityBank} from './usabilidad-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
+
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Definir personas, tarea y contexto, y evaluar resultado, esfuerzo y comprensión de la interacción.
+</KnowledgeBlock>
+
+## Qué significa usabilidad
+
+<KnowledgeBlock kind="concept" title="Poder conseguir el resultado que se busca">
+La **usabilidad** se evalúa observando cómo unas personas concretas consiguen
+sus objetivos mediante un sistema: si lo logran, qué esfuerzo necesitan y cómo
+valoran la experiencia, en un contexto de uso definido.
+</KnowledgeBlock>
+
+Una apariencia cuidada o pocos clics no demuestran que alguien pueda completar
+la tarea correcta. Importan conocimientos, dispositivo y condiciones de acceso.
+
+| Dimensión | Qué observar |
+|---|---|
+| Eficacia | Si se consigue correctamente el objetivo. |
+| Eficiencia | Tiempo y esfuerzo en relación con el resultado. |
+| Satisfacción | Valoración de la experiencia por la persona. |
+
+[ISO 9241-11](https://www.iso.org/standard/63500.html) ofrece el marco conceptual;
+[W3C WAI](https://www.w3.org/WAI/fundamentals/accessibility-usability-inclusion/)
+relaciona eficacia, eficiencia, satisfacción e inclusión.
+
+## Observar una tarea concreta
+
+<KnowledgeBlock kind="example" title="Ana se inscribe desde el móvil">
+
+Ana utiliza por primera vez la plataforma. Quiere encontrar un curso introductorio,
+entender sus requisitos e inscribirse. Suponemos que hay cupos y tiene una cuenta.
+
+Observamos si elige el curso adecuado, comprende el botón y reconoce la
+confirmación. Acabar rápidamente en otro curso no demuestra eficacia.
+Necesitar ayuda en cada paso revela dificultades de eficiencia. También preguntamos
+cómo valoró la experiencia.
+
+Lo observado en Ana no representa automáticamente a todos los alumnos ni a
+los docentes que publican cursos.
+
+</KnowledgeBlock>
+
+## Comunicar decisiones y estado
+
+<KnowledgeBlock kind="example" title="La inscripción tarda en responder">
+
+El botón indica «Inscribirme en este curso» y permite revisar título y requisitos.
+Al enviar la petición mostramos que está en curso.
+
+Si se pierde la respuesta, indicamos «Estamos comprobando tu inscripción» y
+ofrecemos consultar su estado. No inventamos éxito ni afirmamos que no ocurrió
+nada. El servidor resuelve el resultado sin duplicar la inscripción.
+
+Al confirmar, mostramos el curso y cómo acceder. Si no quedan cupos, explicamos
+el resultado y las alternativas. Desactivar el botón puede evitar clics repetidos;
+no sustituye el control de duplicados del servidor.
+
+</KnowledgeBlock>
+
+[W3C WAI — notificaciones](https://www.w3.org/WAI/tutorials/forms/notifications/)
+explica cómo comunicar resultados y errores de forma perceptible y útil.
+
+## Incluir accesibilidad
+
+La accesibilidad atiende específicamente las barreras para personas con
+discapacidad. Una evaluación de usabilidad que las excluya puede omitir esas
+dificultades. Conviene combinar criterios de accesibilidad y observación de tareas.
+
+<KnowledgeBlock kind="example" title="Percibir la confirmación">
+
+No dependemos solo del color verde: hay un mensaje textual. Los controles
+tienen nombres comprensibles y la tarea puede recorrerse con teclado. Los cambios
+de estado deben poder percibirse también con tecnologías de asistencia.
+
+Que una persona complete la tarea con ratón no demuestra todos los modos de uso.
+
+</KnowledgeBlock>
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="example" title="Verificar otra vez antes de publicar">
+
+En Seguridad acordamos una verificación reciente para que Lucía publique,
+por el impacto de esa acción. Pedirla al guardar cada borrador añadiría fricción
+a una tarea frecuente.
+
+**El compromiso:** favorecemos la **seguridad** con un coste de **usabilidad**.
+Explicar el motivo, conservar el trabajo y evitar repeticiones innecesarias
+reduce dificultades sin omitir los permisos.
+
+En la inscripción de Ana, ahorrar una pantalla eliminando información esencial
+puede perjudicar la eficacia. Reducir pasos solo ayuda si conserva comprensión
+y resultado correcto.
+
+</KnowledgeBlock>
+
+## Cómo evaluarla
+
+Define personas, tarea, dispositivo y condiciones. Observa sin guiar cada paso;
+registra resultados, dudas, errores, ayuda y esfuerzo, y pregunta por la
+experiencia. Corrige un problema concreto y vuelve a observar con tareas
+comparables. Documenta participantes y contextos que quedaron fuera.
+
+<KnowledgeBlock kind="caution" title="Una señal no permite una conclusión universal">
+Terminar rápido, una valoración favorable o una lista de diseño son evidencias
+parciales. Hay que relacionarlas con el éxito de la tarea: estar satisfecho no
+corrige una inscripción equivocada.
+</KnowledgeBlock>
+
+## Para profundizar
+
+- [Accesibilidad web](/theory/datos-comunicacion/web-presentacion/accesibilidad-web): barreras y tecnologías de asistencia.
+- [Formularios](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/formularios): instrucciones y validación.
+- [Rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/): las esperas afectan la tarea.
+- [Seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/): identidad y permisos comprensibles.
+
+## Comprobar la comprensión
+
+Ana termina en pocos segundos, pero no sabe en qué curso quedó inscrita.
+¿Qué observarías antes de afirmar que la interfaz tiene buena usabilidad?
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={usabilityBank} />
+</div>
+
+## Fuentes
+
+- [ISO 9241-11:2018](https://www.iso.org/standard/63500.html).
+- [W3C WAI — accesibilidad y usabilidad](https://www.w3.org/WAI/fundamentals/accessibility-usability-inclusion/).
+- [W3C WAI — notificaciones](https://www.w3.org/WAI/tutorials/forms/notifications/).

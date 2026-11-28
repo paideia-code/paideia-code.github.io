@@ -1,0 +1,65 @@
+---
+title: WebSocket
+description: Canal persistente y bidireccional entre cliente y servidor.
+sidebar_position: 9
+slug: /datos-comunicacion/redes-protocolos/websocket
+---
+
+<ContentMeta area="Redes y comunicación" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="WebSocket en 30 segundos">
+
+- **WebSocket** abre un canal **persistente y bidireccional** entre navegador y servidor sobre una sola conexión TCP.
+- Empieza como una petición HTTP con `Upgrade: websocket` y luego intercambia **mensajes** en ambas direcciones sin nuevas peticiones.
+- Sirve para chats, notificaciones en vivo, colaboración y paneles en tiempo real; exige gestionar reconexiones y estado de conexiones.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="WebSocket">
+
+**WebSocket** es un protocolo que, tras un saludo HTTP, convierte la conexión en un canal de mensajes *full-duplex*. El servidor puede enviar datos al cliente cuando quiera, sin que este pregunte.
+
+</KnowledgeBlock>
+
+## Cuándo usarlo
+
+| Necesidad | Opción |
+|---|---|
+| El servidor avisa de vez en cuando, solo en un sentido | Server-Sent Events o *polling* largo |
+| Mensajes frecuentes en ambos sentidos, baja latencia | WebSocket |
+| Petición y respuesta clásicas | HTTP |
+
+```ts
+const ws = new WebSocket('wss://api.paideia.example/clase/42');
+ws.onmessage = (e) => mostrarPregunta(JSON.parse(e.data));
+ws.onclose = () => setTimeout(reconectar, 1000 + Math.random() * 2000);
+```
+
+Cada conexión abierta consume memoria en el servidor y ata al cliente a una instancia concreta; escalar requiere repartir conexiones y difundir mensajes entre instancias (por ejemplo, con un canal pub/sub).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Preguntas en vivo durante una clase">
+
+El docente lanza una pregunta y 300 estudiantes la ven al instante; sus respuestas llegan al panel del docente en tiempo real. Con WebSocket basta un mensaje por evento. Con *polling* cada 2 segundos serían 150 peticiones por segundo sin novedades la mayor parte del tiempo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reconectar todos los clientes a la vez tras una caída, sin espera aleatoria.
+- Usar `ws://` en lugar de `wss://` (sin cifrar).
+- No enviar latidos (*heartbeats*) y dejar conexiones muertas abiertas.
+
+## Relaciones
+
+- **Empieza como:** [HTTP](/theory/datos-comunicacion/redes-protocolos/http/), sobre [TCP](/theory/datos-comunicacion/redes-protocolos/tcp/).
+- **Alternativa para dispositivos:** [MQTT](/theory/datos-comunicacion/redes-protocolos/mqtt/).
+- **Estilo:** [Pub/Sub](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub/).
+
+## Fuentes
+
+- [RFC 6455 — The WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455).
+- [MDN — WebSocket API](https://developer.mozilla.org/es/docs/Web/API/WebSockets_API).

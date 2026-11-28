@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Adapter"
+description: "Hacer que una clase con una interfaz incompatible funcione donde el código espera otra."
+sidebar_position: 1
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter
+learning_id: design-patrones-mantenibilidad-adapter
+learning_type: patrón
+---
+
+import {briefBank} from './adapter-questions';
+import {adapterExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" topics={['Estructural']} />
+
+<KnowledgeBlock kind="summary" title="Adapter en 30 segundos">
+
+- Tienes una clase útil cuya interfaz no coincide con la que tu código espera.
+- Un adaptador implementa la interfaz esperada y traduce cada llamada a la clase existente.
+- El resto del código no cambia, y la dependencia externa queda encerrada en un solo lugar.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma cobra los cursos con una interfaz propia, `PasarelaPago`, con un método `cobrar(Dinero monto, String referencia)`. Ahora hay que integrar un proveedor nuevo cuyo SDK expone `createCharge(amountInCents, currency, metadata)` y devuelve sus propios objetos y códigos de error.
+
+No podemos cambiar el SDK, y no queremos que los tipos del proveedor (centavos, códigos en inglés, excepciones propias) se esparzan por el código de inscripciones.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Adapter">
+**Adapter** convierte la interfaz de una clase en otra que el cliente espera. El adaptador implementa la interfaz conocida y, por dentro, traduce datos y llamadas hacia la clase adaptada.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class PasarelaPago {
+    <<interface>>
+    +cobrar(monto, referencia) Recibo
+  }
+  class AdaptadorProveedor {
+    -sdk: ProveedorSdk
+    +cobrar(monto, referencia) Recibo
+  }
+  class ProveedorSdk {
+    +createCharge(cents, currency, metadata) Charge
+  }
+  Inscripciones --> PasarelaPago
+  PasarelaPago <|.. AdaptadorProveedor
+  AdaptadorProveedor --> ProveedorSdk : traduce
+```
+
+Inscripciones sigue llamando a `cobrar()`. El adaptador convierte `Dinero` a centavos, arma los metadatos que pide el proveedor, interpreta su respuesta y transforma sus errores en los de la plataforma. Si mañana cambia el proveedor, se escribe otro adaptador y el resto del código no se entera.
+
+## En código
+
+
+
+<CodeLanguages
+  title="El adaptador traduce montos, datos y errores"
+  java={adapterExample.java}
+  typescript={adapterExample.typescript}
+/>
+
+El adaptador es el único archivo que importa el SDK. Las pruebas de inscripciones pueden usar una `PasarelaPago` falsa, y las del adaptador comprueban solo la traducción.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Debes usar una clase existente (librería, SDK, código heredado) con una interfaz distinta. | Controlas ambas interfaces y puedes cambiarlas para que coincidan. |
+| Quieres aislar una dependencia externa detrás de una interfaz propia. | La traducción es tan grande que en realidad estás remodelando otro dominio: ahí encaja una [Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/). |
+| Vas a tener varias implementaciones intercambiables de la misma necesidad. | Solo agregas una capa que reenvía llamadas idénticas sin traducir nada. |
+
+## Errores comunes
+
+- **Dejar escapar tipos del proveedor** por la interfaz del adaptador: la dependencia vuelve a extenderse.
+- **Agregar lógica de negocio en el adaptador.** Su trabajo es traducir, no decidir.
+- **No traducir los errores**, de modo que el código cliente termina capturando excepciones del SDK.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Adapter">
+Ganamos **bajo acoplamiento** con dependencias externas y la posibilidad de cambiarlas o simularlas. Pagamos con una clase más y con código de traducción que hay que mantener cuando cambia el proveedor.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Base de:** [arquitectura hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/): cada adaptador conecta un puerto con una tecnología concreta.
+- **A mayor escala:** [Anti-Corruption Layer](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/) protege un modelo de dominio completo frente a otro sistema.
+- **Se confunde con:** [Facade](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/facade/) (simplifica un subsistema, no adapta una interfaz) y con [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/) (mantiene la misma interfaz y añade comportamiento).
+- **Principio que aplica:** [Inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Adapter](https://refactoring.guru/es/design-patterns/adapter).

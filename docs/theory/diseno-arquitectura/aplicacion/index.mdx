@@ -1,0 +1,52 @@
+---
+title: Diseño de la aplicación
+description: "Capas, presentación, acceso a datos y dependencias dentro de una aplicación."
+sidebar_position: 6
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Diseño de la aplicación"
+  description="Capas, presentación, acceso a datos y dependencias dentro de una aplicación."
+/>
+
+Una aplicación reúne interfaz, reglas de negocio, persistencia e integraciones. Este nivel decide dónde vive cada responsabilidad y en qué dirección apuntan las dependencias, para que cambiar la base de datos o la interfaz no obligue a reescribir las reglas.
+
+Las decisiones de esta sección valen igual para un monolito que para un microservicio: son la estructura interna de cada unidad desplegable.
+
+## Temas
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/) | Patrón | Que un objeto reciba desde fuera los colaboradores que necesita, en lugar de crearlos él mismo, para poder combinarlo y probarlo libremente. |
+
+## Organización en capas
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Layered](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/) | Enfoque arquitectónico | Organizar la aplicación en capas horizontales (presentación, aplicación, dominio, datos) donde cada una solo usa a la de abajo. |
+| [Hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) | Enfoque arquitectónico | Poner el núcleo de la aplicación en el centro y conectar todo lo externo (HTTP, base de datos, colas) mediante puertos y adaptadores intercambiables. |
+| [Onion](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/onion/) | Enfoque arquitectónico | Organizar la aplicación en anillos concéntricos con el modelo de dominio en el centro, y todas las dependencias apuntando hacia dentro. |
+| [Clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/) | Enfoque arquitectónico | Una síntesis de hexagonal y onion con una regla central: las dependencias del código siempre apuntan hacia las políticas de más alto nivel. |
+
+## Arquitecturas de presentación
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [MVC](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvc/) | Patrón de presentación | Separar los datos y reglas (modelo), lo que se muestra (vista) y la respuesta a las acciones del usuario (controlador). |
+| [MVP — Model-View-Presenter](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvp/) | Patrón de presentación | Mover la lógica de presentación a un presentador que se prueba sin interfaz y habla con la vista a través de una interfaz. |
+| [Passive View, Supervising Controller y Presentation Model](/theory/diseno-arquitectura/aplicacion/presentacion/variantes-presentacion/) | Patrón de presentación | Las tres variantes que describe Martin Fowler para repartir la lógica entre la vista y el resto de la presentación. |
+| [MVVM — Model-View-ViewModel](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/) | Patrón de presentación | Exponer el estado de la pantalla en un ViewModel observable al que la vista se enlaza automáticamente. |
+| [Flujo unidireccional: Flux, Redux y MVI](/theory/diseno-arquitectura/aplicacion/presentacion/flujo-unidireccional/) | Patrón de presentación | Hacer que el estado de la interfaz cambie por un solo camino: la vista emite acciones, un reductor calcula el nuevo estado y la vista se redibuja. |
+
+## Lógica y acceso a datos
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Service Layer](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/) | Patrón | Una capa que define las operaciones que ofrece la aplicación y coordina transacciones, seguridad y dominio, sin contener las reglas del negocio. |
+| [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/) | Patrón | Una colección aparente de objetos del dominio, que oculta cómo se guardan y recuperan, expresada en el lenguaje del dominio. |
+| [DAO — Data Access Object](/theory/diseno-arquitectura/patrones/mantenibilidad/dao/) | Patrón | Un objeto que encapsula el acceso a una fuente de datos (normalmente una tabla), separando el SQL del resto de la aplicación. |
+| [DTO — Data Transfer Object](/theory/diseno-arquitectura/patrones/mantenibilidad/dto/) | Patrón | Un objeto simple, sin comportamiento, para transportar datos entre capas o sistemas, con la forma que necesita quien los recibe. |

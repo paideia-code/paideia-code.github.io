@@ -1,0 +1,70 @@
+---
+title: Modelos NoSQL
+description: "Modelos documental, clave-valor, columnar y de grafos, y cuándo elegir cada uno."
+sidebar_position: 3
+slug: /datos-comunicacion/modelos-datos/modelos-nosql
+---
+
+<ContentMeta area="Datos y persistencia" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Modelos NoSQL en 30 segundos">
+
+- **NoSQL** agrupa modelos distintos del relacional: **documental**, **clave-valor**, **columnar ancho** y **de grafos**.
+- Cada uno optimiza un patrón de acceso: leer un agregado completo, acceder por clave, escribir a gran escala o recorrer relaciones.
+- Se diseña **a partir de las consultas**, no de las entidades; a cambio suelen perderse los `JOIN` y parte de las garantías entre registros.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Modelos NoSQL">
+
+Las bases de datos **NoSQL** («not only SQL») ofrecen modelos de datos no tabulares, a menudo con esquemas flexibles y pensadas para distribuirse horizontalmente. No son una alternativa general al modelo relacional, sino herramientas para patrones de acceso concretos.
+
+</KnowledgeBlock>
+
+## Comparación de modelos
+
+| Modelo | Unidad | Bueno para | Ejemplos |
+|---|---|---|---|
+| Documental | documento JSON/BSON anidado | agregados leídos juntos, esquemas variables | MongoDB, Couchbase |
+| Clave-valor | valor opaco por clave | cachés, sesiones, contadores | Redis, DynamoDB |
+| Columnar ancho | filas con columnas dinámicas por partición | escrituras masivas, series temporales | Cassandra, HBase |
+| Grafos | nodos y aristas con propiedades | relaciones profundas, recomendaciones | Neo4j |
+
+En un modelo documental, el **documento** suele coincidir con un [agregado](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/): lo que se lee y se modifica junto va en el mismo documento. Lo que se comparte entre muchos documentos se referencia.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El mismo dominio en documento">
+
+```json
+{
+  "_id": "curso-42",
+  "nombre": "Redes",
+  "secciones": [
+    { "id": "A", "horario": "lun 10:00", "cupos": 30 },
+    { "id": "B", "horario": "mié 15:00", "cupos": 25 }
+  ]
+}
+```
+La ficha del curso con sus secciones se lee en una sola operación. Pero «todas las inscripciones de un estudiante en todos los cursos» ya no es una consulta natural: hay que diseñar otra colección o un índice para ella.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Elegir NoSQL por moda para datos relacionales con muchas reglas entre entidades.
+- Modelar documentos como tablas normalizadas y luego simular `JOIN` en la aplicación.
+- Documentos que crecen sin límite (un array con todas las inscripciones históricas).
+
+## Relaciones
+
+- **Contraste:** [Modelo relacional](/theory/datos-comunicacion/modelos-datos/modelo-relacional/).
+- **Tecnologías:** [MongoDB](/theory/tecnologias/bases-de-datos/mongodb/), [Redis](/theory/tecnologias/bases-de-datos/redis/) y [DynamoDB](/theory/tecnologias/bases-de-datos/dynamodb/).
+- **Distribución:** [Particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/) y [CAP y PACELC](/theory/diseno-arquitectura/datos-consistencia/consistencia-distribuida/cap-pacelc/).
+
+## Fuentes
+
+- Pramod J. Sadalage y Martin Fowler, *NoSQL Distilled*, Addison-Wesley, 2012.
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 2.

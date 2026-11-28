@@ -1,17 +1,117 @@
 ---
 title: Evitar trabajo innecesario
-description: Principio de no ejecutar cálculos, accesos o transferencias que no aportan valor a la operación.
+description: "La operación más rápida es la que no se hace: no calcular, traer ni repetir lo que no se necesita."
 sidebar_position: 2
+learning_id: design-avoid-unnecessary-work
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {unnecessaryWorkBank} from './evitar-trabajo-innecesario-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Evitar trabajo innecesario en 30 segundos">
+
+- Antes de hacer algo más rápido, pregunta si **hace falta hacerlo**.
+- Fuentes típicas de trabajo inútil: traer **datos que no se usan**, **repetir** cálculos, consultas **N+1**, hacer **en el momento** lo que podría hacerse antes o después.
+- Técnicas: seleccionar solo lo necesario, cachear, precalcular, diferir y procesar por lotes.
+
+</KnowledgeBlock>
+
+## El problema
+
+La página principal del estudiante carga sus 40 cursos con todas sus lecciones, recursos y comentarios (8 MB de datos) para mostrar solo el nombre de cada curso y su porcentaje de avance. Además, el porcentaje se recalcula en cada visita recorriendo todas las lecciones, aunque solo cambia cuando el estudiante completa una.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Evitar trabajo innecesario">
+Este principio propone reducir el costo **eliminando trabajo** antes que acelerándolo. Es la forma más efectiva de mejorar el rendimiento, porque el trabajo que no se hace no consume CPU, memoria, red ni tiempo de base de datos, y no puede fallar.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  T[Trabajo de la petición] --> Q1{"¿Se necesita<br/>el resultado?"}
+  Q1 -- no --> E[Eliminar]
+  Q1 -- sí --> Q2{"¿Se necesita ahora?"}
+  Q2 -- no --> DF[Diferir: cola, lote]
+  Q2 -- sí --> Q3{"¿Ya se calculó antes?"}
+  Q3 -- sí --> C[Reutilizar: caché, precalculado]
+  Q3 -- no --> H[Hacerlo, solo lo necesario]
+```
+
+Formas de trabajo innecesario y su remedio:
+
+| Trabajo innecesario | Remedio |
+|---|---|
+| Traer columnas, filas o relaciones que no se usan | Proyecciones (`SELECT nombre, avance`), paginación, DTO específicos. |
+| Consultas N+1 | Joins o cargas por lotes. |
+| Recalcular lo que no cambió | [Caché](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/) o valor precalculado que se actualiza cuando cambia la fuente. |
+| Hacer en la petición lo que puede esperar | Diferir a una [cola](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/) (correos, miniaturas, reportes). |
+| Muchas operaciones pequeñas | [Lotes](/theory/diseno-arquitectura/tecnicas/rendimiento/procesamiento-lotes/). |
+| Enviar de más por la red | Compresión, respuestas parciales, cabeceras de caché HTTP. |
+| Repetir trabajo en cada instancia | Calcular una vez y compartir. |
+
+Cuidado: cachear y precalcular **añaden** complejidad (invalidación, consistencia). Primero eliminar, luego seleccionar menos, y solo después cachear.
 
 
-# Evitar trabajo innecesario
 
-Reduce pasos redundantes y mueve el trabajo fuera del camino de una petición cuando no sea necesario hacerlo de inmediato.
+## La página principal, sin trabajo inútil
 
-## Relaciones
+```sql
+-- Solo lo que se muestra, en una consulta
+SELECT c.id, c.nombre, p.porcentaje
+FROM inscripciones i
+JOIN cursos c ON c.id = i.curso_id
+JOIN progreso p ON p.estudiante_id = i.estudiante_id AND p.curso_id = i.curso_id
+WHERE i.estudiante_id = $1 AND i.estado = 'ACTIVA'
+ORDER BY c.nombre;
+```
 
-Se relaciona con el atributo de [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) y con el patrón [Cache](/theory/diseno-arquitectura/patrones/escalabilidad/cache/), una aplicación concreta de este principio.
+```java
+// El porcentaje se actualiza cuando cambia (al completar una lección), no en cada visita.
+@EventListener
+void alCompletar(LeccionCompletada e) {
+  progreso.recalcular(e.estudianteId(), e.cursoId());
+}
+```
 
-Una cache, un batch o una paginación son aplicaciones concretas de este principio, no el principio en sí mismo.
+La respuesta pasa de 8 MB a 3 KB, y de 1,2 s a 40 ms. No se aceleró nada: se dejó de hacer lo que no hacía falta.
+
+## Por dónde empezar
+
+| Si ves… | Prueba… |
+|---|---|
+| Respuestas grandes de las que se usa una parte. | Proyecciones o DTO específicos. |
+| El mismo cálculo en cada petición. | Precalcular cuando cambia la fuente. |
+| Tareas lentas que el usuario no necesita esperar. | Diferirlas a una cola. |
+
+## Errores comunes
+
+- **`SELECT *` y cargar entidades completas** para mostrar dos campos.
+- **Recalcular en cada lectura** lo que cambia rara vez.
+- **Cachear antes de eliminar** el trabajo inútil.
+- **Hacer en la petición** lo que puede esperar.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Evitar trabajo innecesario">
+Ganamos **rendimiento sin hardware ni código más complejo** en muchos casos. Pagamos, cuando se precalcula o cachea, con estado derivado que hay que mantener coherente.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [cachés](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/), [lotes](/theory/diseno-arquitectura/tecnicas/rendimiento/procesamiento-lotes/) y [consultas e índices](/theory/diseno-arquitectura/tecnicas/rendimiento/optimizacion-consultas-indices/).
+- **Guía:** [medir antes de optimizar](/theory/diseno-arquitectura/principios/rendimiento/medir-antes-de-optimizar/).
+- **Camino crítico:** [proteger el camino crítico](/theory/diseno-arquitectura/principios/rendimiento/proteger-el-camino-critico/).
+- **Atributo:** [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={unnecessaryWorkBank} />
+</div>
+
+## Fuentes
+
+- Brendan Gregg, *Systems Performance*, 2.ª ed., Addison-Wesley, 2020.
+- [web.dev — Fast load times](https://web.dev/explore/fast).

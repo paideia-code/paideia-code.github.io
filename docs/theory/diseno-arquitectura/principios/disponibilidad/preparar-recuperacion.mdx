@@ -1,0 +1,110 @@
+---
+title: "Preparar y comprobar la recuperación"
+description: "Decidir de antemano cuánto puede durar una interrupción y cuántos datos se pueden perder, y ensayar la recuperación hasta saber que funciona."
+sidebar_position: 10
+learning_id: design-principios-disponibilidad-preparar-recuperacion
+learning_type: principio
+---
+
+import {briefBank} from './preparar-recuperacion-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Preparar y comprobar la recuperación en 30 segundos">
+
+- Todo sistema va a fallar; la diferencia está en **cuánto tarda en volver** y **cuánto se pierde**.
+- Se fijan objetivos: **RTO** (tiempo máximo de recuperación) y **RPO** (pérdida máxima de datos).
+- Una recuperación **no ensayada** no es una recuperación: hay que practicarla y medirla.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma tiene copias diarias, réplica de la base y un documento de «qué hacer si se cae». Cuando ocurre un incidente real, el documento hace referencia a servidores que ya no existen, la persona que sabía restaurar está de vacaciones y la restauración tarda 9 horas. La dirección académica había asumido que «como mucho, una hora».
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Preparar y comprobar la recuperación">
+**Preparar la recuperación** consiste en definir objetivos explícitos de recuperación, diseñar los mecanismos para cumplirlos (copias, réplicas, conmutación, infraestructura como código) y **comprobarlos** con ejercicios regulares. Los dos objetivos clásicos son el **RTO** (*Recovery Time Objective*) y el **RPO** (*Recovery Point Objective*).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  O["Objetivos<br/>RTO 1 h · RPO 5 min"] --> M["Mecanismos<br/>PITR, réplica, IaC, runbook"]
+  M --> E["Ensayo<br/>restaurar y medir"]
+  E --> R{"¿Se cumplen?"}
+  R -- no --> M
+  R -- sí --> P["Repetir periódicamente"]
+```
+
+Los objetivos se acuerdan con el negocio, no los decide solo el equipo técnico:
+
+| Función | RTO | RPO | Por qué |
+|---|---|---|---|
+| Entrega de trabajos | 1 h | 0–5 min | Hay plazos; perder entregas es grave. |
+| Catálogo de cursos | 4 h | 24 h | Se puede reconstruir y cambia poco. |
+| Reportes de analítica | 3 días | 1 semana | No son críticos. |
+
+Con los objetivos claros se eligen los mecanismos ([copias y restauración](/theory/diseno-arquitectura/tecnicas/disponibilidad/copias-restauracion/), [conmutación](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/), [redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/)) y se **ensaya**:
+
+- **Restauraciones periódicas** automáticas que miden el RTO real.
+- **Simulacros** de conmutación y de pérdida de una zona.
+- **Runbooks** al día, probados por alguien que no los escribió.
+- **Revisión tras cada incidente** (*postmortem* sin culpables) para mejorar.
+
+El ejercicio más revelador es reconstruir un entorno completo desde cero con la [infraestructura como código](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/) y las copias: muestra todo lo que solo existía en la memoria de alguien.
+
+
+
+## Un ensayo trimestral
+
+| Paso | Resultado esperado | Resultado del último ensayo |
+|---|---|---|
+| Restaurar la base al estado de hace 1 hora en un entorno aislado. | < 30 min | 22 min ✓ |
+| Verificar conteos y últimas entregas. | Coinciden con producción a esa hora. | ✓ |
+| Desplegar la API apuntando a la base restaurada. | < 15 min | 41 min ✗: la imagen dependía de un secreto no documentado. |
+| Prueba de humo de entrega de trabajos. | Pasa. | ✓ |
+| **RTO total** | **< 1 h** | **63 min ✗** |
+
+Acción: documentar y automatizar el secreto; repetir el ensayo en un mes. El fallo apareció en un ensayo, no en un incidente.
+
+## Cómo empezar
+
+| Si hoy… | El primer paso es… |
+|---|---|
+| No hay objetivos de recuperación. | Acordar RTO y RPO por función con el negocio. |
+| Hay copias, pero nunca se restauraron. | Una restauración automática semanal. |
+| Hay runbooks escritos. | Que los ejecute alguien que no los escribió. |
+
+## Errores comunes
+
+- **Objetivos implícitos** que nadie acordó.
+- **Copias nunca restauradas.**
+- **Runbooks desactualizados.**
+- **Conocimiento en una sola persona.**
+- **No hacer postmortems** o hacerlos buscando culpables.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Preparar y comprobar la recuperación">
+Ganamos **recuperaciones predecibles** y la confianza de saber cuánto se tarda. Pagamos con tiempo dedicado a ensayos que, la mayoría de las veces, «no pasa nada».
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [copias y restauración](/theory/diseno-arquitectura/tecnicas/disponibilidad/copias-restauracion/) y [conmutación ante fallos](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/).
+- **Complementa:** [evitar puntos únicos de fallo](/theory/diseno-arquitectura/principios/disponibilidad/evitar-puntos-unicos-de-fallo/).
+- **Se mide con:** [SLO](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+- **Atributo:** [disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulos 15 y 26.
+- [AWS — Disaster recovery objectives](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html).
+- [NIST SP 800-34 Rev. 1 — Contingency Planning Guide](https://csrc.nist.gov/pubs/sp/800/34/r1/upd1/final).

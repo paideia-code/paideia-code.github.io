@@ -1,0 +1,123 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/seguridad/autenticacion-multifactor
+title: "Autenticación multifactor"
+description: "Pedir más de un tipo de prueba de identidad al iniciar sesión, para que una contraseña robada no baste para entrar."
+sidebar_position: 6
+learning_id: design-tecnicas-seguridad-autenticacion-multifactor
+learning_type: técnica
+---
+
+import {briefBank} from './autenticacion-multifactor-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Autenticación multifactor en 30 segundos">
+
+- La **autenticación multifactor** (MFA) combina factores de tipos distintos: algo que **sabes**, algo que **tienes**, algo que **eres**.
+- No todos los segundos factores protegen igual: **passkeys y llaves FIDO2** resisten el phishing; los SMS, poco.
+- Se exige al menos para cuentas con privilegios y para acciones sensibles.
+
+</KnowledgeBlock>
+
+## El problema
+
+Una docente recibe un correo que imita a la plataforma y escribe su contraseña en una página falsa. El atacante entra, cambia notas de un curso y descarga datos de los estudiantes. Con un segundo factor, la contraseña robada no habría bastado; con un factor resistente al phishing, la página falsa ni siquiera habría podido usarlo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Autenticación multifactor">
+La **autenticación multifactor** exige dos o más factores de categorías diferentes para verificar la identidad. Robar uno (una contraseña filtrada) no es suficiente para entrar. NIST distingue además los autenticadores **resistentes al phishing**, que verifican criptográficamente el origen del sitio y no se pueden usar en una página falsa.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  U[Usuario] --> F1["Algo que sabe<br/>contraseña"]
+  U --> F2["Algo que tiene<br/>passkey, llave, app TOTP"]
+  U --> F3["Algo que es<br/>huella, rostro (desbloquea el dispositivo)"]
+  F1 & F2 --> OK[Acceso]
+```
+
+Comparación de segundos factores:
+
+| Factor | Resistente al phishing | Comentario |
+|---|---|---|
+| **Passkeys / WebAuthn / FIDO2** | **Sí** | La firma está ligada al dominio; una página falsa no puede usarla. Puede reemplazar incluso la contraseña. |
+| **App de códigos (TOTP)** | No | El usuario puede escribir el código en una página falsa. Mucho mejor que nada. |
+| **Notificación push** | No | Vulnerable a la «fatiga de MFA»: el atacante insiste hasta que el usuario aprueba. Mostrar un número a confirmar ayuda. |
+| **SMS** | No | Vulnerable a clonación de SIM; NIST lo considera restringido. |
+
+Decisiones de diseño:
+
+- **A quién exigirlo**: obligatorio para administradores y docentes (pueden cambiar notas); recomendado para estudiantes.
+- **Autenticación escalonada** (*step-up*): pedir el segundo factor de nuevo para acciones sensibles (cambiar el correo, exportar datos).
+- **Recuperación**: códigos de recuperación de un solo uso. La recuperación es el punto débil más común; no debe permitir saltarse el segundo factor con solo un correo.
+- **Delegar** en un proveedor de identidad (Keycloak, Entra ID, Auth0) suele ser más seguro que implementarlo.
+
+
+
+## Política de la plataforma
+
+Una política escrita y configurada en el proveedor de identidad:
+
+| Rol | Segundo factor | Acciones con reautenticación |
+|---|---|---|
+| Administrador de universidad | Obligatorio, passkey o llave FIDO2. | Cambiar roles, exportar datos personales. |
+| Docente | Obligatorio, passkey o TOTP. | Modificar notas cerradas. |
+| Estudiante | Opcional (recomendado), passkey o TOTP. | Cambiar correo o contraseña. |
+
+En el servidor, la acción sensible comprueba **cuándo y cómo** se autenticó la sesión:
+
+```ts
+function exigirReautenticacion(maxMinutos: number) {
+  return (req, res, next) => {
+    const { amr, authTime } = req.session;              // métodos usados y hora (de OIDC: amr, auth_time)
+    const reciente = Date.now() - authTime < maxMinutos * 60_000;
+    if (!reciente || !amr?.includes('mfa')) return res.status(401).json({ reautenticar: true });
+    next();
+  };
+}
+app.post('/notas/:id/modificar-cerrada', exigirReautenticacion(10), modificarNota);
+```
+
+## Dónde exigirlo
+
+| Exígelo para… | Puede ser opcional para… |
+|---|---|
+| Cuentas con privilegios o acceso a datos de otros. | Cuentas que solo ven sus propios datos de bajo riesgo. |
+| Acciones sensibles (step-up). | — |
+| Acceso a consolas de infraestructura y repositorios. | — |
+
+## Errores comunes
+
+- **SMS como único segundo factor** para cuentas críticas.
+- **Recuperación que salta el MFA** con un simple enlace por correo.
+- **Push sin confirmación de número**, vulnerable a fatiga.
+- **MFA solo al iniciar sesión** y nunca en acciones sensibles.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Autenticación multifactor">
+Ganamos que **una contraseña robada no baste** (y, con passkeys, inmunidad al phishing). Pagamos con fricción en el inicio de sesión, procesos de recuperación y soporte a usuarios que pierden su dispositivo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se complementa con:** [hash de contraseñas](/theory/diseno-arquitectura/tecnicas/seguridad/hash-contrasenas/).
+- **Inicia la:** [sesión](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-sesiones/).
+- **Principio:** [defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [NIST SP 800-63B — Authentication and Authenticator Management](https://pages.nist.gov/800-63-4/sp800-63b.html).
+- [OWASP — Multifactor Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html).
+- [FIDO Alliance — Passkeys](https://fidoalliance.org/passkeys/).
+- [CISA — Implementing Phishing-Resistant MFA](https://www.cisa.gov/sites/default/files/publications/fact-sheet-implementing-phishing-resistant-mfa-508c.pdf).

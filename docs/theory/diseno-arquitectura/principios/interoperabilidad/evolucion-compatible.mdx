@@ -1,0 +1,109 @@
+---
+title: Evolución compatible
+description: "Cambiar las interfaces de forma que los consumidores existentes sigan funcionando, y retirar lo viejo solo con aviso y evidencia."
+sidebar_position: 2
+learning_id: design-principios-interoperabilidad-evolucion-compatible
+learning_type: principio
+---
+
+import {briefBank} from './evolucion-compatible-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Evolución compatible en 30 segundos">
+
+- Una interfaz publicada tiene consumidores que **no se actualizan al mismo tiempo** que el proveedor.
+- Los cambios **aditivos** (campos opcionales nuevos, operaciones nuevas) son compatibles; quitar, renombrar o cambiar el significado no lo es.
+- Los cambios incompatibles se hacen en pasos: **ampliar, migrar, contraer**, con aviso y midiendo quién usa lo viejo.
+
+</KnowledgeBlock>
+
+## El problema
+
+El equipo del catálogo renombra `nombre` a `titulo` en la respuesta de `/cursos` «para alinearse con el resto». El despliegue es un martes a las 10. A las 10:05 la app móvil (cuya nueva versión tardará dos semanas en llegar a todos los teléfonos) muestra cursos sin nombre, y el sistema de una universidad socia empieza a fallar en su sincronización nocturna.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Evolución compatible">
+La **evolución compatible** es la disciplina de modificar una interfaz sin romper a sus consumidores existentes. Distingue cambios **compatibles hacia atrás** (los consumidores antiguos siguen funcionando con el proveedor nuevo) y **hacia adelante** (consumidores nuevos toleran proveedores antiguos), y organiza los cambios incompatibles como transiciones graduales.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  A["1 · Ampliar<br/>añadir titulo<br/>mantener nombre"] --> M["2 · Migrar<br/>consumidores pasan a titulo<br/>medir uso de nombre"]
+  M --> C["3 · Contraer<br/>quitar nombre<br/>cuando el uso es cero"]
+```
+
+| Cambio | ¿Compatible? |
+|---|---|
+| Añadir un campo opcional a la respuesta | Sí (si los consumidores son [lectores tolerantes](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/)). |
+| Añadir una operación nueva | Sí. |
+| Añadir un campo **obligatorio** a la petición | No. |
+| Quitar o renombrar un campo | No. |
+| Cambiar el tipo o el formato | No. |
+| **Cambiar el significado** sin cambiar la forma | No, y es el más peligroso porque nada falla visiblemente. |
+| Añadir un valor a un enum | Depende de si los consumidores toleran valores desconocidos. |
+
+Para los incompatibles: **ampliar** (añadir lo nuevo junto a lo viejo), **migrar** a los consumidores con aviso y fecha, **medir** quién sigue usando lo viejo (métricas por consumidor, cabeceras `Deprecation` y `Sunset`), y **contraer** cuando el uso llega a cero. Si el cambio es grande, una **versión nueva** de la API que convive con la anterior.
+
+
+
+## Renombrar un campo sin romper a nadie
+
+**Paso 1 · Ampliar** (el martes, sin riesgo):
+
+```json
+{ "id": 812, "nombre": "Programación I", "titulo": "Programación I" }
+```
+
+con el aviso en las cabeceras de la respuesta:
+
+```http
+Deprecation: @1764633600
+Sunset: Wed, 01 Jul 2026 00:00:00 GMT
+Link: <https://docs.plataforma.cl/cambios/titulo>; rel="deprecation"
+```
+
+**Paso 2 · Migrar**: la app y la universidad socia pasan a `titulo`. Una métrica cuenta las lecturas de `nombre` por consumidor (o, al menos, las peticiones por versión de cliente).
+
+**Paso 3 · Contraer**: cuando la métrica marca cero durante dos semanas (o llega la fecha anunciada), se quita `nombre`. Una [prueba de contrato](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/) de cada consumidor confirma que nadie lo necesita.
+
+## ¿Cómo publicar el cambio?
+
+| Si el cambio es… | Entonces… |
+|---|---|
+| Aditivo. | Publícalo directamente. |
+| Incompatible y acotado. | Ampliar, migrar y contraer. |
+| Incompatible y profundo. | Nueva versión que convive con la anterior durante un plazo anunciado. |
+
+## Errores comunes
+
+- **Renombrar o quitar** campos sin transición.
+- **Cambiar el significado** de un campo existente.
+- **Retirar sin medir** quién lo sigue usando.
+- **Versionar todo** por cualquier cambio, multiplicando versiones.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Evolución compatible">
+Ganamos **despliegues independientes** de proveedor y consumidores. Pagamos con periodos en que conviven lo viejo y lo nuevo, y con el trabajo de medir y comunicar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [contratos y evolución](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/), [Tolerant Reader](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/) y [consumer-driven contracts](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/).
+- **A escala de arquitectura:** [evolución de una arquitectura](/theory/diseno-arquitectura/arquitectura/decisiones/evolucion-arquitectura/).
+- **Atributo:** [interoperabilidad](/theory/diseno-arquitectura/atributos-calidad/interoperabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Martin Fowler (Danilo Sato) — Parallel Change](https://martinfowler.com/bliki/ParallelChange.html).
+- [RFC 8594 — The Sunset HTTP Header Field](https://www.rfc-editor.org/rfc/rfc8594).
+- [RFC 9745 — The Deprecation HTTP Header Field](https://www.rfc-editor.org/rfc/rfc9745).
+- [Google — API Design Guide: Compatibility](https://cloud.google.com/apis/design/compatibility).

@@ -1,0 +1,60 @@
+---
+title: Accesibilidad web
+description: Prácticas para que las interfaces puedan ser usadas por más personas.
+sidebar_position: 5
+slug: /datos-comunicacion/web-presentacion/accesibilidad-web
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Accesibilidad web en 30 segundos">
+
+- La **accesibilidad web** asegura que personas con discapacidad visual, auditiva, motriz o cognitiva puedan percibir, entender, navegar e interactuar con la web.
+- Las pautas **WCAG** la organizan en cuatro principios: perceptible, operable, comprensible y robusto; el nivel **AA** es el objetivo habitual y el exigido por muchas leyes.
+- Beneficia a todos: subtítulos en un lugar ruidoso, contraste al sol, teclado para usuarios avanzados.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Accesibilidad web">
+
+La **accesibilidad web** es la práctica de construir sitios y aplicaciones que puedan usar todas las personas, independientemente de sus capacidades o de la tecnología de apoyo que utilicen.
+
+</KnowledgeBlock>
+
+## Comprobaciones básicas
+
+| Principio | Comprobación |
+|---|---|
+| Perceptible | texto alternativo en imágenes, subtítulos, contraste mínimo 4,5:1 en texto normal |
+| Operable | todo funciona con teclado, foco visible, sin trampas de foco |
+| Comprensible | idioma declarado, etiquetas claras, errores que explican cómo corregir |
+| Robusto | HTML válido y semántico, nombre, rol y estado en cada control |
+
+Primera regla de ARIA: si existe un elemento HTML nativo con la semántica y el comportamiento que necesitas, úsalo en lugar de añadir roles ARIA a un `div`.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un gráfico solo de color">
+
+El panel de rendimiento marca en rojo los cursos con riesgo y en verde los demás, sin texto. Para una persona con daltonismo los colores son iguales. Añadir un icono y la palabra «En riesgo», además del color, hace la información perceptible para todos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Transmitir información solo con color.
+- Contraste insuficiente.
+- Vídeos sin subtítulos.
+
+## Relaciones
+
+- **En aplicaciones:** [Accesibilidad](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/accesibilidad/).
+- **Base:** [HTML](/theory/datos-comunicacion/web-presentacion/html/).
+- **Atributo:** [Usabilidad](/theory/diseno-arquitectura/atributos-calidad/usabilidad/).
+
+## Fuentes
+
+- [W3C — WCAG 2.2](https://www.w3.org/TR/WCAG22/) y [Introducción a la accesibilidad web (WAI)](https://www.w3.org/WAI/fundamentals/accessibility-intro/es).
+- [MDN — Accesibilidad](https://developer.mozilla.org/es/docs/Web/Accessibility).

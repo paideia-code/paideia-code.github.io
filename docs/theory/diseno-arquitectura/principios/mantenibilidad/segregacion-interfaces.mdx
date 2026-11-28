@@ -1,0 +1,116 @@
+---
+title: "Segregación de interfaces (ISP)"
+description: "Que ningún cliente dependa de métodos que no usa: interfaces pequeñas, pensadas desde quien las consume."
+sidebar_position: 13
+learning_id: design-principles-segregacion-interfaces
+learning_type: principio
+---
+
+import {briefBank} from './segregacion-interfaces-questions';
+import {ispExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Segregación de interfaces (ISP) en 30 segundos">
+
+- Ningún cliente debería **depender de métodos que no usa**.
+- Las interfaces se diseñan **desde el cliente** (qué necesita) y no desde la implementación (qué sabe hacer).
+- Interfaces más pequeñas facilitan las pruebas, reducen el acoplamiento y evitan implementaciones forzadas.
+
+</KnowledgeBlock>
+
+## El problema
+
+`ServicioCursos` tiene 25 métodos: buscar, crear, publicar, archivar, calcular estadísticas, exportar a CSV, sincronizar con el ERP… El componente que muestra el catálogo solo necesita `buscar`, pero depende de la interfaz completa. Para probarlo hay que simular 25 métodos, y cada vez que cambia la firma de la exportación, el catálogo se recompila y su doble de prueba se rompe.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Segregación de interfaces (ISP)">
+El **principio de segregación de interfaces** (la I de SOLID) dice que *los clientes no deben verse obligados a depender de interfaces que no usan*. En lugar de una interfaz grande, se ofrecen varias pequeñas, cada una a la medida de un tipo de cliente. Una misma clase puede implementar varias.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class BuscarCursos {
+    <<interface>>
+    +buscar(filtro)
+  }
+  class PublicarCursos {
+    <<interface>>
+    +publicar(id)
+    +archivar(id)
+  }
+  class ExportarCursos {
+    <<interface>>
+    +exportarCsv(periodo)
+  }
+  class ServicioCursos
+  BuscarCursos <|.. ServicioCursos
+  PublicarCursos <|.. ServicioCursos
+  ExportarCursos <|.. ServicioCursos
+  Catalogo --> BuscarCursos
+  PanelDocente --> PublicarCursos
+  Reportes --> ExportarCursos
+```
+
+Cómo aplicarlo:
+
+- **Parte del cliente.** Pregunta qué operaciones usa cada consumidor y agrúpalas. Los grupos suelen coincidir con roles: quien consulta, quien administra, quien reporta.
+- **La implementación puede seguir siendo una**: `ServicioCursos` implementa las tres interfaces. Lo que cambia es de qué depende cada cliente.
+- **En lenguajes con tipos estructurales** (TypeScript), el cliente puede declarar exactamente lo que necesita (`Pick<ServicioCursos, 'buscar'>` o una interfaz propia) sin que la implementación lo sepa.
+- **No exagerar**: una interfaz por método es tan mala como una gigante. El criterio es qué usan juntos los clientes.
+
+Es la versión, a nivel de interfaces, de la [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/), y la solución más común para las violaciones de [Liskov](/theory/diseno-arquitectura/principios/mantenibilidad/sustitucion-liskov/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Cada cliente depende de lo que usa"
+  java={ispExample.java}
+  typescript={ispExample.typescript}
+/>
+
+El doble de prueba del catálogo pasó de simular 25 métodos a uno. Y un cambio en la exportación ya no afecta a quien solo busca.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una interfaz tiene clientes que usan partes distintas. | Todos los clientes usan casi todos los métodos. |
+| Los dobles de prueba simulan métodos que nadie llama. | Dividir dejaría interfaces de un método sin un grupo real detrás. |
+| Implementaciones forzadas a dejar métodos vacíos. | — |
+
+## Errores comunes
+
+- **Interfaces «gordas»** diseñadas desde la implementación.
+- **Una interfaz por método**, sin criterio de agrupación.
+- **Métodos vacíos o «no soportado»** en implementaciones.
+- **Depender de la clase concreta** en lugar de la interfaz pequeña.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Segregación de interfaces (ISP)">
+Ganamos **dependencias más estrechas**, pruebas más simples y menos recompilaciones o roturas por cambios ajenos. Pagamos con más interfaces que nombrar y mantener.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Resuelve violaciones de:** [Liskov](/theory/diseno-arquitectura/principios/mantenibilidad/sustitucion-liskov/).
+- **Aplica:** [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/) y [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/).
+- **Parte de:** [SOLID](/theory/diseno-arquitectura/principios/mantenibilidad/solid/).
+- **A nivel de paquetes:** [principio de reutilización común](/theory/diseno-arquitectura/modulos/cohesion-paquetes/) (CRP).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulo 10.
+- Robert C. Martin, *Agile Software Development: Principles, Patterns, and Practices*, Prentice Hall, 2002.

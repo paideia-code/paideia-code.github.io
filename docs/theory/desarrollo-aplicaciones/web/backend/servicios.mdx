@@ -1,0 +1,53 @@
+---
+title: Servicios
+description: Componentes que implementan operaciones y reglas de aplicación.
+sidebar_position: 3
+slug: /desarrollo-software/tipos-aplicaciones/web/backend/servicios
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Servicios en 30 segundos">
+
+- Un **servicio de aplicación** implementa un caso de uso: coordina el dominio, la persistencia y los servicios externos.
+- Define el **límite transaccional** y la autorización de la operación.
+- Debe expresar el caso de uso con nombres del negocio (`InscribirEstudiante`), no con operaciones genéricas (`guardarDatos`).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Servicios">
+
+Un **servicio** (en la capa de aplicación) es el punto de entrada a una operación del negocio. No contiene las reglas del dominio, sino la secuencia que las aplica: cargar, decidir, guardar y notificar.
+
+</KnowledgeBlock>
+
+## Estructura típica
+
+```java
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una regla en el sitio equivocado">
+
+La comprobación de cupos está en el servicio y no en `Curso`. Otro servicio, el de traslados de sección, inscribe sin comprobarla y un curso acaba con 34 de 30 cupos. Mover la regla al dominio (`Curso.inscribir`) hace que cualquier camino la respete.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Servicios gigantes con todas las operaciones de una entidad.
+- Reglas de negocio en el servicio en lugar del dominio.
+- Llamadas a servicios externos lentos dentro de una transacción de base de datos.
+
+## Relaciones
+
+- **Patrón:** [Service Layer](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/).
+- **Dominio:** [Agregados e invariantes](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/).
+- **Dependencias:** [Inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/).
+
+## Fuentes
+
+- Martin Fowler, *Patterns of Enterprise Application Architecture*, «Service Layer».
+- Vaughn Vernon, *Implementing Domain-Driven Design*, Addison-Wesley, 2013, capítulo 14.

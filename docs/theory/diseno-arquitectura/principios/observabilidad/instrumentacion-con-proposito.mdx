@@ -1,15 +1,116 @@
 ---
 title: Instrumentación con propósito
-description: Principio de recoger señales que respondan a preguntas operativas concretas y accionables.
+description: "Medir lo que ayuda a decidir o diagnosticar, con nombres y contexto consistentes, en lugar de registrarlo todo."
 sidebar_position: 2
+learning_id: design-purposeful-instrumentation
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {purposefulInstrumentationBank} from './instrumentacion-con-proposito-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Instrumentación con propósito en 30 segundos">
+
+- Más telemetría no es mejor telemetría: cada señal debe servir para **decidir, alertar o diagnosticar**.
+- Se prioriza lo que afecta a los **usuarios** y al **negocio**, y se mide en los **límites** (entradas, salidas, colas).
+- Nombres, unidades y atributos **consistentes** (convenciones semánticas) hacen que la telemetría se pueda combinar.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma registra 40 GB de logs al día: cada consulta SQL, cada entrada a cada método, cuerpos completos de las peticiones (con datos personales). La factura del proveedor de observabilidad supera la del hosting. Y cuando hay un problema, encontrar la línea relevante entre millones es casi imposible. Mientras tanto, nadie mide cuántas inscripciones fallan.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Instrumentación con propósito">
+La **instrumentación con propósito** es el criterio para decidir **qué** medir, **dónde** y **cómo nombrarlo**. Cada señal tiene un consumidor (una alerta, un panel, una investigación) y una pregunta que responde. Las **convenciones semánticas** de OpenTelemetry dan nombres estándar a atributos comunes (`http.request.method`, `db.system`, `user.id`) para que la telemetría de distintos servicios encaje.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  P["Pregunta<br/>¿fallan las inscripciones?"] --> S["Señal<br/>inscripciones_total{resultado}"]
+  S --> C["Consumidor<br/>SLO + alerta + panel"]
+  X["Señal sin pregunta<br/>log de cada método"] -. "costo sin valor" .-> N[Eliminar]
+```
+
+Criterios:
+
+- **De arriba abajo**: primero las señales de los objetivos de servicio (¿los usuarios pueden hacer lo que vinieron a hacer?), luego RED por servicio, luego USE por recurso. El detalle fino solo donde se necesite.
+- **En los límites**: entradas y salidas de cada servicio, llamadas a dependencias, colas. Ahí ocurren la mayoría de los problemas, y la auto-instrumentación los cubre.
+- **Contexto útil, no volumen**: un evento con 20 atributos relevantes vale más que 20 líneas de log sueltas.
+- **Niveles de log con significado**: `ERROR` para lo que requiere atención, `WARN` para lo anómalo que se recupera, `INFO` para hechos de negocio, `DEBUG` desactivado en producción.
+- **Sin datos sensibles**: nunca contraseñas, tokens ni cuerpos completos; datos personales solo si hay base legal y se protegen.
+- **Muestreo** para trazas de alto volumen, conservando siempre las de error y las lentas.
+- **Revisar**: las señales que nadie consulta en tres meses se eliminan.
 
 
-# Instrumentación con propósito
 
-Cada métrica, log o traza debe ayudar a diagnosticar un comportamiento o una decisión operativa, evitando ruido sin contexto.
+## Antes y después
 
-## Relaciones
+**Antes** (volumen sin propósito):
 
-Se relaciona con el atributo de [observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/) y las técnicas de [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) y [señales accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/).
+```
+DEBUG Entrando a InscripcionService.inscribir
+DEBUG SQL: SELECT * FROM cursos WHERE id = 812
+DEBUG Saliendo de InscripcionService.inscribir
+INFO  Request body: {"rut":"12345678-5","tarjeta":"4111…"}     ← dato sensible
+```
+
+**Después** (un evento con contexto, métricas con dimensiones acotadas):
+
+```json
+{ "nivel": "INFO", "mensaje": "inscripcion_procesada",
+  "trace_id": "4bf92f35…", "curso.id": 812, "estudiante.id": "e-81234",
+  "resultado": "LISTA_ESPERA", "posicion_espera": 3, "duracion_ms": 84,
+  "service.version": "1.42.0" }
+```
+
+```
+inscripciones_total{resultado="CONFIRMADA|LISTA_ESPERA|ERROR", canal="web|app"}
+inscripciones_duracion_segundos_bucket{…}
+```
+
+El volumen baja a una fracción, y las preguntas importantes («¿cuántas quedan en lista de espera por curso?») se responden directamente.
+
+## ¿Merece una señal?
+
+| Agrégala si… | No la agregues si… |
+|---|---|
+| Alimenta una alerta, un SLO o un panel que alguien usa. | Nadie la consultaría. |
+| Ayuda a diagnosticar un fallo probable. | Duplica lo que ya da la auto-instrumentación. |
+| Mide un resultado de negocio. | Contiene datos sensibles sin necesidad. |
+
+## Errores comunes
+
+- **Registrar todo** «por si acaso».
+- **Datos sensibles en logs.**
+- **Nombres distintos** para lo mismo en cada servicio.
+- **Etiquetas de alta cardinalidad** en métricas.
+- **Nunca eliminar** señales que nadie usa.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Instrumentación con propósito">
+Ganamos **señales útiles y baratas** que se encuentran cuando importan. Pagamos con decisiones explícitas sobre qué medir y con revisar periódicamente lo que ya no sirve.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnica:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/).
+- **Complementa:** [observabilidad por diseño](/theory/diseno-arquitectura/principios/observabilidad/observabilidad-por-diseno/).
+- **Señales para:** [alertas](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/) y [SLO](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+- **Atributo:** [observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={purposefulInstrumentationBank} />
+</div>
+
+## Fuentes
+
+- [OpenTelemetry — Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/).
+- [OWASP — Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulo 6.

@@ -1,0 +1,108 @@
+---
+title: Request-response
+description: "Un cliente envía una petición y espera la respuesta antes de continuar: el estilo de comunicación más simple y más usado."
+sidebar_position: 1
+learning_id: design-architecture-comunicacion-integracion-request-response
+learning_type: patrón
+slug: /diseno-arquitectura/arquitectura/comunicacion-integracion/request-response
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: patron
+---
+
+import {briefBank} from './request-response-questions';
+import {requestResponseExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Request-response en 30 segundos">
+
+- El cliente **pide** y **espera** la respuesta: HTTP, gRPC, una consulta a la base de datos.
+- Es simple de entender y de depurar, y da una respuesta inmediata.
+- Acopla en el tiempo: si el servidor está lento o caído, el cliente también lo está.
+
+</KnowledgeBlock>
+
+## El problema
+
+La pantalla de un curso llama a la API para obtener sus datos. La API llama al servicio de valoraciones, que a su vez consulta su base de datos. Todo funciona hasta que valoraciones tarda 10 segundos por un problema propio: la API espera, la pantalla espera, y los hilos de la API se agotan atendiendo peticiones que esperan. Un servicio secundario lento termina tumbando la página principal.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Request-response">
+En **request-response** (petición-respuesta) un cliente envía un mensaje y espera la respuesta correspondiente. Es **síncrono** desde el punto de vista del flujo: el cliente no puede completar su trabajo hasta recibirla. HTTP con REST, gRPC y GraphQL son las formas más habituales.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant W as Web
+  participant API
+  participant V as Valoraciones
+  W->>API: GET /cursos/42
+  API->>V: GET /valoraciones?curso=42
+  V-->>API: 200 (4,7 ★)
+  API-->>W: 200 curso + valoración
+```
+
+Su gran ventaja es la simplicidad: el resultado llega en el mismo flujo, los errores se ven de inmediato y es fácil seguirlo con un depurador o una traza. Su gran coste es el **acoplamiento temporal**: los dos lados deben estar disponibles al mismo tiempo, y la latencia y los fallos se suman a lo largo de la cadena.
+
+Cuatro decisiones lo vuelven robusto:
+
+- **Timeout** en cada llamada, menor que el del cliente que nos llama. Ver [timeouts explícitos](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/).
+- **Qué hacer si falla**: reintentar (si es seguro), degradar o propagar el error.
+- **Contrato claro**: códigos de estado, formato de errores, versionado.
+- **Evitar cadenas largas**: cada salto suma latencia y probabilidad de fallo.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una llamada con timeout y degradación"
+  java={requestResponseExample.java}
+  typescript={requestResponseExample.typescript}
+/>
+
+La valoración es un dato secundario, así que si falla se omite. Si la llamada fuera esencial, como confirmar un pago, la decisión sería otra: propagar el error o pasar a un flujo [asíncrono](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/) con estado pendiente.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El cliente necesita la respuesta para continuar (consultar, validar, mostrar). | El trabajo puede hacerse después y el cliente no necesita esperar (enviar correos, generar PDF). |
+| La operación es rápida y el servidor suele estar disponible. | La cadena de llamadas es larga y cada salto suma latencia y fallos. |
+| Quieres la forma más simple de integrar dos componentes. | Hay picos de carga que el servidor no puede absorber al ritmo en que llegan. |
+
+## Errores comunes
+
+- **Llamadas sin timeout**, que agotan hilos y conexiones.
+- **Cadenas largas** de servicios que se llaman unos a otros de forma síncrona.
+- **Reintentar operaciones no idempotentes** (cobros) tras un timeout.
+- **Tratar un dato secundario como esencial** y fallar toda la respuesta por él.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Request-response">
+Ganamos **simplicidad** y respuesta inmediata. Pagamos con acoplamiento temporal: la disponibilidad y la latencia del cliente dependen de las del servidor.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa:** [mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/).
+- **Se protege con:** [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/), [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/) y [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/).
+- **Se degrada con:** [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Se sigue con:** [Correlation Identifier](/theory/diseno-arquitectura/patrones/observabilidad/correlation-identifier/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [MDN — Visión general de HTTP](https://developer.mozilla.org/es/docs/Web/HTTP/Overview).
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003. [Catálogo en línea](https://www.enterpriseintegrationpatterns.com/patterns/messaging/).
+- [Microsoft — Comunicación en una arquitectura de microservicios](https://learn.microsoft.com/es-es/dotnet/architecture/microservices/architect-microservice-container-applications/communication-in-microservice-architecture).

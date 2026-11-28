@@ -1,0 +1,67 @@
+---
+title: Búsqueda
+description: Técnicas para localizar elementos o soluciones dentro de un espacio de datos.
+sidebar_position: 8
+slug: /fundamentos/algoritmos/busqueda
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Búsqueda en 30 segundos">
+
+- La **búsqueda lineal** recorre los elementos uno a uno: `O(n)`, sirve para cualquier colección.
+- La **búsqueda binaria** descarta la mitad en cada paso: `O(log n)`, pero exige datos **ordenados** y acceso por posición.
+- Para muchas búsquedas sobre los mismos datos, conviene una estructura: tabla hash (`O(1)` promedio) o árbol balanceado (`O(log n)` y orden).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Búsqueda">
+
+**Buscar** es localizar un elemento que cumple una condición dentro de una colección, o determinar que no existe. El coste depende de lo que sabemos de los datos: sin orden ni índice, solo cabe mirar todo.
+
+</KnowledgeBlock>
+
+## Búsqueda binaria
+
+```ts
+function buscar(a: number[], x: number): number {
+  let lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] === x) return mid;
+    if (a[mid] < x) lo = mid + 1; else hi = mid - 1;
+  }
+  return -1;
+}
+```
+
+El **invariante** es: si `x` está en el array, está entre `lo` y `hi`. Cada vuelta mantiene el invariante y reduce el intervalo a la mitad, así que termina en a lo sumo `log₂ n + 1` vueltas.
+
+La misma idea sirve para buscar la **primera posición** que cumple una condición monótona (por ejemplo, el primer día en que se agotan los cupos), no solo un valor exacto.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Encontrar una nota en un acta ordenada">
+
+Un acta con 50 000 estudiantes ordenada por identificador permite encontrar a uno en unas 16 comparaciones. Si el acta está ordenada por apellido y buscamos por identificador, la búsqueda binaria no sirve: o recorremos todo, o construimos un índice por identificador.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Aplicar búsqueda binaria sobre datos **no ordenados** o con un orden distinto al de la búsqueda.
+- Errores de límites (`hi = a.length` frente a `a.length - 1`) que producen bucles infinitos o saltan el último elemento.
+- Calcular `(lo + hi) / 2` con enteros de tamaño fijo, que puede desbordar en arrays enormes.
+
+## Relaciones
+
+- **Requiere a menudo:** [Ordenamiento](/theory/fundamentos/algoritmos/ordenamiento/).
+- **Alternativas estructurales:** [Tablas hash](/theory/fundamentos/estructuras-datos/tablas-hash/), [Árboles](/theory/fundamentos/estructuras-datos/arboles/) e [Índices](/theory/fundamentos/estructuras-datos/indices/).
+- **Búsqueda en grafos:** [Algoritmos sobre grafos](/theory/fundamentos/algoritmos/grafos/).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Binary search](https://algs4.cs.princeton.edu/11model/).
+- Donald E. Knuth, *The Art of Computer Programming*, vol. 3, sección 6.2.1.

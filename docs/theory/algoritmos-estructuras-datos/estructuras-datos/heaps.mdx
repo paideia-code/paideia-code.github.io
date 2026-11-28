@@ -1,0 +1,57 @@
+---
+title: Heaps
+description: Árboles parcialmente ordenados para acceder eficientemente a extremos.
+sidebar_position: 8
+slug: /fundamentos/estructuras-datos/heaps
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Heaps en 30 segundos">
+
+- Un **heap** binario es un árbol casi completo en el que cada padre es menor (min-heap) o mayor (max-heap) que sus hijos.
+- Consultar el extremo cuesta `O(1)`; insertar y extraerlo, `O(log n)`.
+- Se guarda en un array sin punteros y es la implementación habitual de una **cola de prioridad**.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Heaps">
+
+Un **heap** es un árbol parcialmente ordenado: no ordena todos los elementos, solo garantiza que la raíz es el mínimo (o el máximo). Esa garantía débil basta para muchas tareas y es más barata que mantener un orden total.
+
+</KnowledgeBlock>
+
+## Cómo funciona
+
+En el array, los hijos del nodo `i` están en `2i + 1` y `2i + 2`, y su padre en `⌊(i − 1) / 2⌋`.
+
+- **Insertar:** se añade al final y se «sube» intercambiando con el padre mientras sea menor.
+- **Extraer el mínimo:** se toma la raíz, se mueve el último elemento a la raíz y se «baja» intercambiando con el hijo menor.
+- **Construir** un heap a partir de `n` elementos cuesta `O(n)`, no `O(n log n)`.
+
+Usos: Dijkstra, planificadores de tareas por prioridad o plazo, obtener los `k` mayores de un flujo y heapsort. En Java, `PriorityQueue` es un min-heap.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Las 10 mejores notas de 1 millón">
+
+Para obtener las 10 mejores notas sin ordenar el millón, se mantiene un min-heap de tamaño 10. Cada nota nueva se compara con la raíz (la peor de las 10 mejores); si es mayor, la sustituye. El coste es `O(n log 10)`, prácticamente lineal, con memoria constante.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Esperar que recorrer el heap devuelva los elementos ordenados: solo la raíz está garantizada.
+- Modificar la prioridad de un elemento dentro del heap sin reordenarlo.
+
+## Relaciones
+
+- **Es un caso de:** [Árboles](/theory/fundamentos/estructuras-datos/arboles/), guardado en un [array](/theory/fundamentos/estructuras-datos/arrays/).
+- **Lo usan:** [Algoritmos sobre grafos](/theory/fundamentos/algoritmos/grafos/) y [Ordenamiento](/theory/fundamentos/algoritmos/ordenamiento/) (heapsort).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Priority Queues](https://algs4.cs.princeton.edu/24pq/).
+- [Java SE — PriorityQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html).

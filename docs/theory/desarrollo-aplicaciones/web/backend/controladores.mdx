@@ -1,0 +1,53 @@
+---
+title: Controladores
+description: Adaptadores que reciben entradas externas y coordinan respuestas.
+sidebar_position: 2
+slug: /desarrollo-software/tipos-aplicaciones/web/backend/controladores
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Controladores en 30 segundos">
+
+- Un **controlador** traduce una petición externa (HTTP, mensaje, comando) en una llamada al caso de uso, y su resultado en una respuesta.
+- Se ocupa de rutas, deserialización, validación de formato, autenticación y códigos de estado; **no** de reglas de negocio.
+- Un controlador delgado se lee de un vistazo y deja la lógica en un lugar reutilizable desde otras entradas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Controladores">
+
+El **controlador** es el adaptador de entrada del backend: conoce el protocolo (HTTP, por ejemplo) y el formato de los datos, y delega en la capa de aplicación.
+
+</KnowledgeBlock>
+
+## Un controlador delgado
+
+```java
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Reutilizar el caso de uso">
+
+La misma inscripción se hace desde la API web y desde un importador CLI. Si la lógica está en el caso de uso, ambos la llaman y aplican las mismas reglas. Si estaba en el controlador, el importador la duplica y las reglas acaban divergiendo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Lógica de negocio o acceso directo a la base de datos en el controlador.
+- Devolver entidades de persistencia en lugar de DTO.
+- Manejar errores de forma distinta en cada endpoint.
+
+## Relaciones
+
+- **Siguiente capa:** [Servicios](/theory/desarrollo-software/tipos-aplicaciones/web/backend/servicios/).
+- **Patrón:** [MVC](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvc/) y [DTO](/theory/diseno-arquitectura/patrones/mantenibilidad/dto/).
+- **Errores:** [Errores de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/errores/).
+
+## Fuentes
+
+- [Spring Framework — Annotated Controllers](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller.html).
+- [NestJS — Controllers](https://docs.nestjs.com/controllers).

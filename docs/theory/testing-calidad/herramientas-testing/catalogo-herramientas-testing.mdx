@@ -1,0 +1,62 @@
+---
+title: "Catálogo de herramientas"
+description: Selección de herramientas según el nivel y el objetivo de una prueba.
+sidebar_position: 1
+slug: /tecnologias/herramientas-testing/catalogo-herramientas-testing
+---
+
+<ContentMeta area="Testing y calidad" level="básico" type="referencia" />
+
+<KnowledgeBlock kind="summary" title="Catálogo de herramientas en 30 segundos">
+
+- Las herramientas se eligen por **nivel** de prueba y por **lenguaje**, no por popularidad.
+- Un proyecto típico combina un ejecutor, una librería de aserciones, una de dobles, una para dependencias reales y una para la interfaz.
+- Conviene pocas herramientas bien integradas en el pipeline.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Catálogo de herramientas">
+
+Un **catálogo de herramientas de testing** relaciona cada necesidad de prueba con herramientas habituales en los principales ecosistemas.
+
+</KnowledgeBlock>
+
+## Por necesidad
+
+| Necesidad | Java | JavaScript / TypeScript | Python |
+|---|---|---|---|
+| Ejecutor y aserciones | JUnit 5, AssertJ | Vitest, Jest | pytest |
+| Dobles | Mockito | `vi.fn`, Sinon | `unittest.mock` |
+| Dependencias reales | Testcontainers | Testcontainers | Testcontainers |
+| Navegador / E2E | Selenium, Playwright | Playwright, Cypress | Playwright |
+| Contrato | Pact, Spring Cloud Contract | Pact | Pact |
+| Propiedades | jqwik | fast-check | Hypothesis |
+| Mutación | PIT | Stryker | mutmut |
+| Cobertura | JaCoCo | V8 / Istanbul | coverage.py |
+| Carga | Gatling | k6 | Locust |
+| Arquitectura | ArchUnit | dependency-cruiser | import-linter |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Montar el conjunto de un servicio">
+
+Para el servicio de inscripciones en Java: JUnit 5 y AssertJ para unitarias, Mockito solo para servicios externos, Testcontainers con PostgreSQL para el repositorio, Pact para el contrato con la app y JaCoCo para la cobertura de ramas en el pipeline. Cinco herramientas, cada una con un propósito claro.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Mezclar varias herramientas para lo mismo en un proyecto.
+- Elegir por moda sin comprobar la integración con el pipeline.
+
+## Relaciones
+
+- **Ejecutores:** [Test runners](/theory/tecnologias/herramientas-testing/test-runners/).
+- **Cobertura:** [Herramientas de cobertura](/theory/tecnologias/herramientas-testing/coverage-tools/).
+
+## Fuentes
+
+- [JUnit 5](https://junit.org/junit5/), [Vitest](https://vitest.dev/) y [pytest](https://docs.pytest.org/).
+- [Playwright](https://playwright.dev/) y [Testcontainers](https://testcontainers.com/).

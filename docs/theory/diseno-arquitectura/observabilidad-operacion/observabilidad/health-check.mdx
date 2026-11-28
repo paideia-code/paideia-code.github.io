@@ -1,0 +1,108 @@
+---
+sidebar_custom_props:
+  quality_attribute: observabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/observabilidad/health-check
+title: "Health Check"
+description: "Exponer endpoints que digan si una instancia está viva y lista para recibir tráfico, para que la plataforma actúe sola."
+sidebar_position: 5
+learning_id: design-patrones-observabilidad-health-check
+learning_type: patrón
+---
+
+import {briefBank} from './health-check-questions';
+import {healthCheckExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Health Check en 30 segundos">
+
+- Un **health check** es un endpoint que la plataforma (balanceador, Kubernetes) consulta para decidir qué hacer con una instancia.
+- **Liveness** («¿está viva?»): si falla, se reinicia. **Readiness** («¿puede atender?»): si falla, se saca del balanceo.
+- La comprobación de vida debe ser **simple**; meter las dependencias en ella provoca reinicios en cascada.
+
+</KnowledgeBlock>
+
+## El problema
+
+La API tiene un `/health` que comprueba la base de datos, Redis y el servicio de correo. Un día el proveedor de correo tiene una caída. Todas las instancias reportan «no sana», Kubernetes las reinicia una tras otra, y la plataforma completa se cae, aunque el 95 % de sus funciones no usa el correo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Health Check">
+El patrón **Health Endpoint Monitoring** expone el estado de una instancia a través de endpoints que la infraestructura consulta periódicamente. Kubernetes distingue tres tipos de sondas: **liveness** (reiniciar si está bloqueada), **readiness** (recibir tráfico solo si está lista) y **startup** (dar tiempo al arranque antes de las otras).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  K[Kubernetes] -->|"/health/live cada 10 s"| A[Instancia]
+  K -->|"/health/ready cada 5 s"| A
+  A -- "live falla 3 veces" --> R[Reiniciar]
+  A -- "ready falla" --> S[Sacar del balanceo<br/>sin reiniciar]
+```
+
+Qué incluir en cada uno:
+
+| Sonda | Pregunta | Debe comprobar | No debe comprobar |
+|---|---|---|---|
+| **Liveness** | ¿El proceso funciona o está bloqueado? | Que el proceso responde (y quizá que el bucle de eventos o los hilos no están colgados). | Dependencias externas. |
+| **Readiness** | ¿Puede atender tráfico ahora? | Arranque completo, cachés precargadas, la base **propia** accesible. | Dependencias opcionales (correo, recomendaciones). |
+| **Startup** | ¿Terminó de arrancar? | Lo mismo que readiness, con más paciencia. | — |
+
+Las dependencias **opcionales** se vigilan con métricas y [Circuit Breakers](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/), no con health checks: su caída debe [degradar](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/) una función, no sacar la instancia.
+
+Otros detalles: que el endpoint sea **barato** (se llama muy a menudo); que no lo frene el [control de admisión](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/); que durante el apagado la instancia responda «no lista» para dejar de recibir tráfico antes de cerrar (*graceful shutdown*); y que no exponga detalles internos públicamente.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Sondas separadas de vida y preparación"
+  java={healthCheckExample.java}
+  typescript={healthCheckExample.typescript}
+/>
+
+Ni el correo ni las recomendaciones aparecen en las sondas. Si el proveedor de correo cae, las instancias siguen vivas y listas; las notificaciones se encolan y el panel de métricas muestra el problema.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Cualquier servicio desplegado detrás de un balanceador u orquestador. | — |
+| Arranques lentos que necesitan tiempo antes de recibir tráfico. | — |
+| Despliegues sin cortes (apagado ordenado). | — |
+
+## Errores comunes
+
+- **Dependencias en la sonda de vida**, con reinicios en cascada.
+- **Dependencias opcionales en la de preparación**, que sacan todas las instancias.
+- **Health checks caros** (consultas pesadas).
+- **No marcar «no listo» al apagar**, con errores en cada despliegue.
+- **Exponer detalles internos** públicamente.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Health Check">
+Ganamos **autorreparación** (reinicios y salida del balanceo automáticos) y despliegues sin cortes. Pagamos con la necesidad de pensar bien qué comprueba cada sonda; una mala definición causa más caídas de las que evita.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Lo usan:** [balanceo de carga](/theory/diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga/) y [conmutación](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/).
+- **Dependencias opcionales con:** [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/).
+- **Parte de:** [observabilidad](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Kubernetes — Liveness, Readiness and Startup Probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/).
+- [Microsoft — Health Endpoint Monitoring pattern](https://learn.microsoft.com/es-es/azure/architecture/patterns/health-endpoint-monitoring).
+- [Spring Boot — Kubernetes Probes](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html#actuator.endpoints.kubernetes-probes).

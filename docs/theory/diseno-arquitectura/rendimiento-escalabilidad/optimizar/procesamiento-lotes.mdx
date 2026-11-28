@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  quality_attribute: rendimiento
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/rendimiento/procesamiento-lotes
+title: "Procesamiento por lotes"
+description: "Agrupar muchas operaciones pequeñas en pocas grandes, para pagar una vez los costos fijos de red, transacción y disco."
+sidebar_position: 2
+learning_id: design-tecnicas-rendimiento-procesamiento-lotes
+learning_type: técnica
+---
+
+import {briefBank} from './procesamiento-lotes-questions';
+import {lotesExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Procesamiento por lotes en 30 segundos">
+
+- Cada operación tiene un **costo fijo** (viaje por red, transacción, escritura a disco) además de su costo propio.
+- Agrupar en **lotes** reparte ese costo fijo entre muchos elementos.
+- A cambio, aumenta la **latencia** de cada elemento y hay que decidir qué hacer si falla parte del lote.
+
+</KnowledgeBlock>
+
+## El problema
+
+La importación del ERP inserta 2 millones de matrículas, una por una, cada una en su propia transacción. Cada inserción tarda 2 ms, casi todo en el viaje de red y el `COMMIT`. Resultado: más de una hora. La base apenas trabaja; espera.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Procesamiento por lotes">
+El **procesamiento por lotes** agrupa varias operaciones del mismo tipo y las ejecuta juntas: una sola consulta con muchas filas, una transacción para cientos de cambios, un mensaje con muchos eventos. Es una aplicación directa de la **amortización de costos fijos**.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Uno[Una por una]
+    A1[fila] --> R1[viaje + commit]
+    A2[fila] --> R2[viaje + commit]
+    A3[fila] --> R3[viaje + commit]
+  end
+  subgraph Lote[Por lotes]
+    B[1 000 filas] --> R4[un viaje + un commit]
+  end
+```
+
+Decisiones de un lote:
+
+- **Tamaño.** Lotes muy pequeños no amortizan; lotes enormes consumen mucha memoria, bloquean más tiempo y un fallo obliga a repetir mucho. Se mide: suele haber una meseta entre 500 y 5 000 elementos.
+- **Disparador.** Por tamaño («cada 1 000») y por tiempo («o cada 200 ms»), para que en tráfico bajo no se espere indefinidamente.
+- **Fallos parciales.** Si falla un elemento, ¿se rechaza todo el lote o solo ese? Lo habitual es reintentar el lote y, si falla, procesar sus elementos uno a uno para aislar el problemático (y mandarlo a una [DLQ](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/)).
+- **Idempotencia.** Si un lote se repite tras un fallo, no debe duplicar: `UPSERT` o [deduplicación](/theory/diseno-arquitectura/tecnicas/confiabilidad/deduplicacion/).
+
+El mismo principio aparece en muchas formas: `COPY` en PostgreSQL, *batch* de JDBC, `DataLoader` en GraphQL (para el problema N+1), compresión de mensajes en Kafka (`linger.ms`).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Inserción por lotes con UPSERT"
+  java={lotesExample.java}
+  typescript={lotesExample.typescript}
+/>
+
+Con lotes de 1 000, la importación pasa de más de una hora a menos de dos minutos. Como el `UPSERT` es idempotente, si un lote falla a la mitad basta con repetirlo. Para cargas masivas iniciales, `COPY` es aún más rápido.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Muchas operaciones pequeñas del mismo tipo. | Cada elemento necesita respuesta inmediata e individual. |
+| El costo fijo por operación domina (red, commit). | El costo propio de cada elemento domina: el lote no ayuda. |
+| Importaciones, sincronizaciones, envío de métricas o eventos. | — |
+
+## Errores comunes
+
+- **Un lote gigante** que agota memoria o bloquea la tabla mucho tiempo.
+- **Lote solo por tamaño**, que nunca se envía con poco tráfico.
+- **Lotes no idempotentes**, que duplican al reintentarse.
+- **Un elemento inválido** que hace fallar todo el lote una y otra vez.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Procesamiento por lotes">
+Ganamos **rendimiento** (a menudo de 10 a 100 veces más). Pagamos con más latencia por elemento, más memoria y una gestión de fallos parciales más compleja.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Requiere:** [deduplicación](/theory/diseno-arquitectura/tecnicas/confiabilidad/deduplicacion/) para reintentar.
+- **Con flujos grandes:** [backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/).
+- **Fallos aislados a:** [DLQ](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/).
+- **Atributo:** [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [PostgreSQL — Populating a Database](https://www.postgresql.org/docs/current/populate.html).
+- [pgJDBC — reWriteBatchedInserts](https://jdbc.postgresql.org/documentation/use/).
+- [GraphQL — DataLoader](https://github.com/graphql/dataloader).

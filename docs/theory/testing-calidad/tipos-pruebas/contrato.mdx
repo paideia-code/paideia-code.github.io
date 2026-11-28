@@ -3,9 +3,61 @@ title: Pruebas de contrato
 description: Verificación de acuerdos entre consumidores y proveedores.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Pruebas de contrato
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Las pruebas de contrato comprueban que una interfaz conserva las expectativas compartidas.
+<KnowledgeBlock kind="summary" title="Pruebas de contrato en 30 segundos">
 
+- Una **prueba de contrato** verifica que un proveedor y sus consumidores coinciden en la forma y el comportamiento de su interfaz, sin desplegar ambos juntos.
+- En los **contratos guiados por el consumidor**, cada consumidor publica lo que espera y el proveedor comprueba que lo cumple antes de desplegar.
+- Sustituyen muchas pruebas E2E entre servicios: son más rápidas y dicen exactamente qué expectativa se rompió.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas de contrato">
+
+Una **prueba de contrato** comprueba un acuerdo de interfaz de forma aislada en cada lado: el consumidor se prueba contra un simulador generado del contrato y el proveedor se verifica reproduciendo las interacciones del contrato.
+
+</KnowledgeBlock>
+
+## Flujo con contratos guiados por el consumidor
+
+```mermaid
+sequenceDiagram
+  participant C as Consumidor (app móvil)
+  participant B as Broker de contratos
+  participant P as Proveedor (API de notas)
+  C->>C: prueba contra simulador y genera contrato
+  C->>B: publica contrato v14
+  P->>B: obtiene contratos de sus consumidores
+  P->>P: verifica cada interacción contra la API real
+  P->>B: publica resultado
+```
+
+Herramientas: Pact (guiado por el consumidor), Spring Cloud Contract, y validación contra OpenAPI con herramientas como Schemathesis.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un campo eliminado a tiempo">
+
+El equipo de notas quiere quitar `notaParcial`. La verificación de contratos falla: la app móvil todavía lo usa. El despliegue se detiene antes de romper la app y los equipos acuerdan la migración.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Contratos escritos por el proveedor sin los consumidores.
+- No ejecutar la verificación como condición de despliegue.
+- Contratos que fijan datos irrelevantes y fallan por cualquier cambio.
+
+## Relaciones
+
+- **Patrón:** [Consumer-Driven Contracts](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/).
+- **Contrato:** [Contratos](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/contratos/).
+
+## Fuentes
+
+- [Pact — Documentation](https://docs.pact.io/).
+- [Martin Fowler — Contract Test](https://martinfowler.com/bliki/ContractTest.html).

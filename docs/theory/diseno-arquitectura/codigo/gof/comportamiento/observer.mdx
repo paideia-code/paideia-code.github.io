@@ -1,0 +1,108 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Observer"
+description: "Avisar automáticamente a varios objetos interesados cuando cambia el estado de otro."
+sidebar_position: 3
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer
+learning_id: design-patrones-mantenibilidad-observer
+learning_type: patrón
+---
+
+import {briefBank} from './observer-questions';
+import {observerExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Observer en 30 segundos">
+
+- Cuando algo ocurre en un objeto, otros necesitan enterarse, y su número puede cambiar.
+- El sujeto mantiene una lista de observadores y los notifica; no sabe qué hace cada uno.
+- Agregar una reacción nueva es suscribir un observador, sin tocar el sujeto.
+
+</KnowledgeBlock>
+
+## El problema
+
+Cuando Ana completa una lección, pasan varias cosas: se actualiza su barra de progreso, se revisa si ganó una insignia, se recalcula si ya puede pedir el certificado y se registra el evento para analítica.
+
+Si `Progreso.completar()` llama a cada uno de esos servicios, la clase de progreso conoce a todos y hay que modificarla cada vez que alguien más quiere enterarse.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Observer">
+**Observer** define una dependencia de uno a muchos entre objetos: cuando el sujeto cambia, notifica a todos sus observadores registrados. El sujeto solo conoce la interfaz del observador.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Progreso {
+    -observadores: List~ObservadorProgreso~
+    +suscribir(o)
+    +completar(leccion)
+  }
+  class ObservadorProgreso {
+    <<interface>>
+    +leccionCompletada(evento)
+  }
+  class Insignias
+  class Certificados
+  class Analitica
+  Progreso --> ObservadorProgreso : notifica
+  ObservadorProgreso <|.. Insignias
+  ObservadorProgreso <|.. Certificados
+  ObservadorProgreso <|.. Analitica
+```
+
+El progreso hace su trabajo y luego avisa. Cada observador decide qué hacer con el aviso. Para agregar «enviar un correo al terminar el módulo» se escribe un observador nuevo y se suscribe; `Progreso` no cambia.
+
+## En código
+
+
+
+<CodeLanguages
+  title="El sujeto notifica sin conocer a sus observadores"
+  java={observerExample.java}
+  typescript={observerExample.typescript}
+/>
+
+Dos detalles que suelen olvidarse: **desuscribirse** (si no, los observadores viven para siempre y generan fugas de memoria) y **qué pasa si un observador falla**. En este ejemplo síncrono, una excepción en analítica impediría notificar al resto. Cuando los observadores están en otros procesos, el patrón se convierte en [Pub/Sub](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub/), con un intermediario y garantías de entrega.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varios objetos deben reaccionar a un cambio y quieres poder agregar reacciones sin tocar el origen. | Solo hay un interesado fijo: una llamada directa es más clara. |
+| El sujeto no debería conocer los detalles de quienes reaccionan. | El orden de las reacciones importa y debe garantizarse. |
+| Las reacciones son independientes entre sí. | Necesitas una respuesta del observador para continuar: eso es una consulta, no una notificación. |
+
+## Errores comunes
+
+- **No desuscribir** observadores, que mantienen objetos vivos y siguen recibiendo avisos.
+- **Cascadas de notificaciones:** un observador cambia otro sujeto, que notifica a otros, y el flujo se vuelve imposible de seguir.
+- **Un observador lento o que falla** bloquea a los demás en una notificación síncrona.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Observer">
+Ganamos **bajo acoplamiento**: el sujeto no conoce a sus observadores y se agregan reacciones libremente. Pagamos con **flujo implícito**: leyendo `completar()` ya no se ve todo lo que ocurre, y depurar exige saber quién está suscrito.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **A escala de sistema:** [Pub/Sub](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub/) y la [arquitectura orientada a eventos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/).
+- **Alternativa:** [Mediator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/mediator/), cuando la coordinación entre objetos necesita reglas centralizadas.
+- **Se relaciona con:** [MVC](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvc/) y [MVVM](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/): la vista observa al modelo.
+- **Se usa con:** los [eventos de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Observer](https://refactoring.guru/es/design-patterns/observer).

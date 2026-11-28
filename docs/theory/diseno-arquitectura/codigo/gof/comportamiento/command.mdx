@@ -1,0 +1,111 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Command"
+description: "Convertir una petición en un objeto para poder guardarla, encolarla, registrarla o deshacerla."
+sidebar_position: 4
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/command
+learning_id: design-patrones-mantenibilidad-command
+learning_type: patrón
+---
+
+import {briefBank} from './command-questions';
+import {commandExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Command en 30 segundos">
+
+- Una acción («publicar lección») se representa como un objeto con todo lo necesario para ejecutarla.
+- Quien la solicita y quien la ejecuta quedan separados: la acción puede esperar, repetirse o deshacerse.
+- Es la base del deshacer/rehacer, de las colas de trabajo y de los registros de auditoría.
+
+</KnowledgeBlock>
+
+## El problema
+
+En el editor de cursos, el profesor reordena lecciones, cambia títulos, publica y despublica. Quiere poder **deshacer** los últimos cambios. Además, algunas acciones (publicar 40 lecciones a la vez) deben ejecutarse en segundo plano, y todas deben quedar en un historial de auditoría.
+
+Si cada botón llama directamente a un método del curso, no queda nada que guardar, encolar o revertir: la acción ocurre y desaparece.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Command">
+**Command** encapsula una petición como un objeto. Ese objeto contiene la acción, el receptor y los parámetros, de modo que puede almacenarse, enviarse, registrarse y, si se diseña para ello, deshacerse.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Comando {
+    <<interface>>
+    +ejecutar()
+    +deshacer()
+  }
+  class RenombrarLeccion {
+    -leccion
+    -nuevoTitulo
+    -tituloAnterior
+  }
+  class PublicarLeccion
+  class Editor {
+    -historial: Deque~Comando~
+    +ejecutar(c)
+    +deshacer()
+  }
+  Comando <|.. RenombrarLeccion
+  Comando <|.. PublicarLeccion
+  Editor --> Comando
+```
+
+El editor no sabe qué hace cada comando; solo los ejecuta y los apila. Para deshacer, saca el último y llama a `deshacer()`. El mismo objeto puede serializarse para una cola o guardarse en la auditoría con quién lo ejecutó y cuándo.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Acciones como objetos con deshacer"
+  java={commandExample.java}
+  typescript={commandExample.typescript}
+/>
+
+Cada comando guarda lo necesario para revertirse (aquí, el título anterior). No todas las acciones son reversibles: enviar un correo no se puede «desenviar». En ese caso el comando puede registrar una acción compensatoria, la misma idea que usan las [Sagas](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/) a escala de sistema.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Necesitas deshacer/rehacer, colas de trabajo, reintentos o auditoría de acciones. | La acción es simple, inmediata y nadie necesita guardarla: una llamada directa basta. |
+| Quien solicita la acción no debe conocer a quien la ejecuta (botones, menús, atajos). | Cada comando sería una envoltura de una línea sin datos propios. |
+| Las acciones deben ejecutarse más tarde o en otro proceso. | La acción no puede serializarse o depende de un contexto que no se puede reconstruir. |
+
+## Errores comunes
+
+- **Deshacer que no restaura todo el estado** (solo el título, pero no la fecha de modificación).
+- **Comandos con referencias a objetos vivos** que no pueden serializarse para una cola.
+- **Confundir comando con evento:** el comando pide que algo ocurra («publicar»); el evento informa que ya ocurrió («publicada»).
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Command">
+Ganamos **flexibilidad** para registrar, retrasar, reintentar y deshacer acciones. Pagamos con una clase por acción y con la responsabilidad de que cada una sepa revertirse o declare que no puede hacerlo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se combina con:** [Memento](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/memento/) para guardar el estado previo cuando revertir paso a paso es difícil.
+- **Base de:** [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/), donde las escrituras se modelan como comandos.
+- **Se combina con:** [Chain of Responsibility](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/chain-of-responsibility/) para pasar comandos por validadores y manejadores.
+- **Se relaciona con:** el principio [CQS](/theory/diseno-arquitectura/principios/mantenibilidad/cqs/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Command](https://refactoring.guru/es/design-patterns/command).

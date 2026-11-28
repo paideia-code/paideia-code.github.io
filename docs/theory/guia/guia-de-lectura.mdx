@@ -1,99 +1,116 @@
 ---
 title: Cómo leer Theory
-description: Un lenguaje común para explorar, comprender y conectar el conocimiento de Paideia Code.
+description: Cómo orientarte en las páginas, reconocer sus bloques y utilizar sus recursos de aprendizaje.
 slug: /guia-de-lectura
 sidebar_position: 1
 ---
 
-<ContentMeta area="Theory" type="guía de lectura" topics={['Conocimiento', 'Convenciones']} />
+<ContentMeta area="Theory" type="guía de lectura" />
 
-Theory organiza conocimiento de software e informática como una biblioteca que crece y como un conjunto de recorridos para estudiarla. Puedes consultar un tema directamente o seguir una ruta con prerrequisitos y práctica.
+Theory reúne explicaciones de software e informática. Puedes buscar un tema en
+la navegación lateral, consultar una duda o seguir las lecciones de un recorrido.
+Esta guía explica las señales que encontrarás al leer.
+
+## Cómo moverte entre los temas
+
+La navegación lateral organiza las páginas por áreas. Los enlaces dentro de una
+página permiten consultar conceptos relacionados o ampliar una explicación.
+
+Un recorrido, como el de AWS, propone un orden para estudiar. Puede enlazar
+páginas de otras áreas: una lección de AWS puede remitirte a Disponibilidad en
+Diseño y arquitectura. La explicación se mantiene en su página principal.
+
+## Qué significa cada bloque
+
+Los bloques destacan una parte de la explicación. Su etiqueta indica para qué
+sirve y su título dice de qué trata. El color ayuda a reconocerlos, pero puedes
+entender su función leyendo el texto.
+
+<KnowledgeBlock kind="concept" title="Comprender una idea">
+Define una idea o explica una regla general.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="model" title="Ver cómo encajan las partes">
+Explica un funcionamiento o una relación, mediante texto, un esquema o un diagrama.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="example" title="Seguir un caso concreto">
+Presenta una situación con sus datos y supuestos para observar cómo se aplica una idea.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="decision" title="Comparar alternativas">
+Expone qué ganamos, qué cedemos y con qué criterios elegimos una solución.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="caution" title="Tener presente un límite">
+Advierte de una condición o un riesgo que puede afectar al resultado.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="error" title="Entender por qué algo falla">
+Muestra una idea incorrecta o un contraejemplo y explica el problema.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="check" title="Saber qué aprender o comprobar">
+Plantea un objetivo o indica cómo verificar la comprensión o un resultado.
+</KnowledgeBlock>
+
+Una precaución advierte de algo que podría ocurrir. Un error o contraejemplo
+analiza algo que está mal. Un bloque de objetivo o comprobación propone una meta
+o una forma de verificarla; no indica que ya la hayas alcanzado.
+
+No todos los párrafos necesitan un bloque ni todas las páginas necesitan los
+siete tipos. El texto normal desarrolla la explicación; los bloques destacan lo
+que conviene distinguir.
+
+## Cómo leer los ejemplos y las simulaciones
+
+Los ejemplos muestran una situación particular. Sus cifras, condiciones y
+soluciones dependen de ese caso.
+
+<KnowledgeBlock kind="example" title="Reconocer un supuesto">
+Si un ejemplo permite que una búsqueda muestre datos con cinco minutos de
+retraso, esa tolerancia pertenece al caso. Al aplicarlo a otro sistema, debes
+preguntarte cuánto retraso pueden aceptar sus usuarios y operaciones.
+</KnowledgeBlock>
+
+En una simulación, revisa qué representa cada control y qué aspectos quedan fuera
+del modelo. Cambia una condición y observa qué ocurre. Un contador de consultas,
+por ejemplo, muestra trabajo realizado; por sí solo no mide la velocidad de un
+sistema real.
+
+## Qué significan las etiquetas
+
+Las etiquetas al comienzo de una página dan contexto para elegir qué leer:
+
+| Ejemplo de etiqueta | Qué te dice |
+|---|---|
+| <ContentMeta area="AWS" /> | **Área:** ámbito al que pertenece el contenido. |
+| <ContentMeta level="básico" /> | **Nivel:** profundidad propuesta; no califica a quien lee. |
+| <ContentMeta type="lección" /> | **Tipo:** guía, lección, índice, referencia o laboratorio; en quizzes, tipo de razonamiento. |
+| <ContentMeta topics={['Caché']} /> | **Subtema:** aspecto específico que se desarrolla. |
+| <ContentMeta responseCount={2} /> | **Respuestas:** cuántas alternativas debes seleccionar en una pregunta. |
+| <ContentMeta extra={['SOAP 1.2']} /> | **Contexto:** versión o entorno, cuando hace falta aclararlo. |
+
+Las etiquetas son opcionales: se incluyen cuando aportan contexto y se evita
+repetir el título de la página. En los quizzes también pueden indicar el tipo de
+razonamiento y cuántas respuestas seleccionar. El resultado de una respuesta se
+muestra aparte.
 
 ## Cómo estudiar una lección {#estudiar-una-leccion}
 
-Comprende el problema, construye el modelo mental, sigue el ejemplo, practica y
-revisa el resultado. Explica qué elegirías en un caso, qué condición cambiaría
-tu decisión y cómo la comprobarías.
+1. **Comprende la idea.** Intenta explicarla con tus propias palabras.
+2. **Revisa el caso.** Identifica sus supuestos y piensa qué cambiaría en otra situación.
+3. **Comprueba lo aprendido.** Responde las preguntas o realiza la práctica que proponga la página y revisa la explicación del resultado.
 
-Una lección conceptual no exige ejecutar un laboratorio. Antes de continuar,
-intenta explicar su objetivo con tus palabras y anota las dudas que necesiten
-otro ejemplo.
+Una referencia sirve para consultar datos concretos; un laboratorio propone una
+actividad práctica. Una página breve puede explicar un concepto sin necesitar un
+quiz o un laboratorio.
 
-## Un contenido, diferentes recorridos
+## Páginas en construcción
 
-Cada tema tiene una página principal. Sus conexiones permiten estudiarlo desde distintas áreas sin repetir la misma explicación. El orden de una ruta indica una secuencia de estudio; el catálogo organiza el conocimiento por áreas.
+El aviso de **sección en construcción**, debajo del título o de la cabecera,
+indica que el contenido está incompleto. Es el estado de la página, no una
+indicación de tu progreso.
 
-```mermaid
-flowchart LR
-    A["Contenido de un tema"] --> B["Catálogo por áreas"]
-    A --> C["Rutas de aprendizaje"]
-    A --> D["Relaciones con otros temas"]
-    A --> E["Ejercicios y quizzes"]
-```
-
-## Un lenguaje visual común
-
-El color expresa la intención de un bloque. Su etiqueta y su título conservan el significado aunque no distingas el color.
-
-<KnowledgeBlock kind="concept" title="Una idea que conviene comprender">
-Una definición, un principio o una idea fundamental. Por ejemplo, una explicación de encapsulamiento puede separar una interfaz pública de las decisiones internas de implementación.
-</KnowledgeBlock>
-
-<KnowledgeBlock kind="model" title="Conectar las ideas">
-Los modelos, diagramas y relaciones ayudan a ver cómo encajan los conceptos. Una conexión puede ser un prerrequisito, una ampliación, una aplicación o una comparación; no todas significan que debas leer primero la otra página.
-</KnowledgeBlock>
-
-<KnowledgeBlock kind="example" title="Observar un caso concreto">
-Los ejemplos permiten seguir una idea sobre código, datos o una situación. Son casos acotados: examina sus supuestos antes de trasladarlos a otro problema.
-</KnowledgeBlock>
-
-<KnowledgeBlock kind="decision" title="Elegir con criterios">
-Una comparación presenta alternativas, requisitos y consecuencias. La decisión debe poder explicarse a partir del caso y de sus restricciones.
-</KnowledgeBlock>
-
-<KnowledgeBlock kind="caution" title="Reconocer una condición importante">
-Una precaución señala un límite o un riesgo que afecta al uso de una idea o una tecnología.
-</KnowledgeBlock>
-
-<KnowledgeBlock kind="error" title="Analizar una confusión">
-Un error o contraejemplo muestra algo incorrecto para examinar por qué falla. El texto distingue el error de la explicación que lo corrige.
-</KnowledgeBlock>
-
-<KnowledgeBlock kind="check" title="Comprobar con evidencia">
-Una comprobación describe qué observar para verificar un resultado. Su color no significa que ya hayas realizado la práctica.
-</KnowledgeBlock>
-
-## Qué dicen las etiquetas
-
-El color depende de la función de la etiqueta, aunque cambie su posición o
-no estén presentes todos los campos. El criterio se mantiene en claro y oscuro.
-
-| Etiqueta | Presentación | Cómo interpretarla |
-|---|---|---|
-| Área o tema | Azul desaturado | Contexto del contenido: redes, algoritmos, AWS, entre otros |
-| Nivel | Neutra, con «Nivel:» | Profundidad relativa del contenido; no es una valoración personal |
-| Tipo o razonamiento | Violeta, con «Tipo:» | Lección, referencia o laboratorio; en preguntas, concepto, aplicación o análisis |
-| Subtema | Neutra | Aspecto específico que desarrolla la página o pregunta |
-| Número de respuestas | Neutra | Cuántas alternativas debes seleccionar; no identifica la solución |
-| Contexto adicional | Neutra | Versión, certificación u otro contexto cuando sea pertinente |
-
-El verde y el rojo de la corrección indican un resultado. No se utilizan para
-calificar visualmente el nivel de dificultad.
-
-## Diferentes formas de contenido
-
-Las lecciones desarrollan un objetivo y ofrecen práctica. Los conceptos y patrones explican ideas y relaciones. Las referencias facilitan consultas rápidas. Los laboratorios proponen pasos y resultados comprobables. Las portadas ayudan a elegir por dónde continuar.
-
-Una página breve no necesita incorporar todos los formatos ni un quiz artificial. El contenido determina qué recursos ayudan a comprenderlo.
-
-## Contenido en construcción
-
-Una página incompleta muestra un aviso de **sección en construcción** al inicio.
-Los temas que solo están planificados pueden figurar sin enlace en un recorrido;
-se incorporarán cuando se desarrolle su contenido.
-
-## Cómo continuar
-
-- Consulta [cómo practicar y usar los quizzes](./practica-y-quizzes).
-- Explora [los contenidos de Theory](/theory/).
-- Sigue el [recorrido de AWS](/theory/nube/aws/#programa).
+Para conocer los cuestionarios y las opciones de práctica, consulta
+[Práctica, quizzes y progreso](./practica-y-quizzes).

@@ -1,0 +1,108 @@
+---
+sidebar_custom_props:
+  quality_attribute: rendimiento
+  design_kind: patron
+title: "Cache-Aside"
+description: "La aplicación busca primero en la caché y, si no encuentra el dato, lo lee de la base y lo guarda para la próxima vez."
+sidebar_position: 2
+slug: /diseno-arquitectura/patrones/escalabilidad/cache-aside
+learning_id: design-patrones-rendimiento-cache-aside
+learning_type: patrón
+---
+
+import {briefBank} from './cache-aside-questions';
+import {cacheAsideExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Cache-Aside en 30 segundos">
+
+- **Leer:** buscar en la caché; si no está (*miss*), leer de la base y guardarlo con un TTL.
+- **Escribir:** actualizar la base y **borrar** la entrada de la caché, no actualizarla.
+- La caché solo contiene lo que se ha pedido, y si falla, la aplicación sigue leyendo de la base.
+
+</KnowledgeBlock>
+
+## El problema
+
+Queremos cachear el detalle de los cursos en Redis. ¿Quién llena la caché? ¿Qué pasa cuando un profesor edita el curso? ¿Y si Redis se cae? Sin un patrón claro, cada desarrollador lo resuelve a su manera y aparecen errores como mostrar un precio antiguo durante horas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Cache-Aside">
+**Cache-Aside** (o *lazy loading*) deja a la aplicación a cargo de la caché. Al leer, la aplicación consulta la caché; si no encuentra el dato, lo lee de la fuente y lo guarda. Al escribir, actualiza la fuente e invalida la entrada correspondiente.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant A as Aplicación
+  participant C as Caché
+  participant DB as Base de datos
+  A->>C: GET curso:42
+  alt hit
+    C-->>A: curso
+  else miss
+    C-->>A: (vacío)
+    A->>DB: SELECT curso 42
+    DB-->>A: curso
+    A->>C: SET curso:42 (TTL 10 min)
+  end
+  Note over A,DB: Al editar: UPDATE en la base y DEL curso:42
+```
+
+Al escribir se **borra** la entrada en lugar de actualizarla. Si dos escrituras actualizaran la caché en paralelo, podrían dejarla con el valor más antiguo. Borrarla hace que la próxima lectura cargue el valor confirmado.
+
+Aun así queda una ventana: una lectura lenta puede cargar el valor viejo justo después del borrado. Por eso el **TTL** sigue siendo necesario como límite de cuánto puede durar un error. Y para entradas muy populares conviene evitar la **estampida**: que solo una petición regenere la entrada mientras las demás esperan o usan el valor anterior.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Leer con caché y borrar al escribir"
+  java={cacheAsideExample.java}
+  typescript={cacheAsideExample.typescript}
+/>
+
+Dos detalles marcan la diferencia en producción: la caché caída no rompe la lectura (solo la vuelve más lenta) y el borrado ocurre **después** del commit. Si se borrara antes y la transacción se revirtiera, alguien podría volver a cachear el valor correcto; si se borrara dentro y alguien leyera antes del commit, cachearía el valor viejo.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Las lecturas son mucho más frecuentes que las escrituras. | Necesitas que la caché tenga siempre todos los datos (precarga): considera read-through o calentar la caché. |
+| Puedes tolerar un breve retraso en ver cambios. | Las escrituras son muy frecuentes: la caché se invalidaría constantemente. |
+| Quieres que la aplicación funcione aunque la caché falle. | El dato debe ser exacto en cada lectura. |
+
+## Errores comunes
+
+- **Actualizar la caché al escribir** en lugar de borrarla, con riesgo de dejar el valor antiguo.
+- **Invalidar antes del commit.**
+- **Olvidar el TTL**, de modo que un error de invalidación dura para siempre.
+- **No proteger las entradas muy populares** contra la estampida.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Cache-Aside">
+Ganamos una caché **simple, resistente a fallos** y que solo guarda lo que se usa. Pagamos con la primera lectura lenta de cada entrada, con ventanas de inconsistencia y con la lógica de caché repartida en el código de la aplicación.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Estrategia de:** [caché](/theory/diseno-arquitectura/patrones/escalabilidad/cache/).
+- **Se reparte con:** [hashing consistente](/theory/diseno-arquitectura/datos-consistencia/distribucion/hashing-consistente/).
+- **Usa:** [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/) si la caché falla.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Microsoft — Patrón Cache-Aside](https://learn.microsoft.com/es-es/azure/architecture/patterns/cache-aside).
+- [AWS — Estrategias de caché con ElastiCache](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html).
+- [Spring — Cache abstraction](https://docs.spring.io/spring-framework/reference/integration/cache.html).

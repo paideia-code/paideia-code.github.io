@@ -1,0 +1,117 @@
+---
+sidebar_custom_props:
+  quality_attribute: portabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/portabilidad/adaptacion-empaquetado
+title: "Adaptación y empaquetado para entornos objetivo"
+description: "Empaquetar la aplicación con todo lo que necesita para ejecutarse igual en cualquier entorno, y aislar lo que depende de la plataforma."
+sidebar_position: 2
+learning_id: design-tecnicas-portabilidad-adaptacion-empaquetado
+learning_type: técnica
+---
+
+import {briefBank} from './adaptacion-empaquetado-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Adaptación y empaquetado para entornos objetivo en 30 segundos">
+
+- El **artefacto** (normalmente una imagen de contenedor) incluye la aplicación y sus dependencias, y se construye **una vez**.
+- Lo que depende de la plataforma (almacenamiento, colas, identidad) se aísla detrás de **adaptadores**.
+- Construcciones **reproducibles**, imágenes mínimas y escaneadas, y versiones fijas de todo.
+
+</KnowledgeBlock>
+
+## El problema
+
+La API funciona en los portátiles del equipo pero falla en el servidor: allí hay otra versión de Java y falta una fuente para generar los certificados en PDF. Otra vez, una actualización automática de una dependencia cambió el comportamiento entre la compilación de pruebas y la de producción. «En mi máquina funciona» es un problema de empaquetado.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Adaptación y empaquetado para entornos objetivo">
+El **empaquetado** produce un artefacto autocontenido e inmutable que se ejecuta de la misma forma en cualquier entorno compatible. La **adaptación** consiste en aislar lo que sí cambia entre plataformas (proveedor de nube, servicios gestionados) detrás de interfaces, como en la [arquitectura hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/), para que el núcleo no dependa de ellas.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  F[Código + lockfile] --> B["Construcción reproducible<br/>(CI)"]
+  B --> I["Imagen inmutable<br/>plataforma-api@sha256:…"]
+  I --> S[Escaneo de vulnerabilidades + SBOM]
+  S --> R[(Registro)]
+  R --> E1[Pruebas] & E2[Producción]
+```
+
+Prácticas de empaquetado:
+
+- **Versiones fijas** de todo: archivo de bloqueo (`package-lock.json`, Gradle *lockfiles*), imagen base con versión (mejor con *digest*).
+- **Construcción en varias etapas**: compilar en una imagen con herramientas; ejecutar en una mínima (*distroless* o similar), sin compiladores ni shell innecesarios. Menos tamaño y menos superficie de ataque.
+- **Usuario no root** y sistema de archivos de solo lectura cuando sea posible.
+- **SBOM** (lista de componentes) y **escaneo** de vulnerabilidades en el CI.
+- **Desplegar por *digest***, no por etiquetas móviles como `latest`: lo que se probó es exactamente lo que se despliega.
+
+Para la adaptación, preguntar qué tan probable es cambiar de plataforma: aislar el almacenamiento de archivos tras un puerto (`AlmacenArchivos`) es barato y útil para las pruebas; abstraer todo el proveedor de nube rara vez compensa.
+
+
+
+## Una imagen mínima y reproducible
+
+```dockerfile
+# Etapa de construcción
+FROM eclipse-temurin:21-jdk@sha256:… AS build
+WORKDIR /src
+COPY gradle/ gradlew settings.gradle build.gradle gradle.lockfile ./
+RUN ./gradlew dependencies --no-daemon        # capa cacheable
+COPY src ./src
+RUN ./gradlew bootJar --no-daemon
+
+# Etapa de ejecución: mínima, sin shell, usuario no root
+FROM gcr.io/distroless/java21-debian12:nonroot@sha256:…
+COPY --from=build /src/build/libs/plataforma-api.jar /app/app.jar
+COPY fonts/ /usr/share/fonts/                 # dependencia del PDF, explícita
+USER nonroot
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+```
+
+`-XX:MaxRAMPercentage` hace que la JVM respete el límite de memoria del contenedor, en lugar de calcular el heap según la memoria de la máquina.
+
+## Qué aislar tras adaptadores
+
+| Aísla… | Usa directamente… |
+|---|---|
+| Almacenamiento de archivos, correo, pagos: cambian y conviene simularlos en pruebas. | Servicios estables y estándar (PostgreSQL con SQL estándar). |
+| Servicios específicos de un proveedor que podrían cambiar. | Lo que no cambiará en la vida útil del sistema. |
+| Lo que necesitas reemplazar en pruebas. | — |
+
+## Errores comunes
+
+- **Compilar de nuevo para cada entorno.**
+- **Imágenes con `latest`** o dependencias sin fijar.
+- **Imágenes enormes** con herramientas de compilación y shell.
+- **Ejecutar como root.**
+- **Abstraer todo el proveedor** sin una necesidad real.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Adaptación y empaquetado para entornos objetivo">
+Ganamos **ejecuciones idénticas** en todos los entornos y despliegues trazables. Pagamos con un proceso de construcción más cuidadoso y, en la adaptación, con interfaces que hay que mantener.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Con:** [configuración externa](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/).
+- **Se comprueba con:** [verificación en entornos](/theory/diseno-arquitectura/tecnicas/portabilidad/verificacion-entornos/).
+- **Adaptadores como en:** [arquitectura hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/).
+- **Atributo:** [portabilidad](/theory/diseno-arquitectura/atributos-calidad/portabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Docker — Multi-stage builds](https://docs.docker.com/build/building/multi-stage/).
+- [Google — Distroless images](https://github.com/GoogleContainerTools/distroless).
+- [Reproducible Builds](https://reproducible-builds.org/).
+- [The Twelve-Factor App — V. Build, release, run](https://12factor.net/es/build-release-run).

@@ -3,9 +3,57 @@ title: Integración continua
 description: Integración frecuente de cambios con validación automatizada.
 sidebar_position: 1
 ---
-<UnderConstruction />
 
-# Integración continua
+<ContentMeta area="Metodologías y prácticas" level="básico" type="concepto" />
 
-La integración continua reduce divergencia y detecta incompatibilidades cerca del momento del cambio.
+<KnowledgeBlock kind="summary" title="Integración continua en 30 segundos">
 
+- **Integración continua** es fusionar los cambios en la línea principal **al menos a diario** y verificar cada fusión con una construcción y pruebas automáticas.
+- Su objetivo es que los conflictos y los defectos de integración sean pequeños y se detecten en minutos.
+- Si la construcción falla, arreglarla es la prioridad del equipo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Integración continua">
+
+La **integración continua** (CI) es una práctica de desarrollo en la que cada miembro del equipo integra su trabajo con frecuencia, y cada integración se verifica con una construcción automatizada que incluye pruebas.
+
+</KnowledgeBlock>
+
+## Reglas básicas
+
+1. Todo el código, la configuración y los scripts de construcción están en el control de versiones.
+2. La construcción es automática y se lanza en cada cambio.
+3. Las pruebas automáticas son parte de la construcción.
+4. Se integra en la línea principal al menos una vez al día.
+5. Una construcción rota se arregla de inmediato (o se revierte el cambio).
+6. La construcción es rápida: idealmente menos de 10 minutos.
+
+Tener un servidor de CI no es hacer integración continua: ramas que viven dos semanas, aunque tengan pipeline, no se integran de forma continua.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="La fusión del viernes">
+
+Tres personas trabajan dos semanas en ramas separadas y fusionan el viernes: 40 conflictos y un día entero arreglando pruebas. Integrando cambios pequeños a diario, cada conflicto se resuelve en minutos cuando todavía se recuerda el contexto.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Ramas de larga vida.
+- Ignorar construcciones rotas.
+- Pipelines que tardan una hora.
+
+## Relaciones
+
+- **Forma de trabajo:** [Trunk-based development](/theory/metodologias-practicas/practicas-ingenieria/trunk-based-development/).
+- **Siguiente paso:** [Entrega continua](/theory/metodologias-practicas/practicas-ingenieria/entrega-continua/).
+- **Mecánica:** [Pipelines](/theory/despliegue/entrega-continua/pipelines/).
+
+## Fuentes
+
+- [Martin Fowler — Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html).
+- Paul Duvall, *Continuous Integration*, Addison-Wesley, 2007.

@@ -1,0 +1,42 @@
+.reading {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.reading > h2 {
+  margin-top: 2.5rem;
+}
+
+.reading > h3 {
+  margin-top: 1.75rem;
+}
+
+.reading table {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.reading .detail {
+  --docusaurus-details-decoration-color: var(--pc-text-muted);
+  margin-block: 1.5rem;
+  padding: 0.85rem 1rem;
+  background: transparent;
+  border: 1px solid var(--pc-border);
+  border-radius: var(--ifm-global-radius);
+  box-shadow: none;
+  color: var(--pc-text);
+}
+
+.detail > summary {
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.detail[open] > summary {
+  margin-bottom: 1rem;
+}
+
+.detail > :last-child {
+  margin-bottom: 0;
+}

@@ -3,7 +3,55 @@ title: Hardening
 description: Reducción sistemática de superficie de ataque en sistemas y entornos.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-Hardening elimina capacidades innecesarias y aplica configuraciones seguras y verificables.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Hardening en 30 segundos">
+
+- **Hardening** es reducir la superficie de ataque de cada componente: quitar lo que no se usa y configurar de forma segura lo que queda.
+- Aplica a sistemas operativos, imágenes de contenedor, servicios gestionados, bases de datos y la propia aplicación.
+- Se apoya en **guías de referencia** (CIS Benchmarks) y en comprobaciones automáticas para que la configuración no se degrade.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Hardening">
+
+El **endurecimiento** (hardening) de sistemas es el proceso de configurar un componente para minimizar sus vulnerabilidades: eliminar servicios y paquetes innecesarios, aplicar parches, restringir permisos y activar controles de seguridad.
+
+</KnowledgeBlock>
+
+## Lista básica
+
+| Área | Medida |
+|---|---|
+| Sistema e imagen | base mínima, sin herramientas innecesarias, parches al día |
+| Procesos | usuario sin privilegios, sistema de archivos de solo lectura cuando sea posible |
+| Red | solo los puertos necesarios, sin acceso administrativo expuesto |
+| Servicios gestionados | cifrado activado, acceso público desactivado, registros de auditoría |
+| Aplicación | cabeceras de seguridad, errores sin detalles internos, endpoints de administración protegidos |
+| Contenedores | sin `--privileged`, capacidades mínimas, perfiles seccomp |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un endpoint de diagnóstico abierto">
+
+El endpoint de diagnóstico del framework expone variables de entorno, incluidas credenciales, sin autenticación. Un escaneo de hardening lo detecta. Se expone solo `health` públicamente, el resto se mueve a un puerto interno con autenticación, y una comprobación automática vigila que siga así.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Configuración por defecto de frameworks y servicios en producción.
+- Hardening manual que se pierde en la siguiente reconstrucción.
+
+## Relaciones
+
+- **Principios:** [Secure by default](/theory/diseno-arquitectura/principios/seguridad/secure-by-default/) y [Reducir la superficie de ataque](/theory/diseno-arquitectura/principios/seguridad/reducir-superficie-ataque/).
+- **Red:** [Seguridad de red](/theory/despliegue/redes/seguridad-red/).
+
+## Fuentes
+
+- [CIS Benchmarks](https://www.cisecurity.org/cis-benchmarks).
+- [Kubernetes — Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/).

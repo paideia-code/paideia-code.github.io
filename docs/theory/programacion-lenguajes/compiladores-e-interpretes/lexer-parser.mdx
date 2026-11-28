@@ -1,0 +1,69 @@
+---
+title: Lexer y parser
+description: Fases que convierten texto fuente en una estructura sintáctica.
+sidebar_position: 4
+slug: /fundamentos/compiladores-e-interpretes/lexer-parser
+---
+
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Lexer y parser en 30 segundos">
+
+- El **lexer** convierte el texto en una secuencia de **tokens** (palabras clave, identificadores, números, símbolos).
+- El **parser** comprueba que los tokens siguen la **gramática** del lenguaje y construye un **árbol sintáctico** (AST).
+- Son las primeras etapas de compiladores, intérpretes, linters, formateadores y de cualquier lenguaje de dominio específico.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Lexer y parser">
+
+El **análisis léxico** (lexer) agrupa caracteres en tokens; el **análisis sintáctico** (parser) organiza esos tokens en una estructura jerárquica según una gramática formal.
+
+</KnowledgeBlock>
+
+## Del texto al árbol
+
+Entrada: `nota = examen * 0.6 + tareas * 0.4`
+
+Tokens: `ID(nota)` `=` `ID(examen)` `*` `NUM(0.6)` `+` `ID(tareas)` `*` `NUM(0.4)`
+
+```mermaid
+flowchart TB
+  A["="] --> N[nota]
+  A --> S["+"]
+  S --> M1["*"]
+  S --> M2["*"]
+  M1 --> E[examen]
+  M1 --> X[0.6]
+  M2 --> T[tareas]
+  M2 --> Y[0.4]
+```
+
+El árbol ya refleja la **precedencia**: la multiplicación se agrupa antes que la suma. Los parsers se escriben a mano (descenso recursivo, el método de la mayoría de compiladores modernos) o se generan con herramientas como ANTLR a partir de una gramática.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Fórmulas de evaluación configurables">
+
+Los docentes escriben fórmulas como la del ejemplo. Un parser pequeño las convierte en un AST, lo que permite validar que solo usan variables conocidas, mostrar errores con la posición exacta («se esperaba un número en la columna 18») y evaluarlas sin ejecutar código arbitrario, que sería el riesgo de usar `eval`.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Procesar lenguajes con expresiones regulares cuando la estructura es anidada.
+- Usar `eval` para evaluar expresiones introducidas por usuarios.
+- Mensajes de error sin línea ni columna.
+
+## Relaciones
+
+- **Siguiente etapa:** [Compiladores](/theory/fundamentos/compiladores-e-interpretes/compiladores/) e [Intérpretes](/theory/fundamentos/compiladores-e-interpretes/interpretes/).
+- **Aplicación:** [Lenguajes de dominio específico](/theory/programacion-lenguajes/lenguajes/lenguajes-dominio-especifico/).
+- **Recorrido del árbol:** [Recursividad](/theory/fundamentos/algoritmos/recursividad/).
+
+## Fuentes
+
+- Robert Nystrom, [*Crafting Interpreters*](https://craftinginterpreters.com/scanning.html), capítulos 4 a 6.
+- Aho, Lam, Sethi y Ullman, *Compilers: Principles, Techniques, and Tools*, 2.ª ed., Pearson, 2006, capítulos 3 y 4.

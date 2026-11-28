@@ -1,0 +1,64 @@
+---
+title: Ordenamiento
+description: Algoritmos para organizar elementos según un criterio.
+sidebar_position: 9
+slug: /fundamentos/algoritmos/ordenamiento
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Ordenamiento en 30 segundos">
+
+- Ordenar por comparación cuesta como mínimo `O(n log n)` en el peor caso; merge sort y heapsort lo alcanzan.
+- Quicksort es `O(n log n)` en promedio y muy rápido en la práctica, pero `O(n²)` en el peor caso si se eligen mal los pivotes.
+- Un orden **estable** conserva el orden relativo de elementos iguales, lo que permite ordenar por varios criterios en pasadas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Ordenamiento">
+
+**Ordenar** es reorganizar una colección según un criterio de comparación. Es un paso previo habitual para buscar, agrupar, eliminar duplicados o combinar listas.
+
+</KnowledgeBlock>
+
+## Algoritmos principales
+
+| Algoritmo | Peor caso | Promedio | Memoria extra | Estable |
+|---|---|---|---|---|
+| Inserción | `O(n²)` | `O(n²)` | `O(1)` | Sí |
+| Merge sort | `O(n log n)` | `O(n log n)` | `O(n)` | Sí |
+| Quicksort | `O(n²)` | `O(n log n)` | `O(log n)` | No |
+| Heapsort | `O(n log n)` | `O(n log n)` | `O(1)` | No |
+| Counting / radix | `O(n + k)` | `O(n + k)` | `O(n + k)` | Sí |
+
+Las librerías estándar usan algoritmos híbridos: Java ordena objetos con **TimSort** (estable) y tipos primitivos con un quicksort de doble pivote; JavaScript exige desde ES2019 que `Array.prototype.sort` sea estable. Inserción gana en listas pequeñas o casi ordenadas, por eso los híbridos la usan para los tramos cortos.
+
+Counting y radix sort no comparan: aprovechan que las claves son enteros acotados, y por eso escapan de la cota `n log n`.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Ordenar inscripciones por curso y luego por fecha">
+
+Queremos las inscripciones agrupadas por curso y, dentro de cada curso, por fecha. Con un orden estable basta ordenar primero por fecha y luego por curso: la segunda pasada respeta el orden de fechas entre inscripciones del mismo curso. Con un orden inestable tendríamos que usar un comparador compuesto (curso y, si empatan, fecha).
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Escribir un comparador **inconsistente** (que no es transitivo o devuelve resultados distintos para el mismo par), lo que produce órdenes erróneos o excepciones.
+- En JavaScript, llamar a `sort()` sin comparador sobre números: ordena como texto (`10` antes que `9`).
+- Ordenar repetidamente dentro de un bucle cuando bastaba ordenar una vez o mantener una estructura ordenada.
+
+## Relaciones
+
+- **Técnica:** merge sort y quicksort son [Divide and Conquer](/theory/fundamentos/algoritmos/divide-and-conquer/).
+- **Heapsort usa:** [Heaps](/theory/fundamentos/estructuras-datos/heaps/).
+- **Habilita:** la [búsqueda binaria](/theory/fundamentos/algoritmos/busqueda/).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Sorting](https://algs4.cs.princeton.edu/20sorting/).
+- [MDN — Array.prototype.sort()](https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Array/sort).
+- [Java SE — Arrays](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html).

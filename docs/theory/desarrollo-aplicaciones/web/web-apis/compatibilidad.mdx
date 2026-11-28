@@ -1,0 +1,65 @@
+---
+title: "Compatibilidad de APIs"
+description: Conservación de expectativas entre versiones de una API.
+sidebar_position: 9
+slug: /desarrollo-software/tipos-aplicaciones/web/web-apis/compatibilidad
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Compatibilidad de APIs en 30 segundos">
+
+- Un cambio es **compatible** si los clientes existentes siguen funcionando sin modificarse.
+- Añadir campos opcionales, operaciones nuevas o valores de respuesta nuevos suele ser compatible; quitar, renombrar, cambiar tipos o volver obligatorio algo opcional no lo es.
+- La compatibilidad depende también de cómo leen los clientes: un cliente que rechaza campos desconocidos convierte cualquier añadido en ruptura.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Compatibilidad de APIs">
+
+La **compatibilidad de una API** es la propiedad de que una versión nueva respete las expectativas que los clientes construyeron sobre la anterior: forma de los datos, semántica y comportamiento observable.
+
+</KnowledgeBlock>
+
+## Clasificación de cambios
+
+| Cambio | ¿Compatible? |
+|---|---|
+| Añadir un endpoint | sí |
+| Añadir un campo a la respuesta | sí, si los clientes ignoran lo desconocido |
+| Añadir un parámetro opcional | sí |
+| Añadir un parámetro obligatorio | no |
+| Quitar o renombrar un campo | no |
+| Cambiar el tipo o formato de un campo | no |
+| Cambiar un código de error o su significado | no |
+| Añadir un valor a un enum de respuesta | depende de los clientes |
+| Endurecer una validación | no, para quien enviaba valores ahora rechazados |
+
+Herramientas como `oasdiff` comparan dos versiones de un OpenAPI y señalan los cambios incompatibles en la revisión del código.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un enum que crece">
+
+Se añade el estado `en_espera` a las inscripciones. La app móvil hace `switch` sobre el estado y falla con estados desconocidos. Documentar desde el inicio que pueden aparecer valores nuevos, y que el cliente debe tratarlos como «otro», habría hecho el cambio seguro.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Considerar «pequeño» un renombrado.
+- Endurecer validaciones sin aviso.
+- Clientes estrictos con campos y valores desconocidos.
+
+## Relaciones
+
+- **Cuando no se puede evitar romper:** [Versionado](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/versionado/).
+- **Datos:** [Compatibilidad de esquemas](/theory/datos-comunicacion/representacion-datos/compatibilidad-esquemas/).
+- **Principio:** [Evolución compatible](/theory/diseno-arquitectura/principios/interoperabilidad/evolucion-compatible/) y [Tolerant Reader](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/).
+
+## Fuentes
+
+- [Google — API Improvement Proposals, AIP-180: Backwards compatibility](https://google.aip.dev/180).
+- [oasdiff](https://www.oasdiff.com/).

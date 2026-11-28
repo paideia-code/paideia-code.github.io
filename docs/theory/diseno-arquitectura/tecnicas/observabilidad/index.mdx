@@ -1,21 +1,16 @@
 ---
-title: Técnicas de observabilidad
-description: Técnicas para instrumentar sistemas y correlacionar señales operativas.
-sidebar_position: 4
+title: "Técnicas y patrones de observabilidad"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-# Técnicas de observabilidad
+[Consultar Técnicas y patrones de observabilidad](/theory/diseno-arquitectura/observabilidad-operacion/).
 
-import SidebarCards from '@site/src/components/SidebarCards';
-
-La [observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/) es el atributo superior de esta familia. Estas técnicas aplican principios de observabilidad mediante instrumentación y correlación para hacer visible el estado interno del sistema.
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Se apoyan en los [principios de observabilidad](/theory/diseno-arquitectura/principios/observabilidad/) y se complementan con los [patrones de observabilidad](/theory/diseno-arquitectura/patrones/observabilidad/).
+<BrowserOnly>
+  {() => <Redirect to="/theory/diseno-arquitectura/observabilidad-operacion/" />}
+</BrowserOnly>

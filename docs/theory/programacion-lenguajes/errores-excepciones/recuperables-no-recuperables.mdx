@@ -3,9 +3,56 @@ title: Errores recuperables y no recuperables
 description: Clasificación según la posibilidad de continuar con una respuesta válida.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Errores recuperables y no recuperables
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Un error recuperable permite una respuesta alternativa; uno no recuperable impide continuar de forma segura en el contexto actual.
+<KnowledgeBlock kind="summary" title="Errores recuperables y no recuperables en 30 segundos">
 
+- Un error **recuperable** permite continuar: reintentar, pedir otro dato, usar una alternativa.
+- Uno **no recuperable** indica que el programa está en un estado en el que continuar es peligroso: un bug, una invariante rota, memoria agotada.
+- Ante lo no recuperable, lo correcto suele ser **fallar rápido**: detener la operación o el proceso y dejar que se reinicie limpio.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Errores recuperables y no recuperables">
+
+La distinción entre errores **recuperables** y **no recuperables** depende de si existe una acción razonable que devuelva al sistema a un estado válido. Rust la hace explícita: `Result` para lo recuperable y `panic!` para lo que no lo es.
+
+</KnowledgeBlock>
+
+## Cómo clasificarlos
+
+| Situación | Tipo | Respuesta |
+|---|---|---|
+| Timeout de un servicio externo | recuperable | reintentar con espera, degradar |
+| Dato de entrada inválido | recuperable | rechazar y explicar |
+| Archivo de configuración ausente al arrancar | no recuperable para el proceso | terminar con mensaje claro |
+| Invariante rota (saldo negativo imposible) | no recuperable | fallar rápido y alertar |
+| `OutOfMemoryError` | no recuperable | dejar morir el proceso |
+
+**Fallar rápido** no es descuido: un proceso que sigue con datos corruptos puede causar más daño (escribir basura en la base de datos) que uno que se detiene. Los orquestadores reinician procesos caídos; nadie arregla datos corrompidos en silencio.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un worker que no puede leer su cola">
+
+Al arrancar, el worker de certificados no encuentra la credencial para conectarse a la cola. Si «se recupera» quedándose vivo sin procesar nada, las verificaciones de salud lo dan por bueno y los certificados se acumulan. Si falla al arrancar con un mensaje claro, el despliegue se detiene y el problema se ve de inmediato.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Capturar errores no recuperables y continuar como si nada.
+- Tratar como fatal un error que admite reintento.
+
+## Relaciones
+
+- **Respuestas a lo recuperable:** [Retry](/theory/diseno-arquitectura/patrones/resiliencia/retry/) y [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Proteger lo que no puede romperse:** [Preservar invariantes](/theory/diseno-arquitectura/principios/confiabilidad/preservar-invariantes/).
+
+## Fuentes
+
+- [The Rust Book — To panic! or Not to panic!](https://doc.rust-lang.org/book/ch09-03-to-panic-or-not-to-panic.html).
+- Jim Shore, [«Fail Fast»](https://www.martinfowler.com/ieeeSoftware/failFast.pdf), *IEEE Software*, 2004.

@@ -1,23 +1,254 @@
 ---
 title: Resiliencia
-description: Capacidad del sistema para resistir fallos, degradarse de forma controlada y recuperarse.
-sidebar_position: 3
+description: Conservar un servicio aceptable ante fallos, limitar su impacto y recuperar la operación sin perder sus garantías.
+sidebar_position: 10
+learning_id: design-resilience
+learning_type: lección
 ---
-<UnderConstruction />
 
+import {resilienceBank} from './resiliencia-questions';
 
-# Resiliencia
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
 
-La resiliencia es la capacidad de mantener una respuesta aceptable ante fallos parciales y recuperar el servicio después de ellos. No significa ocultar cualquier error: define qué puede degradarse, durante cuánto tiempo y con qué límites.
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Definir qué servicio puede conservarse ante un fallo, distinguir los mecanismos
+que limitan su impacto y explicar cómo recuperar la operación sin duplicar
+efectos ni omitir controles necesarios.
+</KnowledgeBlock>
 
-## Aplicación
+## Qué significa resiliencia
 
-Se explicitan timeouts, límites de concurrencia y presupuestos de reintentos; se aíslan dependencias y se ofrece una degradación útil cuando una capacidad no está disponible. La recuperación se valida con métricas, pruebas de fallo y procedimientos operativos repetibles.
+<KnowledgeBlock kind="concept" title="Soportar el fallo y recuperar el servicio">
+La **resiliencia** es la capacidad de un sistema para limitar el impacto de los
+fallos, conservar un servicio aceptable cuando sea posible y recuperar la
+operación después de una interrupción. Requiere definir qué puede seguir
+funcionando, qué debe detenerse y cómo volver a una situación estable.
+</KnowledgeBlock>
 
-## Trade-offs y consecuencias
+Un fallo puede afectar a una dependencia mientras el resto del sistema sigue
+operativo. Las esperas, los recursos compartidos y los reintentos pueden propagar
+ese problema: un fallo parcial termina perjudicando otras operaciones.
 
-Los controles de resiliencia consumen recursos y pueden ocultar problemas si reintentan sin límite o sirven datos obsoletos. Degradar mantiene disponibilidad a costa de funcionalidad o frescura; aislar fallos protege al sistema, pero puede rechazar trabajo válido. Cada mecanismo necesita límites y señales para no convertir un fallo local en carga adicional.
+La [guía de confiabilidad de Azure](https://learn.microsoft.com/en-us/azure/well-architected/reliability/principles)
+propone distinguir los recorridos críticos, prever fallos y preparar la
+recuperación según los requisitos del servicio.
 
-## Relaciones
+## Decidir qué puede degradarse
 
-Se relaciona con aislamiento de fallos, timeouts, retries y Circuit Breaker: los límites evitan esperas indefinidas, y los mecanismos de protección coordinan degradación y recuperación.
+Una **degradación controlada** ofrece una función reducida pero útil. Esa
+alternativa necesita formar parte del comportamiento aceptado del producto.
+
+<KnowledgeBlock kind="example" title="Buscar cursos sin recomendaciones personalizadas">
+
+La plataforma permite buscar cursos por título y tema. Junto a los resultados
+muestra recomendaciones personalizadas, obtenidas de otro servicio.
+
+Suponemos que la búsqueda y su base de datos funcionan, pero el servicio de
+recomendaciones deja de responder. Las recomendaciones son opcionales: el
+producto acepta mostrar los resultados sin ese bloque durante el incidente.
+
+Si la página espera indefinidamente a las recomendaciones, Ana no puede usar
+una búsqueda cuyos datos sí están disponibles. Podemos limitar esa espera y
+entregar los resultados, indicando que las recomendaciones no están disponibles.
+No mostramos «no hay cursos» ni fingimos que el bloque se calculó correctamente.
+
+```mermaid
+flowchart TD
+  A["Buscar cursos"] --> B["Obtener resultados del catálogo"]
+  B --> C{"¿Recomendaciones disponibles dentro del límite?"}
+  C -->|Sí| D["Resultados con recomendaciones"]
+  C -->|No| E["Resultados sin recomendaciones"]
+```
+
+El diagrama supone que la consulta principal termina correctamente. Si falla
+el catálogo, esta alternativa no resuelve esa interrupción.
+
+</KnowledgeBlock>
+
+## Limitar las esperas y el alcance del fallo
+
+Estos mecanismos cumplen funciones diferentes:
+
+| Mecanismo | Qué limita o permite | Qué no resuelve por sí solo |
+|---|---|---|
+| Timeout | Cuánto espera quien hace una llamada. | La reparación del servicio ni la cancelación de su trabajo remoto. |
+| Aislamiento de recursos, como Bulkhead | Cuántos recursos puede consumir una dependencia o recorrido. | La capacidad de las dependencias que siguen compartidas. |
+| Circuit Breaker | Nuevas llamadas a una dependencia que acumula fallos. | La reparación de esa dependencia. |
+| Reintento limitado | Otra oportunidad ante un fallo que puede ser transitorio. | La sobrecarga sostenida ni los efectos duplicados. |
+
+<KnowledgeBlock kind="example" title="Dar un presupuesto a las recomendaciones">
+
+Para la búsqueda anterior, supongamos un límite ilustrativo de 200 milisegundos
+para esperar recomendaciones. Si se agota, entregamos los resultados sin ellas;
+en este recorrido elegimos no reintentarlas dentro de la respuesta.
+
+Además, limitamos las llamadas simultáneas a ese servicio y separamos sus
+recursos de los necesarios para consultar el catálogo. Cuando no queda capacidad
+para otra llamada de recomendaciones, usamos la misma alternativa reducida.
+
+El timeout limita cada espera; el aislamiento limita cuántas esperas pueden
+ocupar recursos a la vez. El valor de 200 milisegundos es ficticio: en un sistema
+real se elige con mediciones y un presupuesto para la respuesta completa.
+
+</KnowledgeBlock>
+
+El [patrón Bulkhead](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead)
+describe este aislamiento. Separar recursos reduce el alcance del fallo, pero
+exige dimensionar cada grupo y observar su saturación.
+
+## Reintentar también añade carga
+
+Un reintento puede resolver un fallo transitorio. Hay que decidir qué errores
+lo admiten, cuántos intentos caben y cuánto tiempo total podemos dedicarles.
+Una petición sin permiso o una inscripción sin cupos no mejoran por repetirse.
+
+<KnowledgeBlock kind="example" title="Qué pasaría si todas las búsquedas insistieran">
+
+Comparemos la política anterior con otra que permite dos reintentos de
+recomendaciones por búsqueda. Si 100 búsquedas realizan su llamada inicial y
+todas fallan en cada intento, generan hasta 300 llamadas: 100 iniciales y 200
+reintentos. Son llamadas totales, no una tasa por segundo.
+
+Si el servicio ya estaba saturado, ese trabajo adicional puede retrasar su
+recuperación. Por eso, «reintentar más» no garantiza una mejor experiencia.
+
+</KnowledgeBlock>
+
+**Backoff** introduce una espera creciente entre reintentos; **jitter** añade
+variación para evitar que muchos clientes vuelvan al mismo tiempo. También
+necesitamos un límite de intentos y de tiempo total. Si varias capas reintentan,
+hay que considerar su efecto conjunto.
+[AWS — timeouts, reintentos, backoff y jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/).
+
+<KnowledgeBlock kind="caution" title="Un timeout no demuestra que la operación no ocurrió">
+Al perder la respuesta de una operación que modifica datos, el resultado puede
+ser desconocido. Reintentar necesita conservar su intención y controlar los
+efectos duplicados. La [idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/)
+ayuda a proteger ese comportamiento; un timeout no la sustituye.
+</KnowledgeBlock>
+
+## Recuperar sin volver a saturar
+
+Recuperarse incluye detectar que una dependencia vuelve a funcionar, reintroducir
+trabajo y comprobar que el servicio se mantiene estable. Puede requerir acciones
+automáticas y procedimientos operativos.
+
+<KnowledgeBlock kind="example" title="Volver a mostrar recomendaciones de forma controlada">
+
+Mientras persiste el fallo, un Circuit Breaker puede bloquear temporalmente las
+llamadas de recomendaciones según sus criterios configurados. La búsqueda sigue
+usando la alternativa sin personalización.
+
+Después de una espera, permite una cantidad limitada de llamadas de prueba.
+Si cumplen el criterio de recuperación, vuelve a aceptar tráfico; si fallan,
+mantiene la protección. Los límites de concurrencia y espera siguen aplicándose
+al recuperar el recorrido normal.
+
+Que una prueba responda no demuestra que el servicio pueda absorber de golpe
+toda la demanda acumulada. Observamos su capacidad y sus errores al reintroducir
+trabajo.
+
+</KnowledgeBlock>
+
+El [patrón Circuit Breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
+organiza esa interrupción temporal y las pruebas de recuperación. Sus umbrales
+necesitan configuración; abrir el circuito no repara el servicio remoto.
+
+## Hay garantías que debemos conservar durante el fallo
+
+<KnowledgeBlock kind="example" title="La inscripción de Ana no admite un cupo inventado">
+
+En Confiabilidad definimos que una inscripción confirmada ocupa un cupo real.
+Si la base necesaria para comprobarlo y registrar la inscripción está
+inaccesible, no podemos confirmar basándonos en la última búsqueda que vio Ana.
+
+Si sabemos que la operación no llegó a aceptarse, comunicamos que no pudo
+completarse. Si se perdió la respuesta y desconocemos el resultado, lo tratamos
+como pendiente de comprobar, sin afirmar que Ana quedó inscrita ni que perdió
+su cupo. Consultar el resultado o reintentar la misma intención debe evitar una
+segunda inscripción.
+
+El correo sigue siendo un aviso: si la inscripción ya está confirmada y falla
+su envío, conservamos el registro y retomamos el aviso pendiente. No repetimos
+la inscripción para volver a enviar un correo.
+
+</KnowledgeBlock>
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Conservar lo esencial tiene límites y costes">
+La resiliencia puede favorecer la **disponibilidad** al aislar un fallo o permitir
+una función reducida. A cambio, añade controles, configuración y procedimientos
+que afectan a la **mantenibilidad**. También puede reducir funciones o rechazar
+trabajo para proteger la capacidad restante.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="example" title="Preferir una búsqueda útil durante el incidente">
+
+**El compromiso:** al omitir temporalmente las recomendaciones, favorecemos la
+**resiliencia** y conservamos la **disponibilidad de la búsqueda** bajo el
+comportamiento reducido acordado. Aceptamos perder personalización, lo que puede
+dificultar el descubrimiento de cursos y afectar a la **usabilidad**.
+
+Mantener timeouts, aislamiento y recuperación añade un coste de
+**mantenibilidad**. Lo justificamos por el fallo que limita cada mecanismo y
+observamos cuándo se activa: una búsqueda que responde sin recomendaciones
+no significa que el incidente haya desaparecido.
+
+En la inscripción conservamos la **confiabilidad** y la **seguridad**: no
+confirmamos sin verificar cupos ni omitimos permisos para seguir respondiendo.
+Eso puede dejar esa operación temporalmente indisponible.
+
+</KnowledgeBlock>
+
+## Cómo evaluarla
+
+Define qué fallo estudiarás, cuánto durará, qué servicio debe mantenerse y qué
+resultado esperas después de recuperar la dependencia.
+
+<KnowledgeBlock kind="example" title="Observar la búsqueda antes, durante y después del fallo">
+
+| Momento | Qué comprobar |
+|---|---|
+| Antes | Los resultados y las recomendaciones funcionan con la carga definida. |
+| Durante la lentitud o caída | Se conserva la búsqueda acordada, se limita la espera y no se agotan sus recursos por las recomendaciones. |
+| Durante la protección | Se rechazan u omiten las llamadas correspondientes y el incidente sigue siendo visible. |
+| Al recuperar | Las llamadas de prueba y la vuelta del tráfico respetan los límites, sin una nueva saturación. |
+
+Observamos tiempos de respuesta, errores, llamadas simultáneas, reintentos y
+activaciones de la alternativa reducida. Registramos también cuánto tardamos
+en recuperar el servicio normal. Una única respuesta correcta no demuestra
+estabilidad bajo la carga prevista.
+
+</KnowledgeBlock>
+
+## Todo lo que agrupa este atributo
+
+[Ver sus principios, técnicas y patrones en una misma vista](/theory/diseno-arquitectura/#resiliencia). Los enlaces incluyen las entradas de Libros que se estudian desde este atributo.
+
+## Para profundizar
+
+- [Diseñar para el fallo](/theory/diseno-arquitectura/principios/resiliencia/disenar-para-el-fallo/): preparar el comportamiento ante fallos esperables.
+- [Timeouts explícitos](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/): dar un límite a las esperas.
+- [Degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/): definir una función reducida aceptable.
+- [Retry](/theory/diseno-arquitectura/patrones/resiliencia/retry/): repetir una operación cuando corresponde, con límites.
+- [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/): aislar recursos para contener el impacto.
+- [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/): detener llamadas y comprobar la recuperación.
+- [Disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/): evaluar si la operación puede utilizarse bajo sus condiciones acordadas.
+
+## Comprobar la comprensión
+
+Explica por qué podemos mostrar una búsqueda sin recomendaciones, pero no
+confirmar una inscripción sin verificar el cupo. Después describe qué observarías
+para decidir que el servicio de recomendaciones se ha recuperado de forma estable.
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={resilienceBank} />
+</div>
+
+## Fuentes
+
+- [Microsoft — principios de confiabilidad](https://learn.microsoft.com/en-us/azure/well-architected/reliability/principles): fallos parciales, funciones críticas y recuperación.
+- [AWS — timeouts, reintentos, backoff y jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/): esperas, carga adicional y efectos de los reintentos.
+- [Microsoft — Bulkhead](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead): aislamiento de recursos y propagación de fallos.
+- [Microsoft — Circuit Breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker): protección temporal y recuperación controlada.

@@ -1,15 +1,103 @@
 ---
 title: Composición sobre herencia
-description: Principio que favorece ensamblar comportamiento mediante colaboraciones explícitas en lugar de jerarquías rígidas.
-sidebar_position: 9
+description: "Preferir combinar objetos que colaboran antes que heredar comportamiento, para obtener diseños más flexibles y menos frágiles."
+sidebar_position: 7
+learning_id: design-composition-inheritance
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {compositionBank} from './composicion-sobre-herencia-questions';
+import {composicionExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Composición sobre herencia en 30 segundos">
+
+- La **herencia** reutiliza código creando una relación «es un»; la **composición**, combinando objetos «tiene un».
+- La herencia acopla fuertemente a la subclase con los detalles de la superclase y fija la combinación al compilar.
+- La composición permite **combinar comportamientos** y cambiarlos en ejecución. La herencia sigue siendo útil para jerarquías estables y genuinas.
+
+</KnowledgeBlock>
+
+## El problema
+
+Las notificaciones empezaron con `Notificacion`, de la que heredan `NotificacionCorreo` y `NotificacionSms`. Luego se pidió que algunas tuvieran reintentos (`NotificacionCorreoConReintentos`), otras registro de auditoría (`NotificacionCorreoAuditada`) y otras ambas cosas. En un año hay 11 subclases, y un cambio en la clase base rompe tres de ellas de formas distintas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Composición sobre herencia">
+**«Favorece la composición de objetos sobre la herencia de clases»** es uno de los principios del libro de los patrones de diseño (Gamma, Helm, Johnson y Vlissides, 1994). Con la composición, un objeto obtiene comportamiento **delegando** en otros objetos que recibe, en lugar de heredarlo. Patrones como [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/) y [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/) son formas de composición.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Herencia["Herencia: una clase por combinación"]
+    N[Notificacion] --> NC[Correo] --> NCR[CorreoConReintentos] --> NCRA[CorreoConReintentosAuditada]
+    N --> NS[Sms] --> NSR[SmsConReintentos]
+  end
+  subgraph Composicion["Composición: piezas que se combinan"]
+    A[Auditada] --> R[ConReintentos] --> C[CanalCorreo]
+  end
+```
+
+Por qué la herencia se vuelve frágil:
+
+- **Acoplamiento con la implementación**: la subclase depende de cómo la clase base hace las cosas, no solo de qué hace. Un cambio interno en la base puede romper subclases (*problema de la clase base frágil*).
+- **Explosión combinatoria**: cada combinación de características necesita su propia subclase.
+- **Fijada al compilar**: no se puede cambiar el comportamiento de un objeto en ejecución.
+
+Con composición, cada característica es una pieza (`CanalCorreo`, `ConReintentos`, `Auditada`) y se combinan al construir el objeto. Las combinaciones nuevas no necesitan clases nuevas.
+
+Cuándo la herencia **sí** tiene sentido: cuando hay una verdadera relación «es un», el subtipo cumple el contrato completo ([Liskov](/theory/diseno-arquitectura/principios/mantenibilidad/sustitucion-liskov/)) y la jerarquía es estable; o cuando un framework la exige (clases base de pruebas, componentes). Heredar de una **interfaz** (implementarla) no tiene estos problemas: es heredar el contrato, no la implementación.
 
 
-# Composición sobre herencia
 
-Favorece combinar objetos para reutilizar comportamiento con menor acoplamiento y más flexibilidad que una jerarquía de herencia.
+## En código
 
-## Relaciones
 
-Se relaciona con [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/) y [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/).
+
+<CodeLanguages
+  title="Comportamientos que se combinan"
+  java={composicionExample.java}
+  typescript={composicionExample.typescript}
+/>
+
+Las 11 subclases se reducen a 4 piezas, combinables entre sí. Agregar «limitar a 1 mensaje por minuto» es una pieza más, que se puede aplicar a cualquier canal.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Necesitas combinar comportamientos independientes. | Hay una relación «es un» genuina y estable. |
+| El comportamiento debe poder cambiar en ejecución. | Un framework exige heredar de una clase base. |
+| La jerarquía crece con cada combinación. | — |
+
+## Errores comunes
+
+- **Heredar para reutilizar código** sin relación «es un».
+- **Jerarquías profundas** donde nadie sabe qué método se ejecuta.
+- **Clases base que cambian** y rompen subclases.
+- **Componer en exceso** hasta que seguir el flujo es imposible.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Composición sobre herencia">
+Ganamos **flexibilidad y piezas independientes** que se combinan. Pagamos con más objetos, más delegación y un punto donde se arma la combinación.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Patrones:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/) y [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/).
+- **Herencia correcta:** [sustitución de Liskov](/theory/diseno-arquitectura/principios/mantenibilidad/sustitucion-liskov/).
+- **Facilita:** [abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={compositionBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- Joshua Bloch, *Effective Java*, 3.ª ed., Addison-Wesley, 2018, ítem 18: «Favor composition over inheritance».

@@ -3,9 +3,54 @@ title: Iterativo e incremental
 description: Desarrollo mediante ciclos de aprendizaje y entregas parciales.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Iterativo e incremental
+<ContentMeta area="Metodologías y prácticas" level="básico" type="concepto" />
 
-Iterar permite aprender y ajustar; incrementar entrega porciones utilizables del producto.
+<KnowledgeBlock kind="summary" title="Iterativo e incremental en 30 segundos">
 
+- **Iterativo** es repetir ciclos para **mejorar** algo a partir de lo aprendido; **incremental** es **añadir** partes que funcionan una tras otra.
+- Combinados, cada ciclo entrega una porción usable y permite ajustar la dirección con feedback real.
+- La clave es que cada incremento esté **terminado** (probado, integrado, desplegable), no a medias.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Iterativo e incremental">
+
+El **desarrollo iterativo e incremental** construye el sistema en ciclos cortos; en cada ciclo se completa una porción funcional (incremento) y se revisa lo hecho para refinar lo que sigue (iteración).
+
+</KnowledgeBlock>
+
+## La diferencia con un ejemplo
+
+| Enfoque | Primera entrega del módulo de notas |
+|---|---|
+| Incremental sin iterar | registro de notas completo y definitivo; luego promedios; luego actas |
+| Iterativo sin incrementar | prototipo de todo, refinado varias veces, sin nada usable hasta el final |
+| Iterativo e incremental | registro simple usable; con feedback, se mejora y se añaden promedios; luego actas |
+
+Las porciones deben ser **verticales**: atravesar interfaz, lógica y datos para algo que un usuario pueda usar, en lugar de capas horizontales (toda la base de datos primero).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Notas en tres iteraciones">
+
+Iteración 1: los docentes registran notas y los estudiantes las ven. El feedback revela que necesitan ponderaciones. Iteración 2: ponderaciones y promedio. Los docentes piden importar desde planilla. Iteración 3: importación. Si se hubiera especificado todo al inicio, la importación, que resultó lo más usado, no estaba en el plan.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Iteraciones que no terminan nada usable.
+- Porciones horizontales por capas técnicas.
+
+## Relaciones
+
+- **Enfoque:** [Agile](/theory/metodologias-practicas/familias/agile/).
+- **Partición vertical en el código:** [Vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/).
+
+## Fuentes
+
+- Craig Larman y Victor R. Basili, «Iterative and Incremental Development: A Brief History», *IEEE Computer*, 2003.
+- Jeff Patton, *User Story Mapping*, O'Reilly, 2014.

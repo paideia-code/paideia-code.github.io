@@ -1,0 +1,100 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/mantenibilidad/null-object
+title: "Null Object"
+description: "Representar una ausencia válida con un objeto que cumple el mismo contrato y no hace nada sorprendente."
+sidebar_position: 2
+learning_id: design-patrones-mantenibilidad-null-object
+learning_type: patrón
+---
+
+import {briefBank} from './null-object-questions';
+import {nullObjectExample} from '@site/src/data/examples/codigo';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Null Object en 30 segundos">
+
+- En vez de devolver `null` y obligar a cada cliente a comprobarlo, devuelves un objeto «vacío» con el mismo contrato.
+- Ese objeto tiene un comportamiento neutro y explícito: una lista vacía, un descuento de cero.
+- Solo vale para ausencias **normales**; un error o una falta de permiso no deben esconderse así.
+
+</KnowledgeBlock>
+
+## El problema
+
+Los cursos pueden tener un proveedor de recomendaciones («quienes hicieron este curso también vieron…»). Algunos cursos no lo tienen. Si el código devuelve `null`, cada pantalla, el correo semanal y la API pública repiten `if (recomendador != null)`, y basta con que uno lo olvide para que falle.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Null Object">
+**Null Object** (o *Special Case*, en el catálogo de Fowler) sustituye la ausencia de un colaborador por un objeto que implementa el mismo contrato con un comportamiento neutro. El cliente lo usa igual que a cualquier otro.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Recomendador {
+    <<interface>>
+    +para(curso) List~Curso~
+  }
+  class RecomendadorPorSimilitud
+  class SinRecomendaciones {
+    +para(curso) List~Curso~ : lista vacía
+  }
+  Recomendador <|.. RecomendadorPorSimilitud
+  Recomendador <|.. SinRecomendaciones
+```
+
+La decisión de qué significa «no hay recomendador» se toma una vez, al construir el objeto, y no en cada uso. La clave es distinguir el tipo de ausencia: **no configurado** (ausencia normal, Null Object encaja), **falló** (un incidente, debe registrarse) y **no autorizado** (debe rechazarse, nunca disimularse).
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un recomendador que no recomienda nada"
+  java={nullObjectExample.java}
+  typescript={nullObjectExample.typescript}
+/>
+
+Fíjate en la diferencia entre los dos casos del ejemplo en TypeScript. Que el curso no tenga recomendador es normal y lo resuelve el Null Object. Que el proveedor falle es una [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/): el resultado visible es el mismo, pero el registro permite ver el incidente.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| La ausencia es un caso normal y tiene un comportamiento neutro obvio. | La ausencia es un error que alguien debe ver o corregir. |
+| Muchos clientes repiten la misma comprobación de `null`. | El «comportamiento neutro» no existe o es engañoso (por ejemplo, «permiso concedido» por defecto). |
+| Quieres eliminar ramas condicionales del código cliente. | El lenguaje ya ofrece algo más claro para el caso, como `Optional`, `?.` o un tipo unión. |
+
+## Errores comunes
+
+- **Ocultar fallos:** usar el objeto vacío cuando el proveedor real falló, sin dejar rastro.
+- **Usarlo en seguridad:** un `AutorizadorNulo` que permite todo.
+- **Comportamiento neutro mal elegido**, como un precio de cero que termina en una factura real.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Null Object">
+Ganamos **código cliente más simple** y sin errores por `null`. Pagamos con el riesgo de que una ausencia que debía notarse pase desapercibida; por eso se reserva para ausencias que son parte normal del contrato.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se parece a:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/): el Null Object es una estrategia que no hace nada.
+- **Se combina con:** [Singleton](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/singleton/) para compartir una única instancia sin estado.
+- **Se relaciona con:** [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/), que usa respuestas reducidas ante un fallo.
+- **Principio que aplica:** [Sustitución de Liskov](/theory/diseno-arquitectura/principios/mantenibilidad/sustitucion-liskov/): el objeto vacío debe respetar el contrato.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Refactoring — Introduce Special Case](https://refactoring.com/catalog/introduceSpecialCase.html).
+- Bobby Woolf, «Null Object», en *Pattern Languages of Program Design 3*, Addison-Wesley, 1997.

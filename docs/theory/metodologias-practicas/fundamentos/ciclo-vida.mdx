@@ -3,9 +3,54 @@ title: Ciclo de vida
 description: Evolución de un sistema desde su concepción hasta su retirada.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Ciclo de vida
+<ContentMeta area="Metodologías y prácticas" level="básico" type="concepto" />
 
-El ciclo de vida describe estados y actividades por los que pasa un producto o sistema.
+<KnowledgeBlock kind="summary" title="Ciclo de vida en 30 segundos">
 
+- El **ciclo de vida** de un sistema abarca desde que se concibe hasta que se retira: concepción, desarrollo, operación, evolución y retirada.
+- Los **modelos de ciclo de vida** (cascada, incremental, espiral, iterativo) proponen cómo ordenar el desarrollo dentro de ese ciclo.
+- La mayor parte del coste de un sistema suele estar en su operación y evolución, no en su construcción inicial.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Ciclo de vida">
+
+El **ciclo de vida del software** es la secuencia de etapas por las que pasa un sistema a lo largo de su existencia. Un **modelo de ciclo de vida** es una descripción idealizada de cómo se organizan esas etapas.
+
+</KnowledgeBlock>
+
+## Modelos clásicos
+
+| Modelo | Idea | Encaja cuando |
+|---|---|---|
+| Cascada | fases secuenciales con entregables al final de cada una | requisitos estables, contratos cerrados, regulación estricta |
+| Modelo en V | cada fase de diseño tiene su fase de verificación | sistemas críticos con trazabilidad |
+| Incremental | se entrega por partes funcionales | se puede usar el sistema por partes |
+| Espiral | ciclos guiados por el análisis de riesgos | proyectos grandes con riesgos técnicos altos |
+| Iterativo (Agile) | ciclos cortos completos que repiten todas las actividades | incertidumbre alta y feedback disponible |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Planificar la retirada">
+
+El antiguo sistema de actas lleva 15 años en operación. Nadie planificó su retirada y ahora tiene datos que deben conservarse por ley. Incluir la retirada en el ciclo de vida desde el diseño (formatos exportables, política de retención) habría facilitado migrar.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Ver el desarrollo como el final del trabajo, cuando la operación es la etapa más larga.
+- Elegir modelo por costumbre en lugar de por el nivel de incertidumbre.
+
+## Relaciones
+
+- **Contraste:** [Predictivo y adaptativo](/theory/metodologias-practicas/fundamentos/predictivo-adaptativo/).
+- **Evolución:** [Evolución de la arquitectura](/theory/diseno-arquitectura/arquitectura/decisiones/evolucion-arquitectura/).
+
+## Fuentes
+
+- Winston W. Royce, «Managing the Development of Large Software Systems», IEEE WESCON, 1970.
+- Barry W. Boehm, «A Spiral Model of Software Development and Enhancement», *IEEE Computer*, 1988.

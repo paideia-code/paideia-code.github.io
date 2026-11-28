@@ -1,11 +1,62 @@
 ---
-title: Propagación de errores
+title: "Propagación de errores"
 description: Movimiento de un fallo entre funciones, capas o componentes.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Propagación de errores
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-La propagación transporta un fallo hacia un contexto capaz de tratarlo, conservando el significado y el contexto necesarios.
+<KnowledgeBlock kind="summary" title="Propagación de errores en 30 segundos">
 
+- Un error se **propaga** hacia arriba hasta el nivel que puede decidir qué hacer con él.
+- Al pasar entre capas conviene **traducirlo** (un `SQLException` no debe llegar al controlador) y **conservar la causa**.
+- Debe tratarse una sola vez: registrar y relanzar en cada capa llena los logs de duplicados.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Propagación de errores">
+
+La **propagación** es el recorrido de un error desde donde ocurre hasta donde se maneja. Se hace automáticamente con excepciones no capturadas o explícitamente devolviendo el error.
+
+</KnowledgeBlock>
+
+## Reglas prácticas
+
+1. **Maneja donde puedas actuar:** reintentar, usar un valor alternativo, pedir otra entrada o responder al cliente.
+2. **Traduce al cruzar capas:** la capa de datos convierte errores del driver en errores del repositorio; la de aplicación, en errores con sentido para el caso de uso.
+3. **Conserva la causa:** `throw new ErrorRepositorio("guardar curso", e)` en Java; `fmt.Errorf("guardar curso: %w", err)` en Go.
+4. **Registra una vez**, en el borde (controlador, consumidor de mensajes), con contexto y un identificador de correlación.
+
+```mermaid
+flowchart LR
+  D[Driver: SQLException] --> R[Repositorio: ErrorPersistencia]
+  R --> A[Caso de uso: InscripcionNoGuardada]
+  A --> C[Controlador: 503 + id de correlación]
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un error que llega al usuario">
+
+Un `SQLTimeoutException` sube intacto hasta el controlador y la API devuelve un 500 con la traza, que revela nombres de tablas. Traduciéndolo en el repositorio y mapeándolo en el controlador a un `503 Service Unavailable` con un identificador de correlación, el usuario recibe un mensaje útil, el equipo encuentra el log completo y no se filtran detalles internos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Registrar y relanzar en cada capa.
+- Perder la causa original al traducir.
+- Devolver trazas internas al cliente.
+
+## Relaciones
+
+- **Clasificación:** [Errores de dominio](/theory/programacion-lenguajes/errores-excepciones/errores-dominio/) y [técnicos](/theory/programacion-lenguajes/errores-excepciones/errores-tecnicos/).
+- **En APIs:** [Errores de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/errores/).
+- **Diagnóstico:** [Correlación](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/).
+
+## Fuentes
+
+- [Go Blog — Working with Errors in Go 1.13](https://go.dev/blog/go1.13-errors).
+- Joshua Bloch, *Effective Java*, 3.ª ed., ítem 73 («Throw exceptions appropriate to the abstraction»).

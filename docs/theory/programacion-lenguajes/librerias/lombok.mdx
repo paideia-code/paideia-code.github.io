@@ -1,0 +1,61 @@
+---
+title: Lombok
+description: Librería Java que genera código repetitivo mediante anotaciones.
+sidebar_position: 3
+slug: /tecnologias/librerias/lombok
+---
+
+<ContentMeta area="Programación y lenguajes" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Lombok en 30 segundos">
+
+- **Lombok** es una librería de Java que genera código repetitivo en compilación a partir de anotaciones: getters, setters, constructores, `equals`, `hashCode`, `toString`, builders y loggers.
+- Reduce mucho el ruido en clases de datos; a cambio, el código generado no se ve y depende de un procesador de anotaciones.
+- Desde Java 16, los **records** cubren el caso de clases de datos inmutables sin dependencias.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Lombok">
+
+**Project Lombok** es un procesador de anotaciones que modifica el árbol sintáctico durante la compilación para añadir métodos a las clases anotadas.
+
+</KnowledgeBlock>
+
+## Anotaciones habituales
+
+| Anotación | Genera |
+|---|---|
+| `@Getter`, `@Setter` | accesores |
+| `@RequiredArgsConstructor` | constructor con los campos `final` |
+| `@Builder` | patrón Builder |
+| `@Value` | clase inmutable (campos `private final`, getters, `equals`, `hashCode`) |
+| `@Slf4j` | campo `log` |
+
+```java
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Entidades JPA con @Data">
+
+Anotar una entidad JPA con `@Data` genera `equals`, `hashCode` y `toString` sobre todos los campos, incluidas relaciones perezosas: imprimir la entidad dispara consultas o bucles infinitos entre entidades que se referencian. En entidades conviene limitarse a `@Getter` y definir `equals` a mano según la identidad.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- `@Data` en entidades JPA.
+- `@Setter` en todo, rompiendo el encapsulamiento.
+- Usar Lombok donde un record basta.
+
+## Relaciones
+
+- **Lenguaje:** [Java](/theory/tecnologias/lenguajes/java/).
+- **Patrón:** [Builder](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/builder/).
+- **Principio:** [Encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/).
+
+## Fuentes
+
+- [Project Lombok — Features](https://projectlombok.org/features/).
+- [JEP 395 — Records](https://openjdk.org/jeps/395).

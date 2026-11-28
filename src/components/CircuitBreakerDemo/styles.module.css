@@ -1,0 +1,89 @@
+.demo {
+  margin-block: 1.5rem;
+  padding: 1.2rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.8rem;
+  background: var(--pc-surface);
+  color: var(--pc-text);
+}
+
+.title {
+  display: block;
+  margin-bottom: 0.6rem;
+  font-size: 1.12rem;
+}
+
+.states {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  margin-block: 1rem;
+  list-style: none;
+}
+
+.state,
+.active {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.4rem;
+  background: var(--pc-code-bg);
+}
+
+.active {
+  border: 2px solid var(--learning-blue);
+  background: var(--learning-blue-bg);
+}
+
+.states span,
+.states small {
+  font-size: 0.9rem;
+}
+
+.states small {
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.actions button {
+  white-space: normal;
+}
+
+.result {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.4rem;
+}
+
+.result > :last-child {
+  margin-bottom: 0;
+}
+
+.counts,
+.note {
+  color: var(--pc-text-muted);
+  font-size: 0.95rem;
+}
+
+.note {
+  margin: 1rem 0 0;
+}
+
+@media (max-width: 600px) {
+  .states {
+    grid-template-columns: 1fr;
+  }
+
+  .demo {
+    padding: 1rem;
+  }
+}

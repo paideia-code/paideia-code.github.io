@@ -1,0 +1,18 @@
+.demo { margin-block: 1rem; padding: 1rem; border: 1px solid var(--pc-border); border-radius: 0.5rem; background: var(--pc-surface); color: var(--pc-text); }
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin-block: 0.75rem; }
+.settings label { display: grid; gap: 0.3rem; }
+.settings input { width: 100%; accent-color: var(--pc-primary); }
+.bucket { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-block: 1rem; min-height: 1.6rem; }
+.token, .empty { width: 1.3rem; height: 1.3rem; border-radius: 50%; }
+.token { background: var(--pc-accent); }
+.empty { border: 2px dashed var(--pc-border); }
+.count { margin-left: 0.6rem; font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.75rem; }
+.timeline { display: flex; flex-wrap: wrap; gap: 0.25rem; min-height: 1rem; margin-block: 0.75rem; }
+.ok, .ko { width: 0.8rem; height: 1.1rem; border-radius: 2px; }
+.ok { background: #2e8b57; }
+.ko { background: #c0392b; }
+.values { display: flex; gap: 2rem; margin-block: 0.75rem; }
+.values dt { font-size: 0.85rem; }
+.values dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.hint { font-size: 0.9rem; color: var(--pc-text-muted); }

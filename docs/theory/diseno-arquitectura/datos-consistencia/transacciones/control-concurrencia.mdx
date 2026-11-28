@@ -1,0 +1,112 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia
+title: "Control de concurrencia"
+description: "Coordinar operaciones simultáneas que leen y cambian el mismo dato, para que juntas no produzcan un resultado inválido."
+sidebar_position: 2
+learning_id: design-tecnicas-confiabilidad-control-concurrencia
+learning_type: técnica
+---
+
+import {briefBank} from './control-concurrencia-questions';
+import {concurrencyExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Control de concurrencia en 30 segundos">
+
+- Dos operaciones correctas por separado pueden producir juntas un resultado inválido: dos personas toman el último cupo.
+- **Pesimista:** bloquear el dato antes de cambiarlo. **Optimista:** detectar al guardar que alguien lo cambió (versión).
+- **Actualización condicional:** poner la regla en la propia escritura (`WHERE cupos > 0`) y comprobar si se aplicó.
+
+</KnowledgeBlock>
+
+## El problema
+
+Ana y Luis abren el mismo curso, que tiene un cupo. Ambos ven «1 cupo libre» y pulsan «Inscribirme» casi a la vez. El código lee los cupos, comprueba que hay uno y luego guarda el descuento. Las dos peticiones leen 1 antes de que la otra guarde, así que ambas se inscriben. El curso queda con −1 cupos.
+
+Este patrón, «leer, decidir, escribir», es la fuente más común de errores de concurrencia.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Control de concurrencia">
+El **control de concurrencia** coordina operaciones que compiten por el mismo estado. El problema aparece cuando una decisión se toma sobre un dato que otra operación puede cambiar antes de que la primera confirme. Las bases de datos ofrecen bloqueos, niveles de aislamiento y escrituras condicionales para evitarlo.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant A as Ana
+  participant L as Luis
+  participant DB as Base de datos
+  A->>DB: SELECT cupos → 1
+  L->>DB: SELECT cupos → 1
+  A->>DB: UPDATE cupos = 0
+  L->>DB: UPDATE cupos = 0  (¡sobreventa!)
+  Note over A,DB: Con UPDATE ... WHERE cupos > 0<br/>la segunda escritura afecta 0 filas
+```
+
+| Mecanismo | Cómo funciona | Cuándo conviene |
+|---|---|---|
+| **Actualización condicional** | `UPDATE ... SET cupos = cupos - 1 WHERE id = ? AND cupos > 0`; si cambia 0 filas, no había cupo. | La regla cabe en una sola escritura. Es la opción más simple y eficiente. |
+| **Optimista (versión)** | Se lee el registro con su versión; al guardar, `WHERE version = ?`. Si cambió, se reintenta. | Los conflictos son poco frecuentes y la decisión necesita lógica en la aplicación. |
+| **Pesimista (bloqueo)** | `SELECT ... FOR UPDATE` bloquea la fila hasta el fin de la transacción. | Los conflictos son frecuentes o reintentar es caro. |
+| **Aislamiento serializable** | La base garantiza que el resultado equivale a ejecutar una transacción tras otra. | Reglas que abarcan muchas filas; hay que estar listo para reintentar. |
+
+Un conflicto detectado no es un error raro, es un resultado esperado. Al reintentar hay que **volver a leer y decidir**, no repetir el mismo cálculo con datos viejos.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Optimista con versión y condicional con cupos"
+  java={concurrencyExample.java}
+  typescript={concurrencyExample.typescript}
+/>
+
+Para los cupos, la actualización condicional es suficiente y la más eficiente: una sola sentencia, sin reintentos. La versión optimista conviene cuando la decisión necesita reglas que no caben en SQL; el bloqueo pesimista, cuando los conflictos son tan frecuentes que reintentar saldría más caro que esperar.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varias operaciones pueden cambiar el mismo dato a la vez. | El dato solo lo modifica un proceso. |
+| Una regla de negocio depende del valor actual (cupos, saldo, stock). | Un resultado aproximado es aceptable (contador de visitas). |
+| Los conflictos deben resolverse sin perder intenciones del usuario. | El conflicto se resuelve mejor serializando las operaciones en una cola. |
+
+## Errores comunes
+
+- **Leer, decidir y escribir** sin condición ni bloqueo.
+- **Reintentar con datos viejos** en lugar de volver a leer.
+- **Bloquear demasiado** (tablas enteras, transacciones largas).
+- **Bloquear el recurso equivocado**, dejando la regla real sin protección.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Control de concurrencia">
+Ganamos **resultados correctos** bajo concurrencia. Pagamos con esperas (pesimista), reintentos (optimista) o menos flexibilidad (condicional), lo que afecta al rendimiento cuando hay mucha contención.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se ejecuta dentro de:** [transacciones](/theory/diseno-arquitectura/tecnicas/confiabilidad/transacciones/).
+- **Se refuerza con:** [restricciones de integridad](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/).
+- **Los reintentos deben ser:** [idempotentes](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/).
+- **Atributos:** [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) frente a [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [PostgreSQL — aislamiento de transacciones](https://www.postgresql.org/docs/current/transaction-iso.html).
+- [PostgreSQL — bloqueos explícitos](https://www.postgresql.org/docs/current/explicit-locking.html).
+- [Jakarta Persistence — bloqueo optimista](https://jakarta.ee/specifications/persistence/3.1/jakarta-persistence-spec-3.1#a2071).
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 7.

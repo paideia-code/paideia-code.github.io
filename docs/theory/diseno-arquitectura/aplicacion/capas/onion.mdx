@@ -1,0 +1,119 @@
+---
+title: Onion
+description: "Organizar la aplicación en anillos concéntricos con el modelo de dominio en el centro, y todas las dependencias apuntando hacia dentro."
+sidebar_position: 3
+learning_id: design-architecture-arquitectura-interna-onion
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Enfoque arquitectónico
+slug: /diseno-arquitectura/arquitectura/arquitectura-interna/onion
+---
+
+import {briefBank} from './onion-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="estilo" />
+
+<KnowledgeBlock kind="summary" title="Onion en 30 segundos">
+
+- La **arquitectura cebolla** dibuja la aplicación como **anillos**: modelo de dominio en el centro, servicios de dominio, servicios de aplicación e infraestructura afuera.
+- Regla: **todas las dependencias apuntan hacia el centro**; nada del interior conoce el exterior.
+- Es muy parecida a hexagonal; pone más énfasis en las **capas internas** del núcleo.
+
+</KnowledgeBlock>
+
+## El problema
+
+Tras aplicar hexagonal, el equipo tiene un núcleo independiente de la infraestructura. Pero dentro del núcleo todo está mezclado: las entidades llaman a servicios de aplicación, y los casos de uso manejan detalles de reglas que deberían estar en el dominio. Hace falta una forma de ordenar también **el interior**.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Onion">
+La **Onion Architecture** (Jeffrey Palermo, 2008) organiza la aplicación en capas concéntricas. El **modelo de dominio** ocupa el centro; lo rodean los **servicios de dominio**, luego los **servicios de aplicación**, y en el anillo exterior la **infraestructura**, la interfaz de usuario y las pruebas. El acoplamiento es siempre hacia el centro.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph Ext["Infraestructura · UI · pruebas"]
+    subgraph App["Servicios de aplicación"]
+      subgraph DS["Servicios de dominio"]
+        DM["Modelo de dominio<br/>Seccion · Inscripcion · Nota"]
+      end
+    end
+  end
+```
+
+Los anillos, de dentro hacia fuera:
+
+| Anillo | Contiene | Puede depender de |
+|---|---|---|
+| **Modelo de dominio** | Entidades, objetos de valor, agregados. | Nada. |
+| **Servicios de dominio** | Reglas que involucran varios objetos; interfaces de repositorio. | El modelo. |
+| **Servicios de aplicación** | Casos de uso, transacciones, coordinación. | Dominio. |
+| **Infraestructura, UI, pruebas** | ORM, HTTP, mensajería, implementaciones de repositorios. | Todo lo anterior. |
+
+Comparada con las otras:
+
+- Con **[capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/)**: la diferencia clave es que la infraestructura está **afuera**, no abajo. El dominio no depende de la base.
+- Con **[hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/)**: comparten la regla de dependencia. Hexagonal no dice nada del interior del núcleo; onion lo divide en anillos.
+- Con **[clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/)**: clean es una síntesis posterior de ambas, con nombres distintos para los anillos.
+
+En la práctica, las tres son variaciones de la misma idea: **el dominio en el centro, la infraestructura en el borde, las dependencias hacia dentro**.
+
+
+
+## Anillos como proyectos o paquetes
+
+```
+plataforma-dominio/          (sin dependencias)
+  Seccion, Inscripcion, Nota, ListaEspera
+  ElegibilidadInscripcion           ← servicio de dominio
+  SeccionRepositorio                ← interfaz
+plataforma-aplicacion/       (depende de dominio)
+  InscribirEstudiante, PublicarNotas
+plataforma-infraestructura/  (depende de aplicacion y dominio)
+  SeccionRepositorioJpa, CobrosTransbank, KafkaPublicador
+plataforma-web/              (depende de aplicacion)
+  InscripcionController
+```
+
+Separar los anillos en **módulos de compilación** (proyectos Gradle o paquetes npm) hace que el compilador impida las dependencias hacia fuera: `plataforma-dominio` simplemente no tiene JPA en su classpath.
+
+## ¿Cuándo usarla?
+
+| Encaja si… | Es excesiva si… |
+|---|---|
+| El dominio es rico y merece estar aislado y ordenado. | La lógica de negocio es mínima. |
+| Quieres que el compilador haga cumplir las dependencias. | El equipo prefiere menos módulos y lo cubre con hexagonal. |
+| — | — |
+
+## Errores comunes
+
+- **Anillos solo nominales**, sin que las dependencias se verifiquen.
+- **Servicios de aplicación con reglas** que pertenecen al dominio.
+- **Modelo de dominio anémico**, con todo en los servicios.
+- **Infraestructura dentro del núcleo** «por comodidad».
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Onion">
+Ganamos **un dominio central, aislado y ordenado por dentro**. Pagamos con más módulos o paquetes y con mapeo entre el modelo y la infraestructura.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Variantes:** [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) y [clean](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/clean/).
+- **Comparada con:** [capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/).
+- **Su centro:** [modelo de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor/) y [servicios de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/).
+- **Principio:** [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Jeffrey Palermo — The Onion Architecture (parte 1)](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/), 2008.

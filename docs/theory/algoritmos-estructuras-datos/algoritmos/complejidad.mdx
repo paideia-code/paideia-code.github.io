@@ -1,0 +1,64 @@
+---
+title: Complejidad
+description: Medición del tiempo y espacio que requiere un algoritmo.
+sidebar_position: 2
+slug: /fundamentos/algoritmos/complejidad
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Complejidad en 30 segundos">
+
+- La complejidad describe **cómo crece** el tiempo o la memoria de un algoritmo cuando crece la entrada `n`.
+- La notación **O grande** da una cota superior del crecimiento e ignora constantes: `O(n)` duplica su trabajo si `n` se duplica.
+- Lo que importa al comparar es el término dominante y el caso que analizamos: peor, promedio o amortizado.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Complejidad">
+
+La **complejidad temporal** cuenta las operaciones básicas que realiza un algoritmo en función del tamaño de la entrada; la **complejidad espacial** cuenta la memoria adicional que necesita. Se expresan con notación asintótica: `O` (cota superior), `Ω` (cota inferior) y `Θ` (cota ajustada).
+
+</KnowledgeBlock>
+
+## Órdenes de crecimiento habituales
+
+| Orden | Nombre | Ejemplo típico | Con n = 1 000 000 |
+|---|---|---|---|
+| `O(1)` | constante | leer `a[i]` | 1 paso |
+| `O(log n)` | logarítmico | búsqueda binaria | unos 20 pasos |
+| `O(n)` | lineal | recorrer una lista | 10⁶ pasos |
+| `O(n log n)` | casi lineal | ordenar con merge sort | unos 2·10⁷ pasos |
+| `O(n²)` | cuadrático | comparar todos los pares | 10¹² pasos |
+| `O(2ⁿ)` | exponencial | probar todos los subconjuntos | inviable |
+
+Para analizar un algoritmo, identifica la operación que más se repite y cuenta cuántas veces se ejecuta. Dos bucles anidados sobre `n` elementos dan `O(n²)`; un bucle que divide el problema a la mitad en cada vuelta da `O(log n)`.
+
+El **coste amortizado** reparte el coste de operaciones caras ocasionales entre muchas baratas. Añadir al final de un array dinámico cuesta `O(1)` amortizado, aunque de vez en cuando haya que copiarlo entero.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Buscar duplicados en una lista de inscripciones">
+
+Tenemos 100 000 inscripciones y queremos saber si algún estudiante aparece dos veces. Comparar cada par cuesta unas 5·10⁹ comparaciones (`O(n²)`). Guardar cada identificador en un conjunto hash y comprobar si ya estaba cuesta unas 10⁵ operaciones (`O(n)` en promedio), a cambio de `O(n)` de memoria adicional. Ordenar primero y comparar vecinos cuesta `O(n log n)` y no necesita estructura extra si podemos ordenar en el sitio.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Confundir **O grande** con el tiempo real: un `O(n)` con constante enorme puede perder ante un `O(n log n)` para entradas pequeñas.
+- Analizar solo el **caso promedio** cuando el peor caso es el que ocurre en producción (por ejemplo, datos ya ordenados en un quicksort ingenuo).
+- Olvidar el coste de las operaciones de librería: `list.contains` dentro de un bucle convierte un `O(n)` en `O(n²)`.
+
+## Relaciones
+
+- **Se aplica en:** [Búsqueda](/theory/fundamentos/algoritmos/busqueda/) y [Ordenamiento](/theory/fundamentos/algoritmos/ordenamiento/).
+- **Explica la elección de:** [tablas hash](/theory/fundamentos/estructuras-datos/tablas-hash/) frente a [arrays](/theory/fundamentos/estructuras-datos/arrays/).
+- **En diseño:** el [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) de un sistema empieza por el coste de sus algoritmos.
+
+## Fuentes
+
+- Cormen, Leiserson, Rivest y Stein, *Introduction to Algorithms*, 4.ª ed., MIT Press, 2022, capítulo 3.
+- [Sedgewick y Wayne — Analysis of Algorithms](https://algs4.cs.princeton.edu/14analysis/).

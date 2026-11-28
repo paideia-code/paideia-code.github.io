@@ -1,0 +1,111 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Abstract Factory"
+description: "Crear familias de objetos relacionados que deben usarse juntos, sin nombrar sus clases concretas."
+sidebar_position: 2
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/abstract-factory
+learning_id: design-patrones-mantenibilidad-abstract-factory
+learning_type: patrón
+---
+
+import {briefBank} from './abstract-factory-questions';
+import {abstractFactoryExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['Creacional']} />
+
+<KnowledgeBlock kind="summary" title="Abstract Factory en 30 segundos">
+
+- Varios objetos deben combinar entre sí: no sirve mezclar piezas de familias distintas.
+- Una interfaz de fábrica ofrece un método por cada pieza; cada fábrica concreta crea una familia completa y coherente.
+- Cambiar de familia es cambiar una sola fábrica, y el cliente no puede mezclar piezas por error.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma se vende a universidades con su propia identidad visual. Cada institución necesita **el mismo conjunto de piezas** (certificado, correo de bienvenida e insignia), pero con su plantilla, sus colores y su firma.
+
+Si cada pieza se crea por separado con condicionales, es fácil terminar con un certificado de la Universidad A enviado en un correo con la marca de la Universidad B. El problema no es crear una pieza, sino **garantizar que todas pertenecen a la misma familia**.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Abstract Factory">
+**Abstract Factory** ofrece una interfaz para crear familias de objetos relacionados sin especificar sus clases concretas. Cada fábrica concreta produce todas las piezas de una familia, y el cliente solo conoce las interfaces.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class FabricaMarca {
+    <<interface>>
+    +crearCertificado() Certificado
+    +crearCorreoBienvenida() Correo
+    +crearInsignia() Insignia
+  }
+  class FabricaUniversidadA
+  class FabricaUniversidadB
+  FabricaMarca <|.. FabricaUniversidadA
+  FabricaMarca <|.. FabricaUniversidadB
+  class Emision {
+    -fabrica: FabricaMarca
+    +emitir(estudiante)
+  }
+  Emision --> FabricaMarca
+  FabricaUniversidadA ..> CertificadoA : crea
+  FabricaUniversidadA ..> CorreoA : crea
+  FabricaUniversidadB ..> CertificadoB : crea
+  FabricaUniversidadB ..> CorreoB : crea
+```
+
+El proceso de emisión recibe **una** fábrica y le pide todas las piezas. Como todas salen del mismo objeto, son coherentes por construcción. Incorporar una nueva universidad significa escribir una fábrica nueva y sus piezas; el proceso de emisión no cambia.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una fábrica por institución garantiza piezas coherentes"
+  java={abstractFactoryExample.java}
+  typescript={abstractFactoryExample.typescript}
+/>
+
+La fábrica concreta se elige una sola vez, normalmente al arrancar la aplicación o al identificar la institución de la petición. Desde ahí, `Emision` no vuelve a preguntar «¿de qué universidad es esto?».
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Hay familias de objetos que deben usarse juntos y no deben mezclarse. | Las piezas son independientes: varias fábricas simples, o un [Factory Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/factory-method/), son más ligeras. |
+| Quieres cambiar de familia completa en un solo punto (tema visual, proveedor, plataforma). | Se agregan tipos de pieza con frecuencia: cada pieza nueva obliga a modificar la interfaz y todas las fábricas. |
+| El cliente no debería conocer ninguna clase concreta de la familia. | Solo existe una familia y no hay planes de otra. |
+
+## Errores comunes
+
+- **Agregar una pieza nueva sin pensar en el coste:** todas las fábricas concretas deben implementarla. Es el punto débil conocido del patrón.
+- **Elegir la fábrica en cada llamada** con un `switch`. La gracia está en decidir una vez y pasar la fábrica.
+- **Usarlo para un solo producto.** Sin familia, es un Factory Method con más ceremonia.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Abstract Factory">
+Ganamos **coherencia** (no se mezclan familias) y **mantenibilidad** al cambiar de familia en un punto. Pagamos con una interfaz que crece con cada tipo de pieza y obliga a tocar todas las fábricas. Funciona mejor cuando las familias cambian más que las piezas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se construye con:** [Factory Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/factory-method/): cada método de la fábrica es, en la práctica, un método fábrica.
+- **Se combina con:** [Singleton](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/singleton/) o con [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/) para tener una única fábrica activa.
+- **Alternativa:** [Prototype](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/prototype/), cuando la familia se arma clonando ejemplares configurados en lugar de definir clases.
+- **Principio que aplica:** [Inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/): el proceso depende de la interfaz de la fábrica.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Abstract Factory](https://refactoring.guru/es/design-patterns/abstract-factory).

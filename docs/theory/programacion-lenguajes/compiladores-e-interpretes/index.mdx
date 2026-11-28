@@ -1,0 +1,42 @@
+---
+title: Compiladores e intérpretes
+description: Procesamiento de lenguajes desde el texto fuente hasta su ejecución.
+sidebar_position: 6
+slug: /fundamentos/compiladores-e-interpretes/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Compiladores e intérpretes"
+  description="Procesamiento de lenguajes desde el texto fuente hasta su ejecución."
+/>
+
+<ContentMeta area="Programación y lenguajes" type="índice" />
+
+Entre el texto que escribimos y las instrucciones que ejecuta la CPU hay una cadena de traducciones. Conocerla explica muchos mensajes de error, diferencias de rendimiento entre lenguajes y herramientas cotidianas como linters, formateadores, transpiladores y depuradores.
+
+```mermaid
+flowchart LR
+  F[Código fuente] --> L[Lexer: tokens]
+  L --> P[Parser: árbol sintáctico]
+  P --> S[Análisis semántico y tipos]
+  S --> I[Representación intermedia]
+  I --> O[Optimización]
+  O --> G[Código máquina o bytecode]
+  G --> R[Runtime]
+```
+
+Un **compilador** recorre esta cadena antes de ejecutar; un **intérprete** ejecuta a partir de alguna de sus etapas intermedias. Las páginas explican cada pieza.
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Compiladores](/theory/fundamentos/compiladores-e-interpretes/compiladores/) | Programas que traducen código fuente a otra representación ejecutable. |
+| [Intérpretes](/theory/fundamentos/compiladores-e-interpretes/interpretes/) | Programas que ejecutan instrucciones a partir de su representación fuente o intermedia. |
+| [Lexer y parser](/theory/fundamentos/compiladores-e-interpretes/lexer-parser/) | Fases que convierten texto fuente en una estructura sintáctica. |
+| [Runtime](/theory/fundamentos/compiladores-e-interpretes/runtime/) | Entorno y mecanismos que soportan la ejecución de un programa. |
+

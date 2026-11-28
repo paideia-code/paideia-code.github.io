@@ -1,15 +1,42 @@
 ---
 title: Modelos de ejecución
 description: Formas de coordinar eventos, tareas, mensajes y flujos durante la ejecución.
-sidebar_position: 4
+sidebar_position: 5
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Modelos de ejecución
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Modelos de ejecución"
+  description="Formas de coordinar eventos, tareas, mensajes y flujos durante la ejecución."
+/>
 
-Un modelo de ejecución describe cómo progresa un programa y cómo coordina tareas, eventos, mensajes y flujos de datos.
+<ContentMeta area="Programación y lenguajes" type="índice" />
 
+Un **modelo de ejecución** describe cómo progresa el trabajo de un programa: en orden, una cosa tras otra; varias tareas que se solapan; reaccionando a eventos; o como flujos de datos que pasan por transformaciones. Elegir el modelo adecuado decide cuánto trabajo puede hacer un programa con los mismos recursos y qué errores son posibles.
 
-<SidebarCards />
+| Modelo | Idea central | Ejemplo |
+|---|---|---|
+| Síncrono / asíncrono | ¿espero el resultado o sigo y me avisan? | `await fetch(...)` |
+| Concurrencia | varias tareas progresan solapadas | servidor con miles de conexiones |
+| Paralelismo | trabajo a la vez en varios núcleos | procesar un lote grande |
+| Dirigido por eventos | el código reacciona a eventos | interfaz gráfica, Node.js |
+| Paso de mensajes y actores | tareas aisladas que se envían mensajes | Go, Erlang, Akka |
+| Streams y reactivo | flujos de datos con transformaciones | Java Streams, RxJS |
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Ejecución síncrona y asíncrona](/theory/programacion-lenguajes/modelos-ejecucion/sincronico-asincronico/) | Formas de coordinar una operación con la continuación del flujo. |
+| [Concurrencia](/theory/programacion-lenguajes/modelos-ejecucion/concurrencia/) | Modelo para coordinar varias tareas en progreso. |
+| [Paralelismo de datos y de tareas](/theory/programacion-lenguajes/modelos-ejecucion/paralelismo/) | Modelo de ejecución simultánea sobre varios recursos. |
+| [Programación reactiva](/theory/programacion-lenguajes/modelos-ejecucion/reactive-programming/) | Modelo basado en propagación de cambios a través de flujos de datos. |
+| [Programación dirigida por eventos](/theory/programacion-lenguajes/modelos-ejecucion/event-driven/) | Modelo en el que eventos disparan manejadores y transiciones de comportamiento. |
+| [Modelo de actores](/theory/programacion-lenguajes/modelos-ejecucion/actors/) | Modelo de concurrencia basado en actores aislados que intercambian mensajes. |
+| [Streams](/theory/programacion-lenguajes/modelos-ejecucion/streams/) | Modelo para procesar secuencias potencialmente ilimitadas de datos. |
+| [Paso de mensajes](/theory/programacion-lenguajes/modelos-ejecucion/message-passing/) | Comunicación entre componentes mediante envío y recepción de mensajes. |
+
+Los mecanismos del sistema operativo que sostienen estos modelos (hilos, planificación, locks) se estudian en [Sistemas operativos](/theory/fundamentos/sistemas/).

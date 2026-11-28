@@ -1,0 +1,51 @@
+---
+title: Datos y consistencia
+description: "Mantener datos correctos cuando hay concurrencia, fallos parciales o varias copias."
+sidebar_position: 10
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Datos y consistencia"
+  description="Mantener datos correctos cuando hay concurrencia, fallos parciales o varias copias."
+/>
+
+Los datos son la parte del sistema que más cuesta corregir cuando algo sale mal. Esta sección cubre cómo proteger una regla ante operaciones simultáneas, qué hacer cuando una operación abarca varios almacenes o servicios, y cómo usar copias (cachés, réplicas, particiones) sin perder el control sobre qué dato es el correcto.
+
+## Transacciones y concurrencia
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Transacciones](/theory/diseno-arquitectura/tecnicas/confiabilidad/transacciones/) | Técnica | Agrupar varios cambios para que se confirmen todos juntos o no se confirme ninguno. |
+| [Control de concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/) | Técnica | Coordinar operaciones simultáneas que leen y cambian el mismo dato, para que juntas no produzcan un resultado inválido. |
+| [Restricciones de integridad](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/) | Técnica | Declarar en la base de datos las reglas que nunca deben romperse, para que se cumplan aunque falle el código. |
+
+## Consistencia entre componentes
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [CAP, PACELC y consistencia eventual](/theory/diseno-arquitectura/datos-consistencia/consistencia-distribuida/cap-pacelc/) | Fundamento | Qué se puede garantizar cuando los datos están replicados: consistencia, disponibilidad y latencia, y por qué hay que elegir. |
+| [Consistencia y fallos parciales](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/consistencia-fallos-parciales/) | Concepto | Por qué una operación que toca varios sistemas puede quedar a medias, y qué opciones hay para manejarlo. |
+| [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/) | Patrón | Coordinar una operación que abarca varios servicios como una secuencia de pasos locales, con compensaciones si alguno falla. |
+| [Event Sourcing](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/event-sourcing/) | Patrón | Guardar la historia de cambios como una secuencia de eventos y obtener el estado actual reproduciéndolos. |
+| [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/) | Patrón | Separar el modelo que cambia datos (comandos) del modelo que los consulta (lecturas), para que cada uno se optimice por su lado. |
+| [Materialized View](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/materialized-view/) | Patrón | Precalcular y guardar el resultado de una consulta costosa para leerlo rápido, actualizándolo cuando cambian los datos. |
+
+## Caché
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Uso de caché](/theory/diseno-arquitectura/patrones/escalabilidad/cache/) | Técnica | Guardar una copia de datos costosos de obtener para responder más rápido, aceptando que puede quedar desactualizada. |
+| [Cache-Aside](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/) | Patrón | La aplicación busca primero en la caché y, si no encuentra el dato, lo lee de la base y lo guarda para la próxima vez. |
+
+## Distribuir datos
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/) | Técnica | Dividir una tabla o conjunto de datos grande en partes según una clave, para consultar y mantener cada parte por separado. |
+| [Sharding](/theory/diseno-arquitectura/patrones/escalabilidad/sharding/) | Patrón | Repartir los datos entre varias bases de datos independientes según una clave, para escalar más allá de un solo servidor. |
+| [Hashing consistente](/theory/diseno-arquitectura/datos-consistencia/distribucion/hashing-consistente/) | Técnica de distribución | Repartir claves entre nodos de forma que agregar o quitar un nodo solo mueva una pequeña parte de ellas. |
+| [Replicación](/theory/diseno-arquitectura/tecnicas/disponibilidad/replicacion/) | Técnica | Mantener copias de los mismos datos en varios servidores para tolerar fallos y repartir lecturas. |

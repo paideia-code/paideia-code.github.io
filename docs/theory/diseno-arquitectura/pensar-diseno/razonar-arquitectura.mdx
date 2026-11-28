@@ -1,0 +1,131 @@
+---
+title: Cómo razonar una decisión de diseño
+description: "Pasar de «queremos que sea rápido y fácil de mantener» a escenarios concretos, alternativas comparables y una decisión escrita."
+sidebar_position: 1
+learning_id: design-architecture-razonar-arquitectura
+learning_type: lección
+slug: /diseno-arquitectura/arquitectura/razonar-arquitectura
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Método
+---
+
+import {briefBank} from './razonar-arquitectura-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" topics={['Método']} />
+
+<KnowledgeBlock kind="summary" title="En 30 segundos">
+
+- Diseñar es elegir entre alternativas que **cuestan algo**. No existe la opción que lo mejora todo.
+- Las decisiones se comparan con **escenarios concretos**: qué pasa, en qué condiciones y qué respuesta esperamos.
+- El resultado es una decisión **escrita**, con sus compromisos y con lo que nos haría cambiarla.
+
+</KnowledgeBlock>
+
+## El problema
+
+«Queremos que la plataforma sea rápida, segura y fácil de mantener». Nadie está en contra, y por eso esa frase no ayuda a decidir nada. ¿Rápida para quién, con cuánta carga, medida dónde? Si dos personas del equipo proponen soluciones distintas, no hay forma de saber cuál responde mejor, porque nadie dijo qué significa «mejor».
+
+El mismo problema aparece en todos los niveles: al elegir entre dos patrones para una clase, al decidir cómo dividir módulos o al plantear si separar un servicio.
+
+## La idea: de deseos a escenarios
+
+<KnowledgeBlock kind="concept" title="Escenario de calidad">
+Un **escenario de calidad** describe una situación que pone a prueba el sistema y la respuesta que esperamos de él, de forma que se pueda observar o medir. Es la herramienta central del método ATAM del Software Engineering Institute y de plantillas como arc42.
+</KnowledgeBlock>
+
+Un escenario tiene seis partes. No hace falta escribirlas siempre en tabla, pero conviene que todas estén:
+
+| Parte | Pregunta | Ejemplo en la plataforma |
+|---|---|---|
+| Fuente | ¿Quién o qué lo provoca? | Dos estudiantes |
+| Estímulo | ¿Qué ocurre? | Intentan tomar el último cupo de un curso |
+| Entorno | ¿En qué condiciones? | Lunes a las 9:00, con 3000 inscripciones por minuto |
+| Artefacto | ¿Qué parte del sistema? | El servicio de inscripciones |
+| Respuesta | ¿Qué debe pasar? | Solo uno obtiene el cupo; el otro recibe un mensaje claro |
+| Medida | ¿Cómo lo comprobamos? | Cero sobreinscripciones en la prueba de carga; respuesta en menos de 500 ms en el p95 |
+
+Con escenarios así, «confiable y rápido» se convierte en algo que se puede verificar, y las alternativas se comparan contra el mismo problema.
+
+## El proceso, paso a paso
+
+```mermaid
+flowchart LR
+  A[1. Delimitar] --> B[2. Escribir<br/>escenarios]
+  B --> C[3. Proponer<br/>alternativas]
+  C --> D[4. Recorrer<br/>escenarios]
+  D --> E[5. Decidir<br/>y escribir]
+  E --> F[6. Revisar]
+  F -. "hechos nuevos" .-> B
+```
+
+1. **Delimitar.** Quiénes usan el sistema, qué operaciones son críticas y qué **restricciones** existen (presupuesto, plazos, tecnología obligatoria, normativa). Una restricción descarta opciones; un **supuesto** («el tráfico crecerá poco») es algo que habrá que comprobar. Conviene escribirlos por separado.
+2. **Escribir escenarios.** Pocos, para las operaciones que más importan: carga normal, picos, fallos de una dependencia, un cambio de requisitos probable.
+3. **Proponer alternativas.** Dos o tres opciones reales, incluida la más simple que podría funcionar.
+4. **Recorrer cada escenario con cada alternativa.** ¿Qué pasa con el último cupo si hay dos procesos? ¿Y si la base de datos tarda? ¿Qué hay que cambiar si mañana se agregan cursos en vivo?
+5. **Decidir y escribir.** La opción elegida, por qué, qué se acepta pagar y qué riesgos quedan. Un [ADR](/theory/diseno-arquitectura/arquitectura/decisiones/adr) es el formato habitual.
+6. **Revisar.** Anotar qué hechos justificarían cambiar la decisión y volver a ella cuando aparezcan.
+
+## Compromisos: no se puede maximizar todo
+
+Casi toda decisión mejora un atributo a costa de otro. Reconocerlo explícitamente es lo que distingue una decisión de diseño de una preferencia.
+
+| Si favorecemos… | Solemos pagar con… | Ejemplo |
+|---|---|---|
+| Consistencia fuerte | Latencia y disponibilidad | Bloquear el cupo en una transacción hace esperar a los demás. |
+| Rendimiento con caché | Datos que pueden estar desactualizados | El catálogo muestra un precio de hace un minuto. |
+| Flexibilidad con abstracciones | Más código y más indirección | Una interfaz con una sola implementación. |
+| Seguridad con más controles | Fricción para los usuarios y latencia | Pedir un segundo factor en cada acción. |
+| Independencia de equipos (servicios separados) | Complejidad operativa y fallos de red | La inscripción depende ahora de una llamada remota a pagos. |
+
+<KnowledgeBlock kind="example" title="En la plataforma de cursos">
+
+Para el escenario del último cupo, el equipo compara dos opciones:
+
+- **A. Actualización condicional en la base de datos** (`UPDATE ... WHERE cupos > 0`). Simple, garantiza el resultado y aguanta la carga prevista. Paga con un punto de contención en la tabla de cursos.
+- **B. Reserva en una caché distribuida con confirmación posterior.** Soporta más carga, pero introduce casos nuevos: reservas que caducan, caché caída, reconciliación.
+
+Con la carga real medida, A cumple el escenario con margen. Se elige A y se anota en el ADR: «revisar si las inscripciones por minuto superan 20 000 o si la contención supera 100 ms en el p95».
+
+</KnowledgeBlock>
+
+## Cuánto esfuerzo merece cada decisión {#cuándo-elegirla-y-qué-compromete}
+
+No todas las decisiones necesitan el proceso completo. La pregunta clave es **cuánto cuesta revertirla**:
+
+| Tipo de decisión | Ejemplo | Esfuerzo razonable |
+|---|---|---|
+| Fácil de revertir | Nombre de una clase, un patrón dentro de un módulo | Decidir rápido y ajustar con la experiencia. |
+| Costosa de revertir | Modelo de datos, contrato público de una API, dividir en servicios | Escenarios, alternativas, prototipo si hay dudas, ADR. |
+
+Un prototipo o una prueba de carga reduce una incertidumbre concreta, pero no demuestra que todo el sistema funcione. Y una medición con caché caliente o sin fallos no representa otros entornos.
+
+## Errores comunes
+
+- **Elegir por nombre o por moda** («usemos microservicios») sin escenarios que lo justifiquen.
+- **Escenarios sin medida**, que no permiten saber si la decisión funcionó.
+- **Comparar alternativas con problemas distintos**, por ejemplo una con carga normal y otra con picos.
+- **Tratar supuestos como hechos** y no revisarlos nunca.
+- **No escribir la decisión**, de modo que meses después nadie sabe por qué se tomó.
+
+## Relaciones
+
+- **Se apoya en:** los [atributos de calidad](/theory/diseno-arquitectura/atributos-calidad/), que dan el vocabulario para los escenarios.
+- **Se documenta con:** [ADR](/theory/diseno-arquitectura/arquitectura/decisiones/adr) y [vistas de arquitectura](/theory/diseno-arquitectura/arquitectura/decisiones/vistas-documentacion).
+- **Se aplica en:** todos los niveles de la sección, desde el [diseño del código](/theory/diseno-arquitectura/codigo/) hasta la [arquitectura de sistemas](/theory/diseno-arquitectura/arquitectura/).
+
+## Practica
+
+Compara un monolito modular con servicios separados para la plataforma. Usa los mismos cuatro escenarios: inscripción en el último cupo, búsqueda en el catálogo, despliegue de un cambio en pagos y recuperación tras una caída de la base de datos. Identifica una decisión fácil de revertir y otra costosa, y qué evidencia pedirías antes de tomar la segunda.
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Len Bass, Paul Clements y Rick Kazman, *Software Architecture in Practice*, 4.ª ed., Addison-Wesley, 2021, capítulos 3 y 4 (escenarios de calidad).
+- [SEI — Architecture Tradeoff Analysis Method (ATAM)](https://insights.sei.cmu.edu/library/the-architecture-tradeoff-analysis-method/).
+- [arc42 — objetivos de calidad y escenarios](https://docs.arc42.org/section-10/).
+- [Microsoft — principios de arquitectura](https://learn.microsoft.com/es-es/dotnet/architecture/modern-web-apps-azure/architectural-principles).

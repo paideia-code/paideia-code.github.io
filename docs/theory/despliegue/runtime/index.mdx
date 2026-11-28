@@ -1,17 +1,35 @@
 ---
 title: Runtime
 description: Entornos y mecanismos que ejecutan las aplicaciones y sus procesos.
-sidebar_position: 4
+sidebar_position: 3
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Runtime
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Runtime"
+  description="Entornos y mecanismos que ejecutan las aplicaciones y sus procesos."
+/>
 
-Esta sección reunirá los entornos de ejecución y las decisiones que condicionan el comportamiento de las aplicaciones.
+<ContentMeta area="Despliegue y operación" type="índice" />
 
+El **runtime de despliegue** es la forma en que el software se ejecuta en producción: como **proceso** en un servidor, dentro de un **contenedor** o como **función** que la plataforma invoca bajo demanda. Cada forma cambia cómo se empaqueta, se configura, se escala y se observa la aplicación.
 
-## Contenido
+| Forma | Unidad de despliegue | Escala | Gestionas |
+|---|---|---|---|
+| Proceso | binario o paquete | instancias | SO y proceso |
+| Contenedor | imagen | réplicas | imagen y orquestación |
+| Serverless | función o contenedor bajo demanda | automática por petición | código y configuración |
 
-<SidebarCards />
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Procesos en producción](/theory/despliegue/runtime/procesos/) | Unidades de ejecución y ciclo de vida de una aplicación. |
+| [Contenedores](/theory/despliegue/runtime/contenedores/) | Empaquetado aislado y portable de aplicaciones y sus dependencias. |
+| [Serverless](/theory/despliegue/runtime/serverless/) | Modelo de ejecución donde la plataforma gestiona gran parte de la infraestructura. |
+| [Configuración](/theory/despliegue/runtime/configuracion/) | Valores externos que adaptan una aplicación a cada entorno de ejecución. |
+| [Docker](/theory/tecnologias/herramientas-infraestructura/docker/) | Plataforma y herramientas para construir y ejecutar contenedores. |
+

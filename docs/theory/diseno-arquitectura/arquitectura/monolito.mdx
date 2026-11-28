@@ -1,0 +1,113 @@
+---
+title: Monolito
+description: "Una aplicación que se construye y despliega como una sola unidad: el punto de partida más simple, con sus límites conocidos."
+sidebar_position: 1
+learning_id: design-architecture-arquitectura-sistema-monolito
+learning_type: lección
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Enfoque arquitectónico
+slug: /diseno-arquitectura/arquitectura/arquitectura-sistema/monolito
+---
+
+import {briefBank} from './monolito-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="estilo" />
+
+<KnowledgeBlock kind="summary" title="Monolito en 30 segundos">
+
+- Un **monolito** es un sistema que se **despliega como una unidad**: un artefacto, un proceso (o varias copias idénticas), normalmente una base de datos.
+- Es la opción **más simple** de construir, probar, desplegar y operar, y suele ser la correcta al empezar.
+- Sus problemas aparecen con el **tamaño** y la **falta de límites internos**: no por ser monolito, sino por ser un monolito desordenado.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un equipo de cuatro personas empieza la plataforma de cursos. Alguien propone microservicios desde el primer día «para escalar». Otro recuerda el sistema anterior de la universidad: un monolito de 15 años donde todo depende de todo y un cambio en el cálculo de notas rompía la matrícula. Ambos tienen parte de razón, y la pregunta real es otra: ¿qué estructura conviene ahora, y cómo evitar el desorden?
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Monolito">
+Un **monolito** es un estilo arquitectónico en el que toda la funcionalidad se empaqueta y despliega junta. Sam Newman distingue el **monolito de un solo proceso** (el clásico), el **monolito modular** (con límites internos claros) y el **monolito distribuido** (varios servicios que deben desplegarse juntos, que tiene lo peor de ambos mundos).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  U[Usuarios] --> LB[Balanceador]
+  LB --> M1["Monolito (copia 1)<br/>inscripción · contenidos · notas · pagos"]
+  LB --> M2["Monolito (copia 2)"]
+  M1 & M2 --> DB[(Una base de datos)]
+```
+
+Ventajas reales del monolito:
+
+- **Simplicidad operativa**: un artefacto, un despliegue, un lugar donde mirar los logs.
+- **Llamadas locales**: sin latencia de red, sin fallos parciales entre componentes, sin serialización.
+- **Transacciones ACID** entre cualquier parte del sistema.
+- **Refactorizar es barato**: mover código entre módulos es un cambio en el IDE, no una migración entre servicios.
+- **Pruebas de punta a punta** sencillas.
+
+Sus límites:
+
+- **Escala en bloque**: si solo los reportes necesitan más CPU, se escala todo.
+- **Despliegue conjunto**: un error en un módulo bloquea el despliegue de los demás.
+- **Una sola tecnología** (lenguaje, versión del framework).
+- **Tendencia al desorden**: sin límites internos, todo termina dependiendo de todo (la «gran bola de barro»).
+
+El último punto es el único que no depende del tamaño de la organización, y se resuelve con un [monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/), no necesariamente con microservicios.
+
+
+
+## Señales para revisar la decisión
+
+| Señal | ¿Qué significa? | Respuesta habitual |
+|---|---|---|
+| Un cambio en un área rompe otra sin relación. | Faltan límites internos. | [Monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/) y [fitness functions](/theory/diseno-arquitectura/decisiones/fitness-functions/). |
+| Varios equipos se bloquean al desplegar. | El despliegue conjunto es un cuello de botella. | Mejorar el pipeline; si persiste, extraer un servicio. |
+| Una parte tiene necesidades de escala muy distintas. | Escalar en bloque es caro. | Extraer esa parte (por ejemplo, el procesamiento de videos). |
+| El arranque y las pruebas tardan muchísimo. | El monolito es muy grande. | Modularizar; dividir las pruebas por módulo. |
+| Nada de lo anterior. | El monolito está funcionando. | Seguir con él. |
+
+La mayoría de los sistemas exitosos que hoy son microservicios **empezaron como monolitos** y se dividieron cuando ya conocían sus límites.
+
+## ¿Cuándo elegirlo?
+
+| Elige monolito si… | Considera otra cosa si… |
+|---|---|
+| El equipo es pequeño o mediano. | Muchos equipos necesitan desplegar de forma independiente. |
+| El dominio todavía se está descubriendo. | Partes del sistema tienen necesidades de escala o tecnología muy distintas. |
+| La simplicidad operativa importa más que la independencia. | — |
+
+## Errores comunes
+
+- **Descartarlo por moda** cuando es lo que conviene.
+- **Monolito sin límites internos**, que termina en una bola de barro.
+- **Monolito distribuido**: servicios separados que deben desplegarse juntos.
+- **Base de datos sin dueños**, donde cualquier código toca cualquier tabla.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Monolito">
+Ganamos **simplicidad** en desarrollo, pruebas, despliegue y operación, y transacciones locales. Pagamos con despliegue y escalado en bloque y con el riesgo de desorden si no se cuidan los límites internos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Evolución natural:** [monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/).
+- **Alternativa:** [microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/).
+- **Para migrar:** [Strangler Fig](/theory/diseno-arquitectura/decisiones/strangler-fig/).
+- **Principio:** [simplicidad](/theory/diseno-arquitectura/principios/mantenibilidad/simplicidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Sam Newman, *Building Microservices*, 2.ª ed., O'Reilly, 2021, capítulo 1.
+- [Martin Fowler — MonolithFirst](https://martinfowler.com/bliki/MonolithFirst.html).
+- Mark Richards y Neal Ford, *Fundamentals of Software Architecture*, O'Reilly, 2020, capítulo 10.

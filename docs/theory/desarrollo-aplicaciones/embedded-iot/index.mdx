@@ -1,0 +1,76 @@
+---
+title: Embedded e IoT
+description: Aplicaciones integradas en dispositivos y sistemas conectados.
+sidebar_position: 8
+slug: /desarrollo-software/tipos-aplicaciones/embedded-iot/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Embedded e IoT"
+  description="Aplicaciones integradas en dispositivos y sistemas conectados."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Embedded e IoT en 30 segundos">
+
+- Un sistema **embebido** es software dentro de un dispositivo con un propósito concreto y recursos limitados (memoria, CPU, energía).
+- **IoT** conecta esos dispositivos a la red para enviar datos y recibir órdenes, normalmente a través de un broker o una pasarela.
+- Exige pensar en consumo, actualizaciones remotas seguras (OTA), conectividad intermitente y una vida útil de años.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Embedded e IoT">
+
+El **desarrollo embebido** programa microcontroladores o sistemas en chip, a menudo en C, C++ o Rust, sobre un sistema operativo de tiempo real (FreeRTOS, Zephyr) o Linux embebido. El **Internet de las cosas** añade la comunicación de esos dispositivos con servicios en la nube.
+
+</KnowledgeBlock>
+
+## Arquitectura típica
+
+```mermaid
+flowchart LR
+  S[Sensor] --> G[Pasarela]
+  G -->|MQTT sobre TLS| B[Broker]
+  B --> I[Ingesta y almacenamiento]
+  I --> P[Panel y alertas]
+```
+
+| Restricción | Consecuencia |
+|---|---|
+| Poca memoria | sin recolector de basura, estructuras estáticas |
+| Batería | dormir la mayor parte del tiempo, enviar por lotes |
+| Red intermitente | guardar localmente y reenviar |
+| Miles de dispositivos | identidad por dispositivo, actualizaciones escalonadas |
+| Seguridad física | el atacante puede tener el dispositivo en la mano |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Sensores de aforo">
+
+Cada sala tiene un sensor que cuenta personas y publica el aforo cada minuto por MQTT. Si la red cae, guarda las lecturas y las envía al reconectar con su marca de tiempo. Las actualizaciones de firmware se firman y se despliegan primero al 5 % de los sensores.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Credenciales iguales en todos los dispositivos.
+- Actualizaciones OTA sin firma ni posibilidad de vuelta atrás.
+- Suponer conectividad constante.
+
+## Relaciones
+
+- **Protocolo:** [MQTT](/theory/datos-comunicacion/redes-protocolos/mqtt/).
+- **Lenguaje:** [Rust](/theory/tecnologias/lenguajes/rust/).
+- **Estilo:** [Pub/Sub](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub/).
+
+## Fuentes
+
+- [Zephyr Project — Documentation](https://docs.zephyrproject.org/latest/).
+- [NIST IR 8259 — Foundational Cybersecurity Activities for IoT Device Manufacturers](https://csrc.nist.gov/pubs/ir/8259/final).

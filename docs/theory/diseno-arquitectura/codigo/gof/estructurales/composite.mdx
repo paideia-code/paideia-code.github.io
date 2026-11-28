@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Composite"
+description: "Tratar de la misma forma a un elemento individual y a un grupo de elementos organizados en árbol."
+sidebar_position: 3
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/composite
+learning_id: design-patrones-mantenibilidad-composite
+learning_type: patrón
+---
+
+import {briefBank} from './composite-questions';
+import {compositeExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['Estructural']} />
+
+<KnowledgeBlock kind="summary" title="Composite en 30 segundos">
+
+- Los datos forman un árbol: grupos que contienen elementos u otros grupos.
+- Hojas y grupos comparten una interfaz; el grupo implementa cada operación delegando en sus hijos.
+- El cliente recorre o calcula sobre todo el árbol sin preguntar «¿esto es un grupo o un elemento?».
+
+</KnowledgeBlock>
+
+## El problema
+
+Un curso se organiza en módulos, que contienen lecciones y a veces submódulos. Hay que calcular la duración total, el progreso de Ana y si todo el contenido está publicado.
+
+Sin un diseño común, cada cálculo repite el mismo recorrido con `instanceof` o `if (tipo === "modulo")`, y cada nuevo tipo de contenido obliga a revisar todos esos recorridos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Composite">
+**Composite** compone objetos en estructuras de árbol y permite que el cliente trate igual a los elementos individuales (hojas) y a las composiciones (nodos con hijos). Ambos implementan la misma interfaz.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Contenido {
+    <<interface>>
+    +duracionMinutos() int
+    +publicado() boolean
+  }
+  class Leccion {
+    -minutos
+    +duracionMinutos() int
+  }
+  class Modulo {
+    -hijos: List~Contenido~
+    +agregar(c)
+    +duracionMinutos() int
+  }
+  Contenido <|.. Leccion
+  Contenido <|.. Modulo
+  Modulo o-- "*" Contenido : hijos
+```
+
+Una lección responde con sus propios datos. Un módulo responde combinando las respuestas de sus hijos, que pueden ser lecciones u otros módulos. La recursión queda dentro de la estructura y el cliente solo llama `curso.duracionMinutos()`.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Hojas y grupos responden a la misma pregunta"
+  java={compositeExample.java}
+  typescript={compositeExample.typescript}
+/>
+
+Una decisión de diseño importante: ¿`agregar()` va en la interfaz común o solo en `Modulo`? Ponerlo en la interfaz da uniformidad, pero obliga a la lección a rechazar hijos en tiempo de ejecución. Dejarlo solo en el grupo es más seguro con tipos. El ejemplo elige la segunda opción.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El dominio es naturalmente un árbol: menús, carpetas, cursos y módulos, expresiones. | La estructura es plana o tiene siempre dos niveles fijos. |
+| Quieres aplicar la misma operación a un elemento o a un grupo entero. | Las hojas y los grupos tienen operaciones muy distintas y la interfaz común queda forzada. |
+| Se agregan nuevos tipos de nodos sin cambiar el código cliente. | Necesitas muchas operaciones nuevas sobre una estructura estable: considera [Visitor](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/visitor/). |
+
+## Errores comunes
+
+- **Ciclos en el árbol** (un módulo que se contiene a sí mismo), que producen recursión infinita.
+- **Interfaz común inflada** con operaciones que la mitad de los nodos no puede cumplir.
+- **Recorridos costosos repetidos** en árboles grandes, sin cachear resultados que no cambian.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Composite">
+Ganamos **simplicidad en el cliente** y facilidad para agregar tipos de nodos. Pagamos con una interfaz que puede volverse demasiado general y con menos ayuda del sistema de tipos para impedir combinaciones inválidas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se recorre con:** [Iterator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/iterator/) o se le agregan operaciones con [Visitor](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/visitor/).
+- **Se combina con:** [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/), que también envuelve objetos de la misma interfaz, pero con un solo hijo.
+- **Se construye con:** [Builder](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/builder/) cuando el árbol es grande.
+- **Base de:** [Interpreter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/interpreter/), cuyas expresiones forman un árbol Composite.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Composite](https://refactoring.guru/es/design-patterns/composite).

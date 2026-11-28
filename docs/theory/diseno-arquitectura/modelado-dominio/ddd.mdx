@@ -1,0 +1,126 @@
+---
+title: DDD
+description: "Diseñar el software alrededor del dominio del negocio: un lenguaje compartido con los expertos, modelos explícitos y límites claros entre ellos."
+sidebar_position: 1
+learning_id: design-architecture-modelado-dominio-ddd
+learning_type: lección
+slug: /diseno-arquitectura/arquitectura/modelado-dominio/ddd
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: dominio
+  design_label: Enfoque de diseño
+---
+
+import {briefBank} from './ddd-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="enfoque" />
+
+<KnowledgeBlock kind="summary" title="DDD en 30 segundos">
+
+- **Domain-Driven Design** pone el **dominio** (el problema del negocio) en el centro del diseño, no la base de datos ni el framework.
+- Tiene dos niveles: **estratégico** (dividir el dominio en contextos y relacionarlos) y **táctico** (modelar dentro de un contexto con entidades, objetos de valor, agregados y eventos).
+- Compensa en dominios **complejos** donde las reglas cambian y el conocimiento está en las personas del negocio.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma empezó con tablas y pantallas: `cursos`, `usuarios`, `inscripciones`. Las reglas (cupos, prerrequisitos, listas de espera, becas, convalidaciones) se fueron agregando como `if` en controladores y procedimientos almacenados. Hoy, nadie puede responder con seguridad «¿qué pasa si una estudiante con beca se retira después del plazo?», y la palabra «curso» significa cosas distintas para académico, para finanzas y para el equipo de contenidos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="DDD">
+**Domain-Driven Design** (Eric Evans, 2003) es un enfoque de diseño de software para dominios complejos. Propone que el software refleje un **modelo del dominio** construido en colaboración con los expertos, expresado en un **lenguaje ubicuo** que se usa igual en las conversaciones y en el código, y dividido en **contextos delimitados** donde cada modelo es coherente.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph Estrategico["DDD estratégico"]
+    SD["Subdominios<br/>núcleo · soporte · genérico"] --> BC["Contextos delimitados"] --> CM["Mapa de contextos"]
+  end
+  subgraph Tactico["DDD táctico (dentro de un contexto)"]
+    E[Entidades] & VO[Objetos de valor] --> AG[Agregados]
+    AG --> EV[Eventos de dominio]
+    AG --> REP[Repositorios]
+    SV[Servicios de dominio]
+  end
+  BC --> Tactico
+```
+
+Las piezas de DDD y dónde se tratan en esta sección:
+
+| Nivel | Concepto | Para qué |
+|---|---|---|
+| Estratégico | **Lenguaje ubicuo** | Que negocio y código usen las mismas palabras con el mismo significado. |
+| Estratégico | **Subdominios** | Distinguir el núcleo (lo que diferencia al negocio) de lo de soporte y lo genérico, e invertir donde importa. |
+| Estratégico | [Contextos delimitados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/) | Fronteras dentro de las cuales un modelo es coherente. |
+| Estratégico | [Mapa de contextos](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/) | Cómo se relacionan e integran los contextos. |
+| Táctico | [Entidades y objetos de valor](/theory/diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor/) | Modelar con identidad o por valor. |
+| Táctico | [Agregados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/) | Grupos que protegen invariantes y definen la consistencia. |
+| Táctico | [Eventos y servicios de dominio](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/) | Hechos relevantes y operaciones que no pertenecen a un objeto. |
+| Táctico | [Repositorios](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/) | Persistir y recuperar agregados. |
+
+Lo estratégico suele dar más valor que lo táctico: un buen límite entre contextos ahorra más problemas que cualquier patrón de código. Las prácticas colaborativas (**Event Storming**, **Domain Storytelling**) ayudan a descubrir el modelo con los expertos.
+
+
+
+## El lenguaje ubicuo en el código
+
+Una regla contada por la coordinación académica: *«Si una estudiante se retira antes del cierre de retiro, su cupo se libera y se ofrece al primero de la lista de espera. Si se retira después, el cupo no se libera y queda registrada como desertora.»*
+
+```java
+public class Seccion {                                       // "sección", como la llama coordinación
+  public Retiro retirar(EstudianteId e, LocalDate fecha) {
+    Inscripcion i = inscripcionDe(e);
+    if (fecha.isAfter(calendario.cierreRetiro())) {
+      i.marcarDesercion(fecha);
+      return Retiro.tardio(e);
+    }
+    i.retirar(fecha);
+    listaEspera.promoverSiguiente().ifPresent(this::ofrecerCupo);
+    return Retiro.aTiempo(e);
+  }
+}
+```
+
+Las palabras del código (sección, retiro, cierre de retiro, lista de espera, deserción) son las de la coordinación. Si una experta lee el método, puede decir si la regla está bien. Si el código dijera `updateStatus(4)` y `processQueue()`, esa conversación sería imposible.
+
+## ¿Cuándo usar DDD?
+
+| Compensa si… | No compensa si… |
+|---|---|
+| Las reglas del negocio son complejas y cambian. | La aplicación es principalmente CRUD. |
+| Hay expertos del dominio disponibles para colaborar. | No hay acceso al conocimiento del negocio. |
+| El sistema vivirá años y lo trabajarán varios equipos. | Es un prototipo o un sistema de vida corta. |
+
+## Errores comunes
+
+- **Aplicar solo los patrones tácticos** (entidades, repositorios) sin lenguaje ubicuo ni contextos.
+- **Un modelo único** para toda la organización.
+- **Modelar sin los expertos**, a partir de las tablas.
+- **DDD en todo**, incluidos subdominios genéricos que conviene comprar.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de DDD">
+Ganamos **software que refleja el negocio**, más fácil de cambiar cuando cambian las reglas, y fronteras que permiten a varios equipos trabajar. Pagamos con tiempo de colaboración con expertos, una curva de aprendizaje y más diseño del que necesita una aplicación simple.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Estratégico:** [contextos delimitados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/) y [relaciones entre contextos](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/).
+- **Táctico:** [entidades y objetos de valor](/theory/diseno-arquitectura/arquitectura/modelado-dominio/entidades-objetos-valor/), [agregados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/) y [eventos](/theory/diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio/).
+- **Arquitecturas afines:** [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) y [monolito modular](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/monolito-modular/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design: Tackling Complexity in the Heart of Software*, Addison-Wesley, 2003.
+- Vaughn Vernon, *Domain-Driven Design Distilled*, Addison-Wesley, 2016.
+- Vlad Khononov, *Learning Domain-Driven Design*, O'Reilly, 2021.
+- [Domain-Driven Design Reference (Evans, 2015)](https://www.domainlanguage.com/ddd/reference/).

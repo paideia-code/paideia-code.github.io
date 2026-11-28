@@ -1,0 +1,49 @@
+---
+title: Comunicación e integración
+description: "Cómo intercambian información las partes de un sistema y cómo evoluciona ese intercambio."
+sidebar_position: 9
+hide_title: true
+sidebar_group: Problemas transversales
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Comunicación e integración"
+  description="Cómo intercambian información las partes de un sistema y cómo evoluciona ese intercambio."
+/>
+
+Toda aplicación conversa con algo: otro módulo, otro servicio, una API externa o un proceso en segundo plano. Esta sección trata la forma de ese intercambio (llamada directa o mensaje), las garantías de entrega y los contratos que permiten cambiar una parte sin romper a las demás.
+
+No es exclusivo de los sistemas distribuidos: un monolito que publica eventos internos o consume una API de pagos enfrenta las mismas decisiones.
+
+## Estilos de comunicación
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Request-response](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/request-response/) | Patrón | Un cliente envía una petición y espera la respuesta antes de continuar: el estilo de comunicación más simple y más usado. |
+| [Mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/) | Técnica | Comunicar componentes enviando mensajes a un intermediario, sin esperar a que el receptor los procese. |
+| [Nivelación de carga mediante colas](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/) | Patrón | Poner una cola entre quien produce trabajo y quien lo procesa, para que los picos esperen en la cola en lugar de saturar al servicio. |
+| [Publish-subscribe y fan-out](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub/) | Patrón | Publicar un evento una sola vez y que lo reciban todos los interesados, sin que el publicador los conozca. |
+| [Pipes and Filters](/theory/diseno-arquitectura/patrones/integracion-mensajeria/pipes-and-filters/) | Patrón | Dividir un procesamiento en pasos independientes conectados en serie, donde cada uno transforma los datos y los pasa al siguiente. |
+
+## Entrega de mensajes
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Garantías de entrega y confirmaciones](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/) | Concepto | Qué promete un sistema de mensajería sobre cuántas veces llega un mensaje, y cómo se combina con confirmaciones e idempotencia. |
+| [Persistencia y durabilidad de mensajes](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/persistencia-mensajes/) | Técnica | Configurar el broker para que los mensajes sobrevivan a reinicios y fallos, y saber qué ocurre con ellos en cada caso. |
+| [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/) | Patrón | Guardar el cambio y el mensaje a publicar en la misma transacción, y publicar después desde una tabla de salida. |
+| [Dead Letter Queue — DLQ](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/) | Patrón | Apartar los mensajes que no se pueden procesar tras varios intentos, para que no bloqueen la cola y alguien pueda revisarlos. |
+| [Correlation Identifier](/theory/diseno-arquitectura/patrones/observabilidad/correlation-identifier/) | Patrón | Incluir en cada mensaje un identificador que permita relacionar respuestas, eventos y registros con la operación que los originó. |
+
+## Contratos y traducción
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Contratos y evolución](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/) | Técnica | Cambiar una API o un evento sin romper a quienes ya lo usan: qué cambios son compatibles y cómo introducir los que no lo son. |
+| [Consumer-Driven Contracts](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/) | Patrón | Que cada consumidor exprese en una prueba lo que espera de una API, y que el proveedor verifique esas expectativas antes de desplegar. |
+| [Tolerant Reader](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/) | Patrón | Leer de un mensaje o una respuesta solo lo que se necesita e ignorar lo demás, para no romperse cuando el productor agrega cambios. |
+| [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/) | Patrón | Convertir un mensaje del formato de un sistema al de otro, en un componente dedicado, para que ninguno tenga que conocer el formato del otro. |
+| [Mapeo y normalización de datos](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/mapeo-normalizacion/) | Técnica | Llevar datos que llegan en formas distintas (RUT con o sin puntos, nombres en mayúsculas, monedas) a una representación única y comparable. |

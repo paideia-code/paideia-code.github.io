@@ -1,29 +1,104 @@
 ---
 title: Separación de responsabilidades
-description: Principio que asigna cada responsabilidad a límites claros para reducir complejidad y cambios entrelazados.
+description: "Dividir un programa en partes que se ocupen de asuntos distintos, para poder entender y cambiar cada uno sin cargar con los demás."
 sidebar_position: 4
+learning_id: design-separation-concerns
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {separationBank} from './separacion-responsabilidades-questions';
+import {separacionResponsabilidadesExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Separación de responsabilidades en 30 segundos">
+
+- Cada parte del sistema se ocupa de **un asunto**: presentación, reglas del negocio, persistencia, integración.
+- Así se puede **pensar y cambiar un asunto a la vez** sin tener que entender todos los demás.
+- Es la idea madre de casi todo el diseño: capas, módulos, SRP, MVC y puertos y adaptadores son formas de aplicarla.
+
+</KnowledgeBlock>
+
+## El problema
+
+El endpoint que inscribe a una estudiante tiene 200 líneas: lee el JSON, valida campos, consulta cupos con SQL, decide si hay lista de espera, cobra con la API del proveedor de pagos, arma el HTML del correo y lo envía. Para cambiar el texto del correo hay que leer el cálculo de cupos; para probar la lista de espera hay que levantar una base de datos y simular el proveedor de pagos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Separación de responsabilidades">
+La **separación de responsabilidades** (*separation of concerns*), formulada por Edsger Dijkstra en 1974, propone estudiar y construir cada aspecto de un problema por separado, sabiendo que los demás existen pero sin mezclarlos. En software se traduce en que cada módulo, clase o función se ocupe de un asunto y colabore con los otros mediante interfaces claras.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  H["HTTP<br/>leer y responder"] --> CU["Caso de uso<br/>inscribir"]
+  CU --> R["Regla de cupos<br/>(dominio)"]
+  CU --> REP["Persistencia<br/>repositorio"]
+  CU --> PG["Pagos<br/>adaptador"]
+  CU --> N["Notificación<br/>correo"]
+```
+
+Los asuntos más habituales que conviene separar:
+
+| Asunto | Pregunta que responde | Cambia cuando… |
+|---|---|---|
+| **Entrada y salida** | ¿Cómo llega la petición y cómo se responde? | Cambia la API, la pantalla o el formato. |
+| **Coordinación** | ¿Qué pasos sigue la operación? | Cambia el flujo del negocio. |
+| **Reglas del dominio** | ¿Qué está permitido? | Cambia la política (cupos, plazos). |
+| **Persistencia** | ¿Dónde y cómo se guarda? | Cambia la base o el esquema. |
+| **Integraciones** | ¿Cómo se habla con otros sistemas? | Cambia el proveedor. |
+
+La prueba práctica: ante un cambio probable, ¿cuántas partes hay que tocar y cuánto hay que entender? Si cambiar el correo obliga a entender los cupos, los asuntos están mezclados. La separación no elimina la colaboración: el caso de uso sigue coordinando a todas las partes; lo que cambia es que cada una se puede leer, probar y reemplazar por su cuenta.
 
 
-# Separación de responsabilidades
 
-## Definición e intención
+## En código
 
-Asignar a cada componente un conjunto de responsabilidades relacionadas y límites claros, de modo que cada motivo de cambio tenga un lugar comprensible.
 
-## Problema
 
-Los componentes que validan, transforman, persisten y presentan a la vez acumulan reglas incompatibles y son difíciles de probar.
+<CodeLanguages
+  title="El mismo flujo, con cada asunto en su lugar"
+  java={separacionResponsabilidadesExample.java}
+  typescript={separacionResponsabilidadesExample.typescript}
+/>
 
-## Aplicación
+Cambiar el texto del correo ahora solo toca `notificaciones`. Probar la lista de espera es crear un `Curso` en memoria y llamar a `inscribir`: no hace falta base ni proveedor de pagos.
 
-Separa políticas de negocio de mecanismos, y coordinación de detalles técnicos. Divide por responsabilidad y no solo por tipo de archivo.
+## Cuándo usarlo y cuándo no
 
-## Beneficios y trade-offs
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varios asuntos cambian por motivos y a ritmos distintos. | El programa es un script pequeño que no cambiará. |
+| Quieres probar reglas sin infraestructura. | Separar añadiría capas que solo reenvían llamadas. |
+| Varias personas trabajan en partes distintas. | — |
 
-Facilita localizar cambios y reemplazar mecanismos. Demasiada fragmentación introduce saltos y coordinación; el límite debe justificarse por una responsabilidad o una frontera de cambio.
+## Errores comunes
 
-## Relaciones
+- **Separar por tipo técnico** (todos los controladores juntos) y dejar mezcladas las reglas dentro de cada uno.
+- **Capas que solo reenvían** sin aportar nada.
+- **Reglas del negocio en el controlador** o en el SQL.
+- **Confundir separación con aislamiento total**: las partes colaboran, y eso está bien.
 
-Se expresa mediante [alta cohesión](./alta-cohesion), [bajo acoplamiento](./bajo-acoplamiento) y [composición sobre herencia](./composicion-sobre-herencia).
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Separación de responsabilidades">
+Ganamos **cambios localizados y piezas que se pueden probar** por separado. Pagamos con más archivos, interfaces entre partes y algo de navegación para seguir un flujo completo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Formas concretas:** [responsabilidad única](/theory/diseno-arquitectura/principios/mantenibilidad/responsabilidad-unica/) y [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/).
+- **En la aplicación:** [arquitectura en capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/) y [hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/).
+- **Complemento:** [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/).
+- **Atributo:** [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={separationBank} />
+</div>
+
+## Fuentes
+
+- Edsger W. Dijkstra, [«On the role of scientific thought» (EWD 447)](https://www.cs.utexas.edu/users/EWD/transcriptions/EWD04xx/EWD447.html), 1974.
+- David L. Parnas, «On the Criteria To Be Used in Decomposing Systems into Modules», *Communications of the ACM*, 1972.

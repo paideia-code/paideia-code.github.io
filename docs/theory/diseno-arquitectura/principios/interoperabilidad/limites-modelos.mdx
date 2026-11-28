@@ -1,0 +1,108 @@
+---
+title: Respetar los límites de los modelos
+description: "No dejar que el modelo de otro sistema invada el propio: traducir en la frontera para que cada lado conserve su lenguaje."
+sidebar_position: 3
+learning_id: design-principios-interoperabilidad-limites-modelos
+learning_type: principio
+---
+
+import {briefBank} from './limites-modelos-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Respetar los límites de los modelos en 30 segundos">
+
+- Cada sistema tiene su **modelo**: sus conceptos, nombres y reglas. Un mismo término puede significar cosas distintas en dos sistemas.
+- Si el modelo de otro sistema se filtra al propio, sus cambios y rarezas **se propagan** por todo el código.
+- Se protege la frontera **traduciendo** en un punto concreto (adaptador, capa anticorrupción).
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma se integra con el ERP académico y usa directamente sus estructuras: `ALUMNO_MATRICULA` con campos como `COD_CARR`, `SIT_ACAD` y `FEC_ING`. Esos nombres aparecen en el dominio, en las pantallas y en los reportes. Cuando la universidad cambia de ERP, hay que modificar cientos de archivos, porque el modelo del ERP antiguo se había convertido en el modelo de la plataforma.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Respetar los límites de los modelos">
+Este principio pide que cada sistema (o cada [contexto delimitado](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/)) conserve la integridad de su modelo frente a los demás. En la frontera se ubica un componente que **traduce** entre el modelo externo y el propio: un [adaptador](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter/), un [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/) o, cuando el modelo externo es complejo o de baja calidad, una [capa anticorrupción](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  ERP["ERP<br/>ALUMNO_MATRICULA<br/>SIT_ACAD = 'A'"] --> ACL["Capa de traducción<br/>(un solo lugar)"]
+  ACL --> D["Plataforma<br/>Matricula · estado ANULADA"]
+```
+
+Señales de que un modelo externo invadió el propio:
+
+- Nombres del otro sistema en el dominio (`COD_CARR`, `customer_v2`).
+- Reglas del otro sistema replicadas en varios lugares («si `SIT_ACAD` es `A` o `R`…»).
+- Cambios del proveedor que obligan a tocar muchos archivos.
+
+Cómo proteger la frontera:
+
+1. **Definir el modelo propio** con el lenguaje del propio dominio.
+2. **Traducir en un único lugar** al entrar y al salir. El resto del código no conoce el modelo externo.
+3. **Validar en la traducción**: un valor desconocido del ERP se detecta ahí, no en una pantalla.
+4. Para el sentido contrario, **publicar un modelo** pensado para los consumidores ([Open Host Service](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/open-host-service/), [Published Language](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language/)) en lugar de exponer el interno.
+
+
+
+## Traducir en la frontera
+
+```ts
+// integraciones/erp/traductor.ts — el único archivo que conoce el modelo del ERP
+const ESTADOS: Record<string, EstadoMatricula> = { V: 'VIGENTE', S: 'SUSPENDIDA', A: 'ANULADA' };
+
+export function aMatricula(fila: FilaErpAlumnoMatricula): Matricula {
+  const estado = ESTADOS[fila.SIT_ACAD];
+  if (!estado) throw new ValorDesconocidoErp('SIT_ACAD', fila.SIT_ACAD);
+  return {
+    rut: normalizarRut(fila.RUT_ALU),
+    carrera: CodigoCarrera.de(fila.COD_CARR),
+    estado,
+    ingreso: parsearFechaErp(fila.FEC_ING),           // 'YYYYMMDD' en hora de Chile → Date en UTC
+  };
+}
+```
+
+Si mañana cambia el ERP, se escribe otro traductor que produce la misma `Matricula`. El dominio, las pantallas y los reportes no cambian.
+
+## Cuánta protección
+
+| Si el modelo externo… | Usa… |
+|---|---|
+| Es simple y estable. | Un adaptador o traductor directo. |
+| Es complejo, confuso o cambia a menudo. | Una capa anticorrupción completa. |
+| Es un estándar bien diseñado que conviene adoptar. | Conformista: usarlo tal cual, conscientemente. |
+
+## Errores comunes
+
+- **Usar las estructuras del otro sistema** como modelo propio.
+- **Traducir en muchos lugares**, cada uno a su manera.
+- **Exponer el modelo interno** como API pública.
+- **Traducir sin validar** valores desconocidos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Respetar los límites de los modelos">
+Ganamos **independencia de los modelos ajenos**: sus cambios se absorben en un punto. Pagamos con código de traducción y, a veces, con datos duplicados en dos formas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [capa anticorrupción](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/), [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/) y [Adapter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter/).
+- **En DDD:** [contextos delimitados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/bounded-contexts/) y [relaciones entre contextos](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/).
+- **Atributo:** [interoperabilidad](/theory/diseno-arquitectura/atributos-calidad/interoperabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design*, Addison-Wesley, 2003, capítulo 14.
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003.

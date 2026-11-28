@@ -3,9 +3,67 @@ title: Pruebas de rendimiento
 description: Medición del comportamiento bajo cargas y condiciones definidas.
 sidebar_position: 7
 ---
-<UnderConstruction />
 
-# Pruebas de rendimiento
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Las pruebas de rendimiento miden latencia, capacidad y uso de recursos bajo escenarios concretos.
+<KnowledgeBlock kind="summary" title="Pruebas de rendimiento en 30 segundos">
 
+- Las **pruebas de rendimiento** miden latencia, rendimiento (peticiones por segundo) y uso de recursos bajo cargas definidas.
+- Variantes: **carga** (uso esperado), **estrés** (más allá del límite), **pico** (subida brusca) y **resistencia** (carga sostenida durante horas).
+- Necesitan objetivos previos (por ejemplo, p95 menor de 500 ms con 200 inscripciones por segundo) y un entorno representativo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas de rendimiento">
+
+Una **prueba de rendimiento** somete al sistema a una carga controlada y mide su comportamiento para comprobar objetivos, encontrar límites y detectar regresiones.
+
+</KnowledgeBlock>
+
+## Tipos
+
+| Tipo | Pregunta |
+|---|---|
+| Carga | ¿cumple los objetivos con la carga esperada? |
+| Estrés | ¿dónde se rompe y cómo falla? |
+| Pico | ¿aguanta una subida brusca, como la apertura de inscripciones? |
+| Resistencia | ¿se degrada con el tiempo (fugas, colas que crecen)? |
+
+```js
+// k6: 200 usuarios virtuales durante 10 minutos
+export const options = {
+  vus: 200, duration: '10m',
+  thresholds: { http_req_duration: ['p(95)<500'], http_req_failed: ['rate<0.01'] },
+};
+export default function () {
+  http.post(`${BASE}/cursos/42/inscripciones`, JSON.stringify({ estudianteId: id() }));
+}
+```
+
+Se miden **percentiles** (p50, p95, p99), no promedios, y se observa a la vez el servidor (CPU, memoria, conexiones, base de datos) para saber qué recurso limita.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="La apertura de inscripciones">
+
+Una prueba de pico simula 5 000 estudiantes en el primer minuto. El p95 sube a 8 segundos y el pool de conexiones a la base de datos se agota. Ampliar el pool no basta; añadir una cola delante de la inscripción y una página de espera mantiene el sistema estable.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Probar en un entorno muy distinto al de producción.
+- Mirar promedios.
+- Generar carga desde una sola máquina que se satura antes que el sistema.
+
+## Relaciones
+
+- **Medir:** [Medición de latencia](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/) y [Análisis de cuellos de botella](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/).
+- **Planificar:** [Planificación de capacidad](/theory/diseno-arquitectura/tecnicas/escalabilidad/planificacion-capacidad/).
+
+## Fuentes
+
+- [Grafana k6 — Documentation](https://grafana.com/docs/k6/latest/).
+- [Grafana k6 — Load test types](https://grafana.com/docs/k6/latest/testing-guides/test-types/).

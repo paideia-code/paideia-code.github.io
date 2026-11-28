@@ -1,0 +1,68 @@
+---
+title: GraphQL
+description: Lenguaje y runtime para consultar un grafo de datos tipado.
+sidebar_position: 3
+slug: /datos-comunicacion/apis-contratos/graphql
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="GraphQL en 30 segundos">
+
+- **GraphQL** es un lenguaje de consulta para APIs: el cliente pide **exactamente** los campos que necesita y recibe esa forma.
+- Un **esquema** tipado describe los datos disponibles; un solo endpoint atiende consultas (*queries*), modificaciones (*mutations*) y suscripciones.
+- Resuelve la sobrecarga y la escasez de datos de REST para clientes variados, a cambio de complejidad en el servidor: rendimiento de resolutores, caché y límites de coste.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="GraphQL">
+
+**GraphQL** es una especificación, creada en Meta, de un lenguaje de consulta y un runtime que ejecuta esas consultas contra un esquema de tipos definido por el servidor.
+
+</KnowledgeBlock>
+
+## Esquema y consulta
+
+```graphql
+type Curso { id: ID!  nombre: String!  cupos: Int!  profesor: Profesor! }
+type Profesor { id: ID!  nombre: String! }
+type Query { curso(id: ID!): Curso }
+```
+
+```graphql
+query {
+  curso(id: "42") { nombre cupos profesor { nombre } }
+}
+```
+
+| Ventaja | Coste |
+|---|---|
+| el cliente elige los campos | consultas arbitrarias difíciles de limitar |
+| un esquema tipado e introspectable | caché HTTP menos directa (todo es `POST`) |
+| evoluciona añadiendo campos | el problema N+1 en resolutores (se mitiga con DataLoader) |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una pantalla, una consulta">
+
+La pantalla de inicio del estudiante necesita sus cursos, la próxima evaluación de cada uno y los avisos sin leer. Con REST serían 3 o más llamadas y datos de sobra; con GraphQL, una consulta con exactamente esos campos. En el servidor hay que agrupar la carga de evaluaciones para no lanzar una consulta por curso.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- No limitar profundidad ni coste de las consultas.
+- Resolutores que consultan la base de datos uno por uno.
+- Exponer el modelo interno tal cual como esquema.
+
+## Relaciones
+
+- **Alternativas:** [REST](/theory/datos-comunicacion/apis-contratos/rest/) y [gRPC](/theory/datos-comunicacion/apis-contratos/grpc/).
+- **Para cada cliente:** [API Gateway y BFF](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/).
+
+## Fuentes
+
+- [GraphQL — Specification](https://spec.graphql.org/).
+- [GraphQL — Learn](https://graphql.org/learn/).

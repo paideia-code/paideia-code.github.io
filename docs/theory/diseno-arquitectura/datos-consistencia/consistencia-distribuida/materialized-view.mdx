@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  quality_attribute: rendimiento
+  design_kind: patron
+title: "Materialized View"
+description: "Precalcular y guardar el resultado de una consulta costosa para leerlo rápido, actualizándolo cuando cambian los datos."
+sidebar_position: 5
+slug: /diseno-arquitectura/patrones/confiabilidad-consistencia/materialized-view
+learning_id: design-patrones-rendimiento-materialized-view
+learning_type: patrón
+---
+
+import {briefBank} from './materialized-view-questions';
+import {materializedViewExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Materialized View en 30 segundos">
+
+- Una **vista materializada** guarda el resultado de una consulta, en lugar de calcularlo en cada lectura.
+- Se actualiza periódicamente o a partir de eventos, así que puede ir **un poco atrasada**.
+- Es la forma más directa de dar a cada pantalla los datos que necesita, ya calculados.
+
+</KnowledgeBlock>
+
+## El problema
+
+El panel del profesor muestra, por curso, el número de inscritos, el progreso medio y la nota media. La consulta cruza cuatro tablas con millones de filas y tarda 4 segundos. Cada vez que un profesor abre su panel, la base de datos repite ese cálculo completo.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Materialized View">
+Una **vista materializada** es un almacenamiento que contiene el resultado precalculado de una consulta sobre otros datos. Puede ser una característica de la base (`CREATE MATERIALIZED VIEW` en PostgreSQL) o una tabla que la aplicación mantiene a partir de eventos.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  I[(inscripciones)] --> P["Proceso de actualización<br/>(periódico o por eventos)"]
+  PR[(progreso)] --> P
+  N[(notas)] --> P
+  P --> V[("panel_profesor<br/>(vista materializada)")]
+  UI[Panel del profesor] -->|lectura rápida| V
+```
+
+Hay dos maneras de mantenerla:
+
+| | Refresco periódico | Actualización por eventos |
+|---|---|---|
+| Cómo | Recalcular toda la vista cada N minutos. | Actualizar solo las filas afectadas por cada evento. |
+| Ventaja | Muy simple; la base lo hace sola. | Datos más frescos, trabajo proporcional a los cambios. |
+| Coste | Recalcular todo, aunque cambie poco; atraso de hasta N minutos. | Más código; hay que manejar eventos repetidos o fuera de orden. |
+
+La vista **no es la fuente de verdad**: si se corrompe o cambia su definición, se reconstruye desde los datos originales.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una vista de PostgreSQL y una tabla mantenida por eventos"
+  java={materializedViewExample.java}
+  typescript={materializedViewExample.typescript}
+/>
+
+En la versión por eventos, un contador que suma 1 no es idempotente por sí solo: si el evento llega dos veces, cuenta dos. Por eso se registra el identificador del evento en la misma transacción, como hace un [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una consulta costosa se lee mucho más de lo que cambian sus datos. | Los datos deben verse al instante tras cada cambio. |
+| Cada pantalla necesita los datos en una forma distinta a la de las tablas. | La consulta ya es rápida con un buen índice. |
+| Se usan CQRS o eventos y hay que construir modelos de lectura. | La vista sería casi tan grande y cambiante como los datos originales. |
+
+## Errores comunes
+
+- **Refrescar sin `CONCURRENTLY`**, bloqueando las lecturas mientras se recalcula.
+- **Tratar la vista como fuente de verdad** y escribir en ella.
+- **No mostrar la antigüedad** de los datos cuando importa («actualizado hace 5 min»).
+- **Contadores no idempotentes** en las actualizaciones por eventos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Materialized View">
+Ganamos **lecturas muy rápidas** con datos ya en la forma que se necesita. Pagamos con datos que pueden ir atrasados, almacenamiento duplicado y un proceso de actualización que mantener y vigilar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Modelo de lectura de:** [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/).
+- **Se alimenta de:** [Event Sourcing](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/event-sourcing/) o de eventos de dominio.
+- **Es una forma de:** [caché](/theory/diseno-arquitectura/patrones/escalabilidad/cache/) con datos derivados.
+- **Necesita:** [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/) si se actualiza por eventos.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Microsoft — Patrón Materialized View](https://learn.microsoft.com/es-es/azure/architecture/patterns/materialized-view).
+- [PostgreSQL — vistas materializadas](https://www.postgresql.org/docs/current/rules-materializedviews.html).

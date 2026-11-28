@@ -1,0 +1,56 @@
+---
+title: Fallos y resiliencia
+description: "Limitar el impacto de un fallo, repetir trabajo con seguridad y recuperar el servicio."
+sidebar_position: 11
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Fallos y resiliencia"
+  description="Limitar el impacto de un fallo, repetir trabajo con seguridad y recuperar el servicio."
+/>
+
+Las dependencias fallan, se vuelven lentas o responden dos veces. Esta sección agrupa las técnicas para que un fallo local no se convierta en una caída general: limitar esperas, reintentar sin duplicar efectos, aislar recursos, controlar la sobrecarga y tener una copia lista para continuar.
+
+Cada técnica ataca una parte distinta del problema y casi nunca se usa sola. Por ejemplo, un reintento necesita un timeout antes e idempotencia después.
+
+## Llamadas remotas
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Timeouts explícitos](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/) | Técnica | Poner un límite de espera a cada llamada remota, para que un servicio lento no deje al resto esperando indefinidamente. |
+| [Retry y reintentos seguros](/theory/diseno-arquitectura/patrones/resiliencia/retry/) | Patrón | Repetir una operación que falló por un problema pasajero, con esperas crecientes y un límite, sin empeorar la situación. |
+| [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) | Patrón | Dejar de llamar a un servicio que está fallando durante un tiempo, para no esperar en vano ni empeorar su recuperación. |
+
+## Repetir sin duplicar
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Claves de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/) | Técnica | Que el cliente envíe un identificador único por operación, para que el servidor reconozca las repeticiones y no ejecute dos veces. |
+| [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/) | Patrón | Un consumidor de mensajes que reconoce los mensajes ya procesados y los ignora, para que las entregas duplicadas no repitan efectos. |
+| [Deduplicación](/theory/diseno-arquitectura/tecnicas/confiabilidad/deduplicacion/) | Técnica | Detectar y descartar datos o peticiones repetidas, eligiendo bien qué cuenta como «lo mismo» y durante cuánto tiempo. |
+
+## Aislamiento y sobrecarga
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Aislamiento de fallos](/theory/diseno-arquitectura/tecnicas/resiliencia/aislamiento-fallos/) | Técnica | Dividir el sistema en partes que fallen por separado, para que un problema afecte a una fracción y no al todo. |
+| [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/) | Patrón | Separar los recursos (hilos, conexiones, cupos) por uso, para que una parte saturada no agote los de las demás. |
+| [Rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/) | Control de sobrecarga | Limitar cuántas peticiones acepta un sistema por cliente y por periodo, para protegerlo del abuso y de la sobrecarga. |
+| [Control de admisión y límites de concurrencia](/theory/diseno-arquitectura/tecnicas/resiliencia/control-admision/) | Técnica | Limitar cuánto trabajo acepta un servicio a la vez, para que trabaje bien al máximo de su capacidad en lugar de colapsar. |
+| [Backpressure](/theory/diseno-arquitectura/tecnicas/resiliencia/backpressure/) | Técnica | Que un componente lento avise a quien le envía trabajo para que reduzca el ritmo, en lugar de acumular hasta desbordarse. |
+| [Rechazo de carga excesiva](/theory/diseno-arquitectura/tecnicas/resiliencia/rechazo-carga/) | Técnica | Descartar a propósito parte del trabajo cuando el sistema está sobrecargado, empezando por lo menos importante. |
+| [Degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/) | Técnica | Seguir ofreciendo lo esencial cuando algo falla o falta capacidad, apagando o simplificando funciones secundarias. |
+
+## Redundancia y recuperación
+
+| Tema | Tipo | Qué resuelve |
+|---|---|---|
+| [Redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/) | Técnica | Tener más de una copia de cada componente importante, para que el fallo de una no detenga el sistema. |
+| [Activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/) | Patrón | Una copia atiende todo el tráfico y otra espera lista para tomar su lugar si la primera falla. |
+| [Activo/activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/) | Patrón | Varias copias atienden tráfico a la vez, de modo que si una falla, las demás absorben su carga sin conmutación. |
+| [Conmutación ante fallos](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/) | Técnica | Detectar que un componente falló y redirigir el trabajo a su reserva, de forma rápida, segura y probada. |
+| [Copias de seguridad y restauración](/theory/diseno-arquitectura/tecnicas/disponibilidad/copias-restauracion/) | Técnica | Guardar copias del estado en un momento dado, aisladas del sistema, y comprobar que se pueden restaurar. |

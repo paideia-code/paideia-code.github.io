@@ -1,9 +1,59 @@
 ---
 title: Servidores
 description: Recursos de cómputo que proporcionan capacidad de ejecución a un sistema.
-sidebar_position: 2
+sidebar_position: 1
 ---
-<UnderConstruction />
 
-Un servidor aporta cómputo, memoria y sistema operativo para ejecutar procesos y servicios.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Servidores en 30 segundos">
+
+- Un **servidor** es una máquina (física, virtual o un contenedor sobre ella) que ejecuta servicios para otros.
+- La virtualización permite repartir una máquina física en varias **máquinas virtuales** aisladas; en la nube se alquilan por horas o segundos.
+- La práctica moderna es tratar los servidores como **ganado y no como mascotas**: idénticos, reemplazables y creados desde código.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Servidores">
+
+Un **servidor** es un sistema de cómputo dedicado a ofrecer servicios en red. Se caracteriza por su CPU, memoria, almacenamiento, red y sistema operativo, y puede ser físico (*bare metal*), virtual o un servicio gestionado que oculta la máquina.
+
+</KnowledgeBlock>
+
+## Opciones
+
+| Opción | Control | Responsabilidad propia | Ejemplo |
+|---|---|---|---|
+| Físico | total | hardware, SO, todo lo de arriba | servidor en un centro de datos |
+| Máquina virtual | alto | SO y todo lo de arriba | EC2, Compute Engine |
+| Contenedores gestionados | medio | imagen y configuración | ECS Fargate, Cloud Run |
+| Funciones | bajo | solo el código | Lambda |
+
+**Inmutabilidad:** en lugar de actualizar un servidor en marcha (y acumular cambios manuales), se construye una imagen nueva y se reemplaza el servidor. Así todos los servidores son iguales y cualquier versión se puede reproducir.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El servidor que nadie se atreve a reiniciar">
+
+El servidor de actas lleva 4 años encendido, con cambios hechos a mano por varias personas. Nadie sabe reproducir su configuración y todos temen reiniciarlo. Describirlo como código, construir una imagen y reemplazarlo convierte un riesgo permanente en un procedimiento rutinario.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Configurar servidores a mano en producción.
+- Un único servidor sin réplica para un servicio crítico.
+- Dimensionar «por si acaso» sin medir el uso real.
+
+## Relaciones
+
+- **Describirlos:** [Infraestructura como código](/theory/despliegue/infraestructura/infraestructura-como-codigo/).
+- **En AWS:** [Amazon EC2](/theory/nube/aws/04-computo/01-ec2/).
+- **Disponibilidad:** [Evitar puntos únicos de fallo](/theory/diseno-arquitectura/principios/disponibilidad/evitar-puntos-unicos-de-fallo/).
+
+## Fuentes
+
+- [Martin Fowler — ImmutableServer](https://martinfowler.com/bliki/ImmutableServer.html).
+- [NIST SP 800-145 — The NIST Definition of Cloud Computing](https://csrc.nist.gov/pubs/sp/800/145/final).

@@ -1,11 +1,61 @@
 ---
-title: Code review
+title: "Revisión de código"
 description: Feedback colaborativo sobre cambios de código.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Code review
+<ContentMeta area="Metodologías y prácticas" level="básico" type="concepto" />
 
-La code review mejora calidad y conocimiento compartido antes de integrar un cambio.
+<KnowledgeBlock kind="summary" title="Revisión de código en 30 segundos">
 
+- La **revisión de código** es que otra persona lea un cambio antes de integrarlo para mejorar su calidad y compartir conocimiento.
+- Busca defectos, problemas de diseño, legibilidad y riesgos; los detalles de formato los resuelven herramientas automáticas.
+- Funciona mejor con **cambios pequeños**, revisiones rápidas y comentarios sobre el código, no sobre la persona.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Revisión de código">
+
+Una **revisión de código** es un examen sistemático de un cambio por parte de una o más personas distintas de su autor, normalmente mediante una *pull request* o *merge request*, antes de fusionarlo.
+
+</KnowledgeBlock>
+
+## Qué mirar
+
+| Aspecto | Pregunta |
+|---|---|
+| Corrección | ¿hace lo que dice? ¿qué casos faltan? |
+| Diseño | ¿encaja con la arquitectura? ¿hay una forma más simple? |
+| Legibilidad | ¿lo entenderá alguien en seis meses? |
+| Pruebas | ¿cubren el comportamiento nuevo y los límites? |
+| Seguridad | ¿entradas no validadas, permisos, secretos? |
+| Operación | ¿logs, métricas, migraciones seguras? |
+
+Prácticas útiles: cambios de menos de 400 líneas, descripción que explica el porqué, revisar en menos de un día hábil y distinguir comentarios bloqueantes de sugerencias.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una revisión de 2 000 líneas">
+
+Una pull request con 2 000 líneas recibe un «LGTM» en 10 minutos: nadie puede revisar eso con atención. Dividida en cinco cambios (modelo, migración, servicio, API, interfaz), cada uno recibe comentarios útiles y uno de ellos detecta una migración que habría bloqueado una tabla en producción.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Cambios enormes.
+- Discutir formato que podría automatizarse.
+- Revisiones que tardan días y bloquean el flujo.
+
+## Relaciones
+
+- **Proceso:** [Aseguramiento de calidad](/theory/testing-calidad/qa/aseguramiento-calidad/).
+- **Flujo:** [Trunk-based development](/theory/metodologias-practicas/practicas-ingenieria/trunk-based-development/).
+- **Qué detectar:** [Code smells](/theory/diseno-arquitectura/codigo/code-smells/).
+
+## Fuentes
+
+- [Google Engineering Practices — Code Review](https://google.github.io/eng-practices/review/).
+- [SmartBear — Best Practices for Code Review](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/).

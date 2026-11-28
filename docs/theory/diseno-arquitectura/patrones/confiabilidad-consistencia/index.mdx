@@ -1,21 +1,16 @@
 ---
-title: Patrones de confiabilidad y consistencia
-description: Patrones para entregar efectos confiables y coordinar consistencia y recuperación.
-sidebar_position: 2
+title: "Técnicas y patrones de confiabilidad"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+[Consultar Técnicas y patrones de confiabilidad](/theory/diseno-arquitectura/datos-consistencia/).
 
-# Patrones de confiabilidad y consistencia
-
-Reúne patrones para entregar mensajes y efectos de forma confiable, coordinar procesos y mantener la consistencia entre modelos o servicios.
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Contribuye al atributo de [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) y se relaciona con el principio de [idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/). [Saga](./saga/), [Event Sourcing](./event-sourcing/) y [Materialized View](./materialized-view/) resuelven problemas complementarios de coordinación, historial y lectura; [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/) queda fuera de esta familia, aunque suele implicar consistencia eventual.
+<BrowserOnly>
+  {() => <Redirect to="/theory/diseno-arquitectura/datos-consistencia/" />}
+</BrowserOnly>

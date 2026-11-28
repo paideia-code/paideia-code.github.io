@@ -1,21 +1,17 @@
 ---
 title: Comunicación e integración
-description: Índice de estilos para coordinar componentes mediante solicitudes, eventos, publicaciones y colas.
+description: Entiende solicitudes, eventos y colas, con sus contratos, resultados y fallos parciales.
 sidebar_position: 2
+hide_title: true
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+[Continuar en Mensajería e integración](/theory/diseno-arquitectura/comunicacion-integracion/).
 
-# Comunicación e integración
-
-Reúne estilos de comunicación e integración entre componentes. Ordena primero la coordinación directa y después los mecanismos asíncronos basados en eventos y mensajes.
-
-## Relaciones
-
-Estos estilos afectan confiabilidad, resiliencia y observabilidad. Se apoyan en [idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/), [diseñar para el fallo](/theory/diseno-arquitectura/principios/resiliencia/disenar-para-el-fallo/) y [correlación de operaciones](/theory/diseno-arquitectura/principios/observabilidad/correlacion-de-operaciones/), y se concretan con [patrones de integración y mensajería](/theory/diseno-arquitectura/patrones/integracion-mensajeria/), [Retry](/theory/diseno-arquitectura/patrones/resiliencia/retry/) y [Correlation Identifier](/theory/diseno-arquitectura/patrones/observabilidad/correlation-identifier/).
-
-## Contenido
-
-<SidebarCards />
+<BrowserOnly>{() => <Redirect to="/theory/diseno-arquitectura/comunicacion-integracion/" />}</BrowserOnly>

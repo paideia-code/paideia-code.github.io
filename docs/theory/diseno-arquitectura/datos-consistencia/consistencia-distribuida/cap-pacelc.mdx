@@ -1,0 +1,112 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: concepto
+  design_label: Fundamento
+title: "CAP, PACELC y consistencia eventual"
+description: "Qué se puede garantizar cuando los datos están replicados: consistencia, disponibilidad y latencia, y por qué hay que elegir."
+sidebar_position: 0
+learning_id: design-datos-cap-pacelc
+learning_type: lección
+---
+
+import {briefBank} from './cap-pacelc-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="CAP y PACELC en 30 segundos">
+
+- Con datos replicados, una **partición de red** obliga a elegir: responder con datos posiblemente viejos (**AP**) o negarse a responder (**CP**).
+- **PACELC** añade que, aun sin particiones, hay que elegir entre **latencia** y **consistencia**.
+- La **consistencia eventual** garantiza que las réplicas convergen si dejan de llegar escrituras, no que siempre coincidan.
+
+</KnowledgeBlock>
+
+## El problema
+
+El catálogo de cursos está replicado en dos regiones para que responda rápido en Chile y en México. Un día se corta la red entre ambas durante un minuto. Un profesor de Santiago cambia el precio de un curso y una estudiante en Ciudad de México lo consulta.
+
+La réplica de México puede mostrar el precio anterior o negarse a responder hasta recuperar la conexión. No hay una tercera opción: es la consecuencia de distribuir datos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="CAP y PACELC">
+El **teorema CAP**, conjeturado por Eric Brewer (2000) y demostrado por Gilbert y Lynch (2002), dice que un sistema de datos replicado no puede garantizar a la vez **consistencia** (toda lectura ve la última escritura), **disponibilidad** (toda petición a un nodo sano recibe respuesta) y **tolerancia a particiones** (seguir funcionando si se pierden mensajes entre nodos). Como las particiones ocurren, la elección real es entre C y A **durante una partición**.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  Q{"¿Hay una partición<br/>de red?"}
+  Q -- Sí --> PA["Elegir A: responder<br/>(posible dato viejo)"]
+  Q -- Sí --> PC["Elegir C: rechazar<br/>o esperar"]
+  Q -- "No (Else)" --> EL["Elegir L: responder rápido<br/>desde la réplica cercana"]
+  Q -- "No (Else)" --> EC["Elegir C: coordinar<br/>réplicas antes de responder"]
+```
+
+**PACELC**, propuesto por Daniel Abadi (2010), completa a CAP: *si hay Partición, elegir entre A y C; si no (Else), elegir entre Latencia y Consistencia*. Lo segundo importa más en el día a día, porque las particiones son raras pero cada lectura paga la latencia de coordinar réplicas.
+
+| Sistema (configuración típica) | Con partición | Sin partición | Comentario |
+|---|---|---|---|
+| PostgreSQL con réplica síncrona | C | C | Escribe en ambas antes de confirmar. |
+| PostgreSQL con réplicas asíncronas para lectura | A (en lecturas) | L | Las réplicas pueden ir atrasadas. |
+| DynamoDB, Cassandra (por defecto) | A | L | Configurables por operación. |
+| Spanner, CockroachDB | C | C | Pagan latencia por consenso entre regiones. |
+
+Entre «fuerte» y «eventual» hay modelos intermedios muy útiles: **leer tus propias escrituras** (quien escribe ve su cambio), **lecturas monótonas** (no ver datos más viejos que los ya vistos) y **consistencia causal** (si B depende de A, nadie ve B sin A).
+
+
+
+## Elegir la garantía por operación
+
+No hace falta elegir una sola garantía para todo el sistema. En la plataforma:
+
+| Operación | Garantía | Por qué |
+|---|---|---|
+| Confirmar una inscripción (cupos) | Fuerte | Sobrevender un cupo es inaceptable. Se decide en la réplica principal con una [actualización condicional](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/). |
+| Contador de cupos en el catálogo | Eventual | Un retraso de segundos es tolerable; la inscripción vuelve a comprobar. |
+| Perfil que el estudiante acaba de editar | Leer tus propias escrituras | Si edita su nombre y no lo ve, parece un error. Se lee de la principal durante unos segundos tras escribir. |
+| Recomendaciones | Eventual | Mejor responder rápido con datos de ayer que no responder. |
+| Saldo de créditos en un pago | Fuerte | Cobrar dos veces o dejar saldo negativo afecta dinero. |
+
+Muchas bases permiten elegir por operación: DynamoDB con `ConsistentRead`, Cassandra con niveles como `QUORUM` o `ONE`, MongoDB con *read concern* y *write concern*.
+
+## Cómo decidir
+
+| Si el dato… | Suele convenir… |
+|---|---|
+| Protege una invariante de negocio (cupos, saldo, stock). | Consistencia fuerte en la escritura que la decide. |
+| Se muestra como referencia y se vuelve a comprobar después. | Consistencia eventual y menor latencia. |
+| Lo acaba de cambiar el mismo usuario. | Leer tus propias escrituras o lecturas monótonas. |
+
+## Errores comunes
+
+- **Pensar que se elige «2 de 3»** en todo momento: la elección C/A solo aparece durante una partición.
+- **Decir «eventual» sin acotar**: ¿cuánto tarda en converger y qué ve el usuario mientras?
+- **Una sola garantía para todo**, pagando latencia donde no hace falta o arriesgando invariantes donde sí.
+- **Confundir la C de CAP con la de ACID**: CAP habla de réplicas, ACID de invariantes de una transacción.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de CAP y PACELC">
+Más consistencia significa más **coordinación**: más latencia y, durante fallos, menos disponibilidad. Menos consistencia da **rapidez y disponibilidad**, a cambio de que la aplicación tolere y explique datos desactualizados.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se aplica en:** [replicación](/theory/diseno-arquitectura/tecnicas/disponibilidad/replicacion/) y [particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/).
+- **Motiva:** [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/), [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/) y [vistas materializadas](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/materialized-view/).
+- **Protege:** las [invariantes](/theory/diseno-arquitectura/principios/confiabilidad/preservar-invariantes/).
+- **Atributos en tensión:** [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/), [disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/) y [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Seth Gilbert y Nancy Lynch, «Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services», *ACM SIGACT News*, 2002.
+- [Daniel Abadi — Consistency Tradeoffs in Modern Distributed Database System Design (PACELC)](https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf), IEEE Computer, 2012.
+- [Eric Brewer — CAP Twelve Years Later](https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/).
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulos 5 y 9.

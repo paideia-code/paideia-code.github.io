@@ -1,0 +1,65 @@
+---
+title: Rust
+description: Lenguaje compilado orientado a seguridad de memoria, rendimiento y concurrencia.
+sidebar_position: 12
+slug: /tecnologias/lenguajes/rust
+---
+
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Rust en 30 segundos">
+
+- **Rust** es un lenguaje de sistemas compilado que garantiza seguridad de memoria **sin recolector de basura**, mediante reglas de **propiedad** y **préstamo** comprobadas al compilar.
+- Elimina en compilación los accesos a memoria liberada y las condiciones de carrera de datos.
+- Su curva de aprendizaje es alta; a cambio ofrece rendimiento de C/C++ con muchas menos clases de errores.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Rust">
+
+**Rust** es un lenguaje de propósito general orientado a la fiabilidad y el rendimiento. Cada valor tiene un único **propietario**; al salir este de su ámbito, el valor se libera. Las referencias prestadas no pueden sobrevivir al valor ni permitir escrituras simultáneas.
+
+</KnowledgeBlock>
+
+## Características clave
+
+| Rasgo | En Rust |
+|---|---|
+| Ejecución | compilación anticipada (LLVM) |
+| Memoria | propiedad y préstamos, sin recolector |
+| Tipos | estáticos, inferencia, traits, genéricos sin coste |
+| Errores | `Result<T, E>` y `Option<T>`, operador `?` |
+| Concurrencia | `Send` y `Sync` garantizan uso seguro entre hilos; async |
+| Herramientas | `cargo`, `rustfmt`, `clippy` |
+
+```rust
+fn promedio(notas: &[f64]) -> Option<f64> {
+    if notas.is_empty() { return None; }
+    Some(notas.iter().sum::<f64>() / notas.len() as f64)
+}
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un procesador de registros de alto volumen">
+
+Un componente que analiza 2 TB diarios de registros de acceso necesita rendimiento predecible y poca memoria. Rust lo ofrece sin pausas de recolector y sin los errores de memoria típicos de C. Para un CRUD administrativo, ese esfuerzo extra rara vez compensa.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Pelear con el verificador de préstamos clonando todo en lugar de rediseñar la propiedad de los datos.
+- Abusar de `unwrap()` en código de producción.
+
+## Relaciones
+
+- **Memoria:** [Memoria](/theory/fundamentos/sistemas/memoria/).
+- **Errores:** [Errores como valores](/theory/programacion-lenguajes/errores-excepciones/errores-como-valores/).
+
+## Fuentes
+
+- [The Rust Programming Language](https://doc.rust-lang.org/book/).
+- [Rust — Documentation](https://www.rust-lang.org/learn).

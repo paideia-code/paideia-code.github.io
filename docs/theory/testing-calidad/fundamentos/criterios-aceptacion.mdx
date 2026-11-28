@@ -3,9 +3,61 @@ title: Criterios de aceptación
 description: Condiciones observables que determinan si una necesidad está satisfecha.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Criterios de aceptación
+<ContentMeta area="Testing y calidad" level="básico" type="concepto" />
 
-Los criterios de aceptación convierten una necesidad en condiciones comprobables para una entrega.
+<KnowledgeBlock kind="summary" title="Criterios de aceptación en 30 segundos">
 
+- Los **criterios de aceptación** son condiciones concretas y observables que una funcionalidad debe cumplir para considerarse terminada.
+- Deben ser **comprobables**: cualquiera del equipo puede decidir si se cumplen sin interpretar.
+- Escritos como ejemplos (Dado, Cuando, Entonces), sirven a la vez de especificación y de base para las pruebas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Criterios de aceptación">
+
+Un **criterio de aceptación** expresa, desde el punto de vista del usuario o del negocio, un resultado esperado en una situación definida. Delimita el alcance de una historia o requisito.
+
+</KnowledgeBlock>
+
+## De vago a comprobable
+
+| Vago | Comprobable |
+|---|---|
+| «La inscripción debe ser rápida» | «El 95 % de las inscripciones se confirman en menos de 1 segundo» |
+| «Validar prerrequisitos» | «Si falta un prerrequisito, se rechaza la inscripción y se indica cuál» |
+| «Avisar al estudiante» | «Se envía un correo de confirmación en menos de 5 minutos» |
+
+```gherkin
+Escenario: Inscripción sin cupos
+  Dado que el curso Redes tiene 30 cupos y 30 inscritos
+  Cuando Ana intenta inscribirse
+  Entonces la inscripción se rechaza con el motivo "sin cupos"
+  Y se le ofrecen las secciones con cupos disponibles
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una historia que nunca termina">
+
+La historia «Como estudiante quiero ver mis notas» lleva tres iteraciones reabriéndose: falta el promedio, faltan las notas parciales, falta el estado de las pendientes. Acordar antes los criterios («muestra cada evaluación con su ponderación, el promedio parcial y las evaluaciones sin nota como pendientes») habría cerrado el alcance.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Criterios que describen la implementación («usar una tabla con paginación») en lugar del resultado.
+- Términos no medibles: rápido, intuitivo, robusto.
+
+## Relaciones
+
+- **Práctica:** [BDD](/theory/testing-calidad/practicas/bdd/).
+- **Proceso:** [Refinamiento](/theory/metodologias-practicas/colaboracion/refinamiento/).
+- **Tipo de prueba:** [Pruebas funcionales](/theory/testing-calidad/tipos-pruebas/funcionales/).
+
+## Fuentes
+
+- Gojko Adzic, *Specification by Example*, Manning, 2011.
+- [Cucumber — Gherkin Reference](https://cucumber.io/docs/gherkin/reference/).

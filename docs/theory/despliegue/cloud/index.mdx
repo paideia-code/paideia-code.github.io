@@ -1,20 +1,33 @@
 ---
 title: Cloud
-description: Conceptos provider-neutrales de cloud computing y relación con los proveedores documentados.
-sidebar_position: 1
+description: Conceptos comunes de computación en la nube y proveedores cloud, incluido el recorrido de AWS.
+sidebar_position: 8
 slug: /nube/
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Cloud
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Cloud"
+  description="Conceptos comunes de computación en la nube y proveedores cloud, incluido el recorrido de AWS."
+/>
 
-Cloud aporta capacidades de infraestructura y servicios para desplegar y operar sistemas; no sustituye las decisiones de diseño y arquitectura. Esta subsección presenta conceptos comunes a distintos proveedores.
+<ContentMeta area="Despliegue y operación" type="índice" />
 
+La **computación en la nube** ofrece cómputo, almacenamiento, red y servicios gestionados bajo demanda, a través de una API y pagando por uso. Cambia dónde está la infraestructura, pero sobre todo cambia **cómo** se decide: la capacidad se crea en minutos, el coste se vuelve variable y parte de la responsabilidad pasa al proveedor.
 
-Los proveedores concretos se enlazan desde [Tecnologías > Proveedores cloud](/theory/tecnologias/plataformas/). La [guía de AWS](/theory/nube/aws/) conserva su URL pública y concentra el recorrido específico de esa plataforma.
+Las páginas generales explican los conceptos comunes a cualquier proveedor; la [guía de AWS](/theory/nube/aws/) los aplica en detalle con un recorrido completo.
 
-## Contenido
+## Temas
 
-<SidebarCards />
+| Tema | Qué estudia |
+|---|---|
+| [Modelos de servicio](/theory/despliegue/cloud/modelos-servicio/) | Formas de consumir capacidades cloud según el nivel de gestión delegado. |
+| [Responsabilidad compartida](/theory/despliegue/cloud/responsabilidad-compartida/) | Distribución de responsabilidades de seguridad y operación entre proveedor y cliente. |
+| [Regiones y zonas](/theory/despliegue/cloud/regiones-zonas/) | Unidades geográficas y de disponibilidad para distribuir recursos cloud. |
+| [Elasticidad](/theory/despliegue/cloud/elasticidad/) | Ajuste de capacidad ante variaciones de demanda. |
+| [Costes en la nube](/theory/despliegue/cloud/costes-cloud/) | Principios para estimar, asignar y controlar el coste de capacidades cloud. |
+| [Proveedores cloud →](/theory/tecnologias/plataformas/) | Proveedores cloud concretos y sus servicios para implementar y desplegar sistemas. |
+

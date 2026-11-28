@@ -3,9 +3,61 @@ title: TDD
 description: Desarrollo guiado por pruebas automatizadas.
 sidebar_position: 1
 ---
-<UnderConstruction />
 
-# TDD
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-TDD alterna una prueba fallida, una implementación mínima y una mejora del diseño.
+<KnowledgeBlock kind="summary" title="TDD en 30 segundos">
 
+- **TDD** es escribir primero una prueba que falla, luego el código mínimo para que pase y después refactorizar: el ciclo **rojo, verde, refactor**.
+- Produce código con pruebas desde el inicio y diseños más fáciles de probar, porque obliga a pensar la interfaz antes de la implementación.
+- No es escribir todas las pruebas antes: es avanzar en pasos muy pequeños con feedback continuo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="TDD">
+
+El **desarrollo guiado por pruebas** (*Test-Driven Development*) es una disciplina, formulada por Kent Beck, en la que cada pequeño incremento de funcionalidad empieza por una prueba automatizada que lo especifica.
+
+</KnowledgeBlock>
+
+## El ciclo
+
+```mermaid
+flowchart LR
+  R[Rojo: escribe una prueba que falla] --> V[Verde: código mínimo para pasar]
+  V --> F[Refactor: mejora sin cambiar comportamiento]
+  F --> R
+```
+
+1. Escribe una prueba para el siguiente comportamiento pequeño y comprueba que **falla** por la razón esperada.
+2. Escribe el código más simple que la haga pasar.
+3. Mejora nombres, elimina duplicación y simplifica con todas las pruebas en verde.
+
+Encaja muy bien con reglas de negocio y algoritmos; es menos natural para interfaces visuales o código exploratorio.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El cálculo de la nota final">
+
+Primera prueba: «sin evaluaciones, la nota final es pendiente». Pasa con un `return PENDIENTE`. Segunda: «con una evaluación de 6,0 al 100 %, la nota es 6,0». Tercera: ponderaciones. Cuarta: redondeo a un decimal. Cada paso añade un comportamiento y deja una prueba que lo protege.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Pasos demasiado grandes que tardan horas en volver a verde.
+- Saltarse el refactor.
+- No ver fallar la prueba primero (puede que nunca falle).
+
+## Relaciones
+
+- **Variante orientada al negocio:** [BDD](/theory/testing-calidad/practicas/bdd/).
+- **Refactorizar:** [Refactorización](/theory/diseno-arquitectura/tecnicas/mantenibilidad/refactorizacion/).
+- **Práctica de XP:** [Extreme Programming](/theory/metodologias-practicas/procesos/extreme-programming/).
+
+## Fuentes
+
+- Kent Beck, *Test-Driven Development: By Example*, Addison-Wesley, 2002.
+- [Martin Fowler — Test Driven Development](https://martinfowler.com/bliki/TestDrivenDevelopment.html).

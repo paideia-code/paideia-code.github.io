@@ -1,0 +1,59 @@
+---
+title: IP y direccionamiento
+description: Protocolo que entrega paquetes entre redes mediante direcciones y encaminamiento.
+sidebar_position: 2
+slug: /datos-comunicacion/redes-protocolos/ip
+---
+
+<ContentMeta area="Redes y comunicación" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="IP y direccionamiento en 30 segundos">
+
+- **IP** entrega paquetes de una máquina a otra a través de varias redes, saltando de router en router.
+- Es un servicio de **mejor esfuerzo**: los paquetes pueden perderse, duplicarse o llegar desordenados.
+- Las direcciones se agrupan en **subredes** (notación CIDR, como `10.0.1.0/24`); IPv4 escasea y por eso existen NAT e IPv6.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="IP y direccionamiento">
+
+El **Protocolo de Internet** (IP) define el formato de los paquetes y las direcciones, y cómo se encaminan entre redes. Cada router decide el siguiente salto mirando la dirección de destino en su tabla de rutas.
+
+</KnowledgeBlock>
+
+## Direcciones y subredes
+
+- **IPv4:** 32 bits, como `192.168.1.20`. **IPv6:** 128 bits, como `2001:db8::1`.
+- **CIDR:** `10.0.1.0/24` indica que los primeros 24 bits identifican la red; quedan 8 bits para equipos (256 direcciones, 254 utilizables en una red tradicional).
+- **Rangos privados** (RFC 1918): `10.0.0.0/8`, `172.16.0.0/12` y `192.168.0.0/16`; no se encaminan en Internet.
+- **NAT:** traduce direcciones privadas a una pública compartida al salir a Internet.
+- **ICMP:** mensajes de control y error; lo usan `ping` y `traceroute`.
+
+Un paquete demasiado grande para un enlace se fragmenta (IPv4) o se rechaza; problemas de **MTU** explican conexiones que se abren pero se cuelgan al enviar datos grandes.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Diseñar las subredes de un entorno">
+
+Para la plataforma se reserva `10.20.0.0/16` y se divide en `/24`: `10.20.1.0/24` para balanceadores públicos, `10.20.10.0/24` para la aplicación y `10.20.20.0/24` para bases de datos. Las reglas de red permiten que la aplicación hable con la base de datos, pero no que Internet llegue a la subred de datos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Elegir rangos que se solapan con los de otra red que habrá que conectar (VPN, otra cuenta cloud).
+- Bloquear todo ICMP y romper el descubrimiento de MTU.
+- Usar direcciones IP fijas en la configuración cuando existe un nombre DNS.
+
+## Relaciones
+
+- **Capa superior:** [TCP](/theory/datos-comunicacion/redes-protocolos/tcp/) y [UDP](/theory/datos-comunicacion/redes-protocolos/udp/).
+- **Nombres:** [DNS](/theory/datos-comunicacion/redes-protocolos/dns/).
+- **En despliegue:** [Redes privadas](/theory/despliegue/redes/redes-privadas/).
+
+## Fuentes
+
+- [RFC 791 — Internet Protocol](https://www.rfc-editor.org/rfc/rfc791), [RFC 8200 — IPv6](https://www.rfc-editor.org/rfc/rfc8200).
+- [RFC 1918 — Address Allocation for Private Internets](https://www.rfc-editor.org/rfc/rfc1918).

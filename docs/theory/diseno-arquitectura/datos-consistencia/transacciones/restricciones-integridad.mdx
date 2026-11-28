@@ -1,0 +1,109 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad
+title: "Restricciones de integridad"
+description: "Declarar en la base de datos las reglas que nunca deben romperse, para que se cumplan aunque falle el código."
+sidebar_position: 3
+learning_id: design-tecnicas-confiabilidad-restricciones-integridad
+learning_type: técnica
+---
+
+import {briefBank} from './restricciones-integridad-questions';
+import {constraintsExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Restricciones de integridad en 30 segundos">
+
+- Una **restricción** es una regla que la base de datos hace cumplir siempre: clave única, clave foránea, `CHECK`, `NOT NULL`.
+- Protege los datos aunque haya errores, concurrencia o varias aplicaciones escribiendo.
+- La aplicación valida para dar buenos mensajes; la base de datos garantiza.
+
+</KnowledgeBlock>
+
+## El problema
+
+El código de inscripción comprueba «si Ana no está inscrita, insertar». Funciona en las pruebas. En producción, Ana pulsa dos veces el botón y dos peticiones pasan la comprobación a la vez: ahora Ana tiene dos inscripciones, dos certificados y la factura se duplica. Ninguna revisión de código lo detectó porque el error solo aparece con concurrencia.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Restricciones de integridad">
+Las **restricciones de integridad** son reglas declaradas en el esquema de la base de datos. El motor las verifica en cada escritura y rechaza las que las incumplen, sin importar qué aplicación escriba ni en qué orden lleguen las operaciones.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  A[Petición 1] --> C{"¿Existe<br/>(ana, ds-101)?"}
+  B[Petición 2] --> C
+  C -- "no (ambas)" --> I1[INSERT]
+  C -- "no (ambas)" --> I2[INSERT]
+  I1 --> DB[("UNIQUE (estudiante, curso)")]
+  I2 --> DB
+  DB -->|acepta| OK[Una inscripción]
+  DB -->|rechaza| KO[Error de clave duplicada]
+```
+
+| Restricción | Qué garantiza | Ejemplo en la plataforma |
+|---|---|---|
+| `PRIMARY KEY` / `UNIQUE` | No hay dos filas con el mismo valor. | Un estudiante no se inscribe dos veces en el mismo curso. |
+| `FOREIGN KEY` | La referencia apunta a algo que existe. | Una inscripción siempre es de un curso existente. |
+| `CHECK` | El valor cumple una condición. | `cupos >= 0`, `nota BETWEEN 1 AND 7`. |
+| `NOT NULL` | El dato siempre está. | Toda inscripción tiene fecha. |
+| `EXCLUDE` (PostgreSQL) | Dos filas no se solapan. | Un profesor no tiene dos clases en vivo a la misma hora. |
+
+La validación en la aplicación sigue siendo útil: da mensajes claros y evita viajes innecesarios a la base. Pero solo la restricción **garantiza** la regla frente a concurrencia, errores o un script de migración que se salta la aplicación.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Declarar las reglas y traducir el rechazo a un error de negocio"
+  java={constraintsExample.java}
+  typescript={constraintsExample.typescript}
+/>
+
+Nombrar las restricciones (`inscripcion_unica`) permite traducir el error técnico a uno de negocio que la interfaz puede explicar: «Ya estás inscrito en este curso». La comprobación previa en la aplicación puede quedarse para dar una respuesta rápida, pero ya no es la única defensa.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| La regla debe cumplirse siempre, sin excepciones. | La regla depende de datos de otro sistema o servicio. |
+| Varias aplicaciones, procesos o scripts escriben en la misma base. | La regla cambia a menudo o depende del contexto (mejor en el código del dominio). |
+| Hay riesgo de concurrencia (dobles clics, reintentos). | Validarla en la base sería muy costoso (consultas complejas en cada escritura). |
+
+## Errores comunes
+
+- **Confiar solo en la validación del código**, que falla con concurrencia.
+- **Restricciones sin nombre**, cuyos errores no se pueden traducir.
+- **Mostrar el error técnico al usuario** («duplicate key value violates…»).
+- **Desactivar restricciones para «arreglar» datos** y no volver a activarlas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Restricciones de integridad">
+Ganamos **garantías que no dependen del código**: los datos quedan protegidos frente a errores y concurrencia. Pagamos con reglas repartidas entre el esquema y el dominio, y con migraciones más cuidadosas cuando la regla cambia.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa:** [transacciones](/theory/diseno-arquitectura/tecnicas/confiabilidad/transacciones/) y [control de concurrencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/control-concurrencia/).
+- **Base de:** [deduplicación](/theory/diseno-arquitectura/tecnicas/confiabilidad/deduplicacion/) e [idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/).
+- **Protege:** las [invariantes](/theory/diseno-arquitectura/principios/confiabilidad/preservar-invariantes/).
+- **Se complementa con:** la [validación en los límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/), que da mensajes claros.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [PostgreSQL — restricciones](https://www.postgresql.org/docs/current/ddl-constraints.html).
+- [PostgreSQL — códigos de error](https://www.postgresql.org/docs/current/errcodes-appendix.html).

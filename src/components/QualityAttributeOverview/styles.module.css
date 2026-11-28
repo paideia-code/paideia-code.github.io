@@ -1,0 +1,150 @@
+.overview {
+  margin-block: 1.5rem 2rem;
+  min-width: 0;
+}
+
+.anchor {
+  display: block;
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.1rem;
+  border: 1px solid var(--pc-border);
+  border-radius: var(--ifm-global-radius);
+  background: var(--pc-surface);
+}
+
+.controls label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.controls input,
+.controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--pc-border);
+  border-radius: var(--ifm-global-radius);
+  color: var(--pc-text);
+  background: var(--pc-bg);
+  font: inherit;
+  font-weight: 400;
+}
+
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block: 1rem 1.5rem;
+  font-size: 0.95rem;
+}
+
+.context span {
+  color: var(--pc-text-muted);
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.group {
+  min-width: 0;
+  border-top: 3px solid var(--pc-primary);
+  padding-top: 0.9rem;
+}
+
+.wideGroup {
+  grid-column: 1 / -1;
+}
+
+.wideGroup .entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.5rem;
+}
+
+.group h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 0.3rem;
+  font-size: 1.2rem;
+}
+
+.group h3 span {
+  color: var(--pc-text-muted);
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.description,
+.empty {
+  color: var(--pc-text-muted);
+  font-size: 0.9rem;
+}
+
+.entries {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.entries li {
+  padding-block: 0.85rem;
+  border-top: 1px solid var(--pc-border);
+  overflow-wrap: anywhere;
+}
+
+.entries a {
+  font-weight: 600;
+}
+
+.entries p {
+  margin: 0.35rem 0 0;
+  color: var(--pc-text-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.book {
+  display: inline-block;
+  margin-left: 0.5rem;
+  color: var(--pc-text-muted);
+  font-size: 0.75rem;
+}
+
+.kind {
+  display: inline-block;
+  margin-left: 0.5rem;
+  color: var(--pc-text-muted);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .wideGroup .entries {
+    grid-template-columns: 1fr;
+  }
+
+  .groups {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+}

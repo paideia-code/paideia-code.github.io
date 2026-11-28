@@ -1,0 +1,60 @@
+---
+title: Scheduling
+description: Planificación de la ejecución de procesos e hilos.
+sidebar_position: 5
+slug: /fundamentos/sistemas/scheduling
+---
+
+<ContentMeta area="Sistemas operativos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Scheduling en 30 segundos">
+
+- El **planificador** decide qué hilo listo usa cada núcleo y durante cuánto tiempo.
+- Busca equilibrar **rendimiento** (trabajo total), **latencia** (respuesta rápida a tareas interactivas) y **equidad**.
+- Cada cambio de hilo es un **cambio de contexto**: tiene coste y, si es excesivo, reduce el trabajo útil.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Scheduling">
+
+El **scheduling** (planificación) es la política con la que el sistema operativo reparte el tiempo de CPU entre hilos listos. Los sistemas actuales son **expropiativos**: pueden quitar la CPU a un hilo cuando se agota su turno.
+
+</KnowledgeBlock>
+
+## Políticas clásicas
+
+| Política | Idea | Ventaja | Problema |
+|---|---|---|---|
+| FIFO | por orden de llegada | simple | una tarea larga bloquea a las cortas |
+| Shortest Job First | la más corta primero | minimiza la espera media | hay que conocer la duración |
+| Round Robin | turnos fijos rotatorios | buena respuesta | muchos cambios de contexto si el turno es corto |
+| Prioridades | la más prioritaria primero | control | inanición de las de baja prioridad |
+| CFS / EEVDF (Linux) | reparto proporcional del tiempo | equidad | ajuste complejo |
+
+Los contenedores limitan CPU con *cgroups*: un límite de 0,5 CPU significa que el proceso puede usar medio núcleo por periodo; si lo supera, se le **estrangula** (*throttling*) hasta el siguiente periodo, lo que se ve como picos de latencia.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Latencia que sube sin que suba el uso medio de CPU">
+
+Un servicio con límite de 1 CPU muestra un uso medio del 40 %, pero su p99 salta a 300 ms. Las métricas de *throttling* revelan que, en ráfagas, sus 8 hilos consumen el cupo del periodo en pocos milisegundos y quedan detenidos el resto. Subir el límite o reducir el paralelismo interno elimina los picos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Mirar solo el uso **medio** de CPU e ignorar el estrangulamiento.
+- Más hilos que núcleos para trabajo intensivo en CPU: solo añaden cambios de contexto.
+- Dar prioridad máxima a tareas de fondo y dejar sin CPU a las interactivas.
+
+## Relaciones
+
+- **Planifica:** [Procesos](/theory/fundamentos/sistemas/procesos/) e [Hilos](/theory/fundamentos/sistemas/hilos/).
+- **En orquestación:** [Scheduling](/theory/despliegue/orquestacion/scheduling/) de contenedores en nodos.
+
+## Fuentes
+
+- Arpaci-Dusseau, [*Operating Systems: Three Easy Pieces*](https://pages.cs.wisc.edu/~remzi/OSTEP/), capítulos 7 a 10.
+- [Linux kernel — CFS Scheduler](https://docs.kernel.org/scheduler/sched-design-CFS.html).

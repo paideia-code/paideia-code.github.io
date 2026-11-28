@@ -1,0 +1,59 @@
+---
+title: UDP
+description: Protocolo de transporte simple sin conexión.
+sidebar_position: 4
+slug: /datos-comunicacion/redes-protocolos/udp
+---
+
+<ContentMeta area="Redes y comunicación" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="UDP en 30 segundos">
+
+- **UDP** envía datagramas independientes sin conexión, sin confirmación y sin orden garantizado.
+- Añade casi nada sobre IP (puertos y una suma de verificación), por eso tiene muy poca sobrecarga y latencia.
+- Lo usan DNS, streaming en tiempo real, juegos, VoIP y QUIC, la base de HTTP/3.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="UDP">
+
+El **User Datagram Protocol** es un protocolo de transporte mínimo: entrega cada mensaje por separado, completo o no lo entrega. Fiabilidad, orden y control de congestión, si se necesitan, los implementa la aplicación.
+
+</KnowledgeBlock>
+
+## TCP frente a UDP
+
+| | TCP | UDP |
+|---|---|---|
+| Conexión | sí (saludo inicial) | no |
+| Entrega | fiable y ordenada | puede perder, duplicar o desordenar |
+| Unidad | flujo de bytes | datagramas con límites |
+| Control de congestión | sí | no (lo pone la aplicación) |
+| Uso típico | web, APIs, bases de datos | DNS, voz, vídeo en vivo, juegos, QUIC |
+
+En voz o vídeo en directo, un paquete que llega tarde ya no sirve: es mejor perderlo que esperar su retransmisión. **QUIC** construye sobre UDP un transporte fiable y cifrado con menos latencia de inicio que TCP más TLS.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Métricas enviadas por UDP">
+
+Un agente de métricas envía contadores por UDP al colector. Si se pierde un paquete, se pierde un punto de una serie de miles: aceptable a cambio de que la aplicación nunca espere al colector. Para registros de auditoría, que no pueden perderse, ese mismo canal sería inaceptable.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Enviar datos que no pueden perderse por UDP sin añadir confirmaciones.
+- Datagramas mayores que la MTU, que se fragmentan y se pierden con más facilidad.
+
+## Relaciones
+
+- **Alternativa fiable:** [TCP](/theory/datos-comunicacion/redes-protocolos/tcp/).
+- **Lo usa:** [DNS](/theory/datos-comunicacion/redes-protocolos/dns/) y HTTP/3 en [HTTP](/theory/datos-comunicacion/redes-protocolos/http/).
+
+## Fuentes
+
+- [RFC 768 — User Datagram Protocol](https://www.rfc-editor.org/rfc/rfc768).
+- [RFC 9000 — QUIC](https://www.rfc-editor.org/rfc/rfc9000).

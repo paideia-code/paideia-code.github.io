@@ -3,9 +3,65 @@ title: Error frente a excepción
 description: Distinción entre una condición fallida y el mecanismo que altera el flujo.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Error frente a excepción
+<ContentMeta area="Programación y lenguajes" level="básico" type="concepto" />
 
-Un error describe una condición no deseada; una excepción es un mecanismo del lenguaje para señalarla y transferir el control.
+<KnowledgeBlock kind="summary" title="Error frente a excepción en 30 segundos">
 
+- Un **error** es la situación (algo salió mal); una **excepción** es uno de los mecanismos para señalarla, que interrumpe el flujo normal y salta al manejador más cercano.
+- La otra gran forma es devolver el error como **valor** (`Result`, `error` en Go).
+- En Java, `Error` (como `OutOfMemoryError`) indica problemas graves de la JVM que no deben capturarse, frente a `Exception`.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Error frente a excepción">
+
+Una **excepción** es un objeto que se lanza (`throw`) para indicar una condición anómala y que recorre la pila de llamadas hasta encontrar un bloque que la capture (`catch`). Si nadie la captura, el hilo o el programa termina.
+
+</KnowledgeBlock>
+
+## Jerarquía en Java
+
+| Tipo | Ejemplos | ¿Capturar? |
+|---|---|---|
+| `Error` | `OutOfMemoryError`, `StackOverflowError` | no; el proceso está en mal estado |
+| Excepción verificada (`Exception`) | `IOException`, `SQLException` | obligatorio declararla o capturarla |
+| Excepción no verificada (`RuntimeException`) | `IllegalArgumentException`, `NullPointerException` | opcional |
+
+```java
+try {
+  certificados.emitir(estudianteId);
+} catch (EstudianteNoEncontrado e) {
+  return ResponseEntity.notFound().build();
+} finally {
+  metricas.contar("certificado.intento");
+}
+```
+
+En JavaScript y Python, cualquier valor u objeto puede lanzarse y ninguna excepción es verificada.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una excepción que se traga">
+
+Un bloque `catch (Exception e) {}` vacío alrededor del envío de correo hace que, cuando el servidor SMTP cambia de contraseña, durante una semana nadie reciba confirmaciones y no aparezca nada en los logs. Capturar solo lo que se sabe manejar, y registrar o propagar el resto, lo habría hecho visible en minutos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Capturas vacías o genéricas que ocultan el problema.
+- Usar excepciones para el control de flujo normal (por ejemplo, para salir de un bucle).
+- Perder la causa original al relanzar (`throw new X()` sin pasar `e`).
+
+## Relaciones
+
+- **Alternativa:** [Errores como valores](/theory/programacion-lenguajes/errores-excepciones/errores-como-valores/).
+- **Recorrido del error:** [Propagación de errores](/theory/programacion-lenguajes/errores-excepciones/propagacion/).
+
+## Fuentes
+
+- [Java Tutorials — Exceptions](https://docs.oracle.com/javase/tutorial/essential/exceptions/).
+- Joshua Bloch, *Effective Java*, 3.ª ed., Addison-Wesley, 2018, capítulo 10.

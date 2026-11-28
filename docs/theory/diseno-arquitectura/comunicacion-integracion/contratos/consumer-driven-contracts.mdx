@@ -1,0 +1,110 @@
+---
+title: Consumer-Driven Contracts
+description: "Que cada consumidor exprese en una prueba lo que espera de una API, y que el proveedor verifique esas expectativas antes de desplegar."
+sidebar_position: 2
+learning_id: design-tecnicas-patrones-interoperabilidad-consumer-driven-contracts
+learning_type: patrón
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts
+---
+
+import {briefBank} from './consumer-driven-contracts-questions';
+import {cdcExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Consumer-Driven Contracts en 30 segundos">
+
+- Cada consumidor escribe un **contrato**: qué peticiones hace y qué partes de la respuesta usa.
+- El proveedor ejecuta **todos los contratos** de sus consumidores en su integración continua.
+- Si un cambio rompe a algún consumidor, el proveedor lo sabe **antes** de desplegar, no después.
+
+</KnowledgeBlock>
+
+## El problema
+
+El equipo de pagos quiere simplificar su API. No sabe qué campos usa cada uno de sus seis consumidores, así que no se atreve a quitar nada. Y cuando se atreve, se entera de los problemas por una alerta en producción. Las pruebas de extremo a extremo con todos los servicios levantados son lentas y fallan por motivos ajenos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Consumer-Driven Contracts">
+En los **Consumer-Driven Contracts**, descritos por Ian Robinson, las expectativas de cada consumidor se capturan como contratos ejecutables. El proveedor los verifica contra su implementación real. El conjunto de contratos dice exactamente qué partes de la API se usan y cuáles se pueden cambiar con seguridad.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant C as Consumidor (Inscripciones)
+  participant BR as Pact Broker
+  participant P as Proveedor (Pagos)
+  C->>C: prueba contra un mock generado del contrato
+  C->>BR: publica contrato v1.4
+  P->>BR: descarga contratos de todos los consumidores
+  P->>P: verifica contra la API real
+  P->>BR: publica resultado
+  Note over C,P: can-i-deploy: ¿son compatibles las versiones a desplegar?
+```
+
+El flujo con **Pact**, la herramienta más usada:
+
+1. El consumidor escribe una prueba que describe la interacción («al pedir `GET /pagos/123`, espero un 200 con `estado` y `monto`»). Pact levanta un servidor falso que responde eso y graba el contrato.
+2. El contrato se publica en un *broker*.
+3. El proveedor ejecuta los contratos contra su API real, preparando los estados necesarios («existe el pago 123»).
+4. Antes de desplegar cualquiera de los dos, `can-i-deploy` comprueba que la versión a desplegar sea compatible con las que están en producción.
+
+El contrato solo incluye **lo que el consumidor usa**, no toda la respuesta. Así el proveedor sabe que puede cambiar todo lo demás.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="El consumidor define el contrato; el proveedor lo verifica"
+  java={cdcExample.java}
+  typescript={cdcExample.typescript}
+/>
+
+Con los contratos de los seis consumidores en el broker, el equipo de pagos puede ver qué campos usa cada uno. Si un cambio rompe a alguien, la verificación falla en su propia integración continua, con el nombre del consumidor afectado.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varios equipos consumen tus APIs o eventos y se despliegan por separado. | Un solo equipo controla productor y consumidor y los despliega juntos. |
+| Las pruebas de extremo a extremo son lentas o frágiles. | La API es pública con consumidores desconocidos: usa versionado y pruebas de esquema. |
+| Quieres saber qué partes de tu API se usan realmente. | El equipo consumidor no mantendrá sus contratos. |
+
+## Errores comunes
+
+- **Contratos que copian toda la respuesta** en vez de solo lo que se usa.
+- **Probar lógica de negocio** del proveedor con contratos, en vez de la forma de la interacción.
+- **No usar `can-i-deploy`**, desplegando sin comprobar compatibilidad.
+- **Estados del proveedor frágiles** que dependen de datos compartidos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Consumer-Driven Contracts">
+Ganamos **despliegues independientes con confianza** y visibilidad sobre qué se usa. Pagamos con una herramienta y un broker más, y con disciplina entre equipos para mantener los contratos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Protege la:** [evolución de contratos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/).
+- **Se complementa con:** [Tolerant Reader](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/tolerant-reader/).
+- **Es una:** [fitness function](/theory/diseno-arquitectura/decisiones/fitness-functions/) de interoperabilidad.
+- **Se usa en relaciones:** [Customer-Supplier](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Ian Robinson — Consumer-Driven Contracts](https://martinfowler.com/articles/consumerDrivenContracts.html).
+- [Pact — documentación](https://docs.pact.io/).
+- [Spring Cloud Contract](https://spring.io/projects/spring-cloud-contract).

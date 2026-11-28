@@ -3,7 +3,57 @@ title: Observabilidad operativa
 description: Señales y prácticas para entender el estado y comportamiento de un sistema.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-La observabilidad operativa relaciona métricas, logs y trazas con preguntas sobre el comportamiento del sistema.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Observabilidad operativa en 30 segundos">
+
+- La **observabilidad operativa** es la capacidad de entender qué ocurre en producción a partir de sus **métricas**, **registros** y **trazas**.
+- En el día a día se apoya en **paneles** por servicio (tráfico, errores, latencia, saturación) y en la correlación entre señales.
+- Debe estar lista **antes** de un incidente: durante uno no hay tiempo para añadir instrumentación.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Observabilidad operativa">
+
+La **observabilidad operativa** es la práctica de recoger, almacenar y consultar la telemetría de un sistema en producción para vigilar su salud, diagnosticar problemas y verificar cambios.
+
+</KnowledgeBlock>
+
+## Señales
+
+| Señal | Responde a | Herramientas habituales |
+|---|---|---|
+| Métricas | ¿cuánto? ¿con qué tendencia? | Prometheus, CloudWatch |
+| Registros | ¿qué pasó exactamente? | Loki, Elasticsearch, CloudWatch Logs |
+| Trazas | ¿dónde se fue el tiempo en una petición? | OpenTelemetry, Jaeger, X-Ray |
+| Eventos de cambio | ¿qué cambió justo antes? | marcas de despliegue en los paneles |
+
+Las **cuatro señales doradas** de Google SRE son un buen panel inicial para cada servicio: latencia, tráfico, errores y saturación. Marcar los despliegues en las gráficas responde enseguida a la pregunta «¿empezó con el último cambio?».
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Diagnosticar en 5 minutos">
+
+Sube la latencia de la inscripción. El panel muestra que coincide con un despliegue; la traza de una petición lenta indica que el tiempo se va en una consulta nueva; el registro de esa consulta muestra que no usa el índice. Con las tres señales correlacionadas por el identificador de traza, el diagnóstico tarda minutos.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Paneles con 50 gráficas que nadie sabe leer.
+- Registros sin identificador de correlación.
+- Instrumentar solo cuando ya hay un problema.
+
+## Relaciones
+
+- **En diseño:** [Instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/) y [Correlación](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/).
+- **Avisos:** [Alertas](/theory/despliegue/operacion/alertas/).
+- **En AWS:** [CloudWatch](/theory/nube/aws/07-operacion/01-observabilidad/).
+
+## Fuentes
+
+- [Google SRE Book — Monitoring Distributed Systems](https://sre.google/sre-book/monitoring-distributed-systems/).
+- [OpenTelemetry — Documentation](https://opentelemetry.io/docs/).

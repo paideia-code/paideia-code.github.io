@@ -3,7 +3,58 @@ title: Rollback
 description: Reversión controlada de un cambio desplegado.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-Un rollback devuelve el servicio a una versión conocida cuando el cambio nuevo no es seguro o estable.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Rollback en 30 segundos">
+
+- Un **rollback** devuelve el sistema a la versión anterior conocida cuando un cambio causa problemas.
+- Es la forma más rápida de mitigar un incidente provocado por un despliegue, siempre que esté **preparado y probado**.
+- Los datos son lo difícil: si la versión nueva cambió el esquema o escribió datos con otro formato, volver atrás puede no ser posible sin planificación.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Rollback">
+
+El **rollback** es la reversión de un despliegue a una versión anterior del artefacto y, cuando aplica, de su configuración. Su alternativa es el *roll forward*: corregir y desplegar una versión nueva.
+
+</KnowledgeBlock>
+
+## Qué hace posible un rollback seguro
+
+| Condición | Práctica |
+|---|---|
+| Artefacto anterior disponible | versiones inmutables en el registro |
+| Despliegue automatizado | revertir es el mismo proceso con otra versión |
+| Esquema compatible | migraciones de expandir y contraer |
+| Configuración versionada | revertir también la configuración |
+| Decisión rápida | criterio acordado («si los errores superan X tras desplegar, se revierte») |
+
+Las migraciones de base de datos destructivas (borrar columnas, transformar datos sin copia) se separan del despliegue del código y se ejecutan solo cuando la versión nueva está estable.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un rollback imposible">
+
+La versión 2.0 renombró una columna en la misma migración que se desplegó con el código. Al revertir a 1.9, el código busca la columna vieja y falla. Con expandir y contraer (añadir la columna nueva, escribir en ambas, migrar, retirar la vieja después) la 1.9 habría seguido funcionando.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Nunca practicar el rollback.
+- Migraciones destructivas junto al despliegue.
+- Revertir el código y olvidar la configuración o los flags.
+
+## Relaciones
+
+- **Estrategias:** [Blue/Green](/theory/despliegue/entrega-continua/blue-green/) y [Canary](/theory/despliegue/entrega-continua/canary/).
+- **Datos:** [Evolución de formatos](/theory/datos-comunicacion/representacion-datos/evolucion-formatos/).
+- **Incidentes:** [Incidentes](/theory/despliegue/operacion/incidentes/).
+
+## Fuentes
+
+- [Google SRE Book — Release Engineering](https://sre.google/sre-book/release-engineering/).
+- [Martin Fowler — Parallel Change](https://martinfowler.com/bliki/ParallelChange.html).

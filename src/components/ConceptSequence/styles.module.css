@@ -1,0 +1,86 @@
+.figure {
+  margin: 1.5rem 0;
+  padding: 1.2rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.8rem;
+  background: var(--pc-surface);
+  color: var(--pc-text);
+}
+
+.title {
+  display: block;
+  font-size: 1.12rem;
+  line-height: 1.4;
+}
+
+.steps {
+  display: grid;
+  gap: 1.2rem;
+  margin: 1.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepTitle {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.4rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.item span {
+  font-size: 0.9rem;
+}
+
+.concept {
+  border-color: var(--learning-blue);
+  background: var(--learning-blue-bg);
+}
+
+.boundary {
+  border-color: var(--learning-purple);
+  background: var(--learning-purple-bg);
+}
+
+.muted {
+  background: var(--pc-code-bg);
+}
+
+.description,
+.caption {
+  margin: 0.6rem 0 0;
+  color: var(--pc-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+  .figure {
+    padding: 1rem;
+  }
+
+  .item {
+    flex-basis: 100%;
+  }
+}

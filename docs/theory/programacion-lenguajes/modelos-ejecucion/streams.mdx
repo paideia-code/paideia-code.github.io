@@ -3,9 +3,64 @@ title: Streams
 description: Modelo para procesar secuencias potencialmente ilimitadas de datos.
 sidebar_position: 8
 ---
-<UnderConstruction />
 
-# Streams
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Un stream representa una secuencia de datos que puede procesarse incrementalmente, componiendo transformaciones y consumidores.
+<KnowledgeBlock kind="summary" title="Streams en 30 segundos">
 
+- Un **stream** es una secuencia de elementos que se procesa con una **cadena de operaciones** (filtrar, transformar, agrupar) en lugar de bucles.
+- Suele ser **perezoso**: nada se calcula hasta la operación terminal, y solo se procesa lo necesario.
+- Hay streams de colecciones en memoria (Java Streams), de E/S (leer un archivo por partes) y de eventos sin fin (Kafka Streams).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Streams">
+
+Un **stream** representa datos que fluyen elemento a elemento a través de una secuencia de etapas. Separa **qué** transformaciones se aplican de **cómo** se recorren los datos.
+
+</KnowledgeBlock>
+
+## Cómo se ve
+
+```java
+List<String> mejores = inscripciones.stream()
+    .filter(i -> i.curso().equals("redes"))
+    .sorted(Comparator.comparing(Inscripcion::nota).reversed())
+    .limit(5)
+    .map(i -> i.estudiante().nombre())
+    .toList();
+```
+
+| Tipo de operación | Ejemplos | Efecto |
+|---|---|---|
+| Intermedia (perezosa) | `filter`, `map`, `sorted`, `limit` | define el pipeline |
+| Terminal | `toList`, `count`, `forEach`, `reduce` | lo ejecuta |
+
+Procesar un archivo de 10 GB como stream de líneas usa memoria constante; cargarlo entero en una lista no cabría.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Exportar un millón de notas">
+
+Una exportación que hace `findAll()` y luego escribe el CSV carga un millón de entidades en memoria. Leer con un cursor como stream y escribir cada fila al vuelo mantiene la memoria estable y empieza a enviar datos al cliente antes de terminar la consulta.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Reutilizar un stream de Java ya consumido.
+- Efectos secundarios dentro de `map` o `filter`.
+- Cadenas tan largas que esconden la intención; a veces un bucle es más claro.
+
+## Relaciones
+
+- **Paradigma:** [Programación funcional](/theory/programacion-lenguajes/paradigmas/funcional/).
+- **Streams asíncronos:** [Programación reactiva](/theory/programacion-lenguajes/modelos-ejecucion/reactive-programming/).
+- **Arquitectura:** [Pipes and Filters](/theory/diseno-arquitectura/patrones/integracion-mensajeria/pipes-and-filters/).
+
+## Fuentes
+
+- [Java SE — java.util.stream](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html).
+- [Node.js — Stream](https://nodejs.org/api/stream.html).

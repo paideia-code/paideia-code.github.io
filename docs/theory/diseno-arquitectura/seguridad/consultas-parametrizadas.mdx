@@ -1,0 +1,107 @@
+---
+sidebar_custom_props:
+  quality_attribute: seguridad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/seguridad/consultas-parametrizadas
+title: "Consultas parametrizadas"
+description: "Enviar los datos a la base separados del texto de la consulta, para que nunca se interpreten como código SQL."
+sidebar_position: 3
+learning_id: design-tecnicas-seguridad-consultas-parametrizadas
+learning_type: técnica
+---
+
+import {briefBank} from './consultas-parametrizadas-questions';
+import {consultasParamExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Consultas parametrizadas en 30 segundos">
+
+- La **inyección SQL** ocurre cuando datos del usuario se concatenan al texto de una consulta y se ejecutan como código.
+- Con **consultas parametrizadas**, la consulta y los datos viajan por separado: los datos nunca se interpretan.
+- Es la defensa principal; escapar a mano o validar no basta.
+
+</KnowledgeBlock>
+
+## El problema
+
+El buscador de cursos construye la consulta así: `"SELECT * FROM cursos WHERE nombre LIKE '%" + texto + "%'"`. Alguien busca `' UNION SELECT rut, email, hash_contrasena FROM usuarios --` y obtiene la tabla de usuarios en la lista de resultados.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Consultas parametrizadas">
+Una **consulta parametrizada** (o *prepared statement*) define la estructura del SQL con marcadores (`?`, `$1`, `:nombre`) y envía los valores por separado. La base compila la estructura antes de ver los datos, de modo que un valor nunca puede cambiar la forma de la consulta. OWASP la considera la defensa principal contra la inyección.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph Mal["Concatenación"]
+    A["'… WHERE nombre = ' + texto"] --> B["texto se interpreta como SQL"]
+  end
+  subgraph Bien["Parametrizada"]
+    C["… WHERE nombre = $1"] --> E[Base compila la estructura]
+    V["$1 = texto"] --> E
+    E --> F["texto es solo un valor"]
+  end
+```
+
+Detalles que suelen fallar:
+
+- **Los ORM también se pueden usar mal**: métodos como `query(String)` o plantillas que interpolan texto (`` `WHERE id = ${id}` `` sin la función del ORM) siguen siendo vulnerables.
+- **Identificadores no se parametrizan**: nombres de columnas o el sentido del orden (`ORDER BY` elegido por el usuario) no pueden ir como parámetros. Se resuelven con una **lista de permitidos** que traduce la opción del usuario a un identificador fijo.
+- **`LIKE`**: el valor se parametriza, y los comodines `%` y `_` que escriba el usuario se escapan si no deben tener efecto.
+- **Procedimientos almacenados** que construyen SQL dinámico por dentro tienen el mismo problema.
+- **Mínimo privilegio en la base**: el usuario de la aplicación no debería poder leer tablas que no necesita ni ejecutar DDL. Limita el daño si algo falla.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Valores parametrizados e identificadores desde una lista de permitidos"
+  java={consultasParamExample.java}
+  typescript={consultasParamExample.typescript}
+/>
+
+La columna se concatena, pero proviene de un valor fijo elegido por el código, nunca del texto del usuario. Ese es el único caso aceptable de concatenar en SQL.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Siempre que una consulta incluya un valor variable. | — |
+| También para consultas internas y de administración. | — |
+| Con ORM, al escribir SQL o JPQL manual. | — |
+
+## Errores comunes
+
+- **Concatenar** «porque el valor ya está validado».
+- **Escapar a mano** en lugar de parametrizar.
+- **Interpolar en plantillas** creyendo que el ORM protege.
+- **Pasar nombres de columna** del usuario sin lista de permitidos.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Consultas parametrizadas">
+Ganamos **inmunidad a la inyección SQL** a un costo prácticamente nulo (y a menudo mejor rendimiento, porque la base reutiliza el plan). Pagamos con un poco más de trabajo para consultas dinámicas con identificadores variables.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa a:** [validación en límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/).
+- **Equivalente para la salida:** [codificación de salida](/theory/diseno-arquitectura/tecnicas/seguridad/codificacion-salida/).
+- **Principio:** [mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/) en el usuario de la base.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [OWASP — SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html).
+- [OWASP Top 10 — A03: Injection](https://owasp.org/Top10/es/A03_2021-Injection/).
+- [PostgreSQL — PREPARE](https://www.postgresql.org/docs/current/sql-prepare.html).

@@ -12,6 +12,7 @@ import Checklist from '@site/src/components/Checklist';
 import QuizWorkbench from '@site/src/components/QuizWorkbench';
 import { ContentCards, LearningPath } from '@site/src/components/LearningNavigation';
 import CourseProgram, { LessonList } from '@site/src/components/CourseProgram';
+import CodeLanguages from '@site/src/components/CodeLanguages';
 
 export default {
   ...MDXComponents,
@@ -30,4 +31,5 @@ export default {
   LearningPath,
   CourseProgram,
   LessonList,
+  CodeLanguages,
 };

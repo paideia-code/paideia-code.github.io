@@ -1,0 +1,80 @@
+---
+title: HTTP
+description: Protocolo de aplicación para transferir recursos web.
+sidebar_position: 6
+slug: /datos-comunicacion/redes-protocolos/http
+---
+
+<ContentMeta area="Redes y comunicación" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="HTTP en 30 segundos">
+
+- **HTTP** es un protocolo de petición y respuesta: el cliente pide un recurso con un **método** y una URL, y el servidor responde con un **código de estado**, cabeceras y cuerpo.
+- Es **sin estado**: cada petición lleva todo lo necesario; las sesiones se construyen con cookies o tokens.
+- Sus versiones cambian el transporte (HTTP/1.1, HTTP/2 multiplexado, HTTP/3 sobre QUIC), no la semántica.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="HTTP">
+
+El **Hypertext Transfer Protocol** define cómo un cliente solicita representaciones de recursos y cómo un servidor responde. Su semántica (métodos, códigos, cabeceras) es común a todas las versiones.
+
+</KnowledgeBlock>
+
+## Métodos y códigos
+
+| Método | Uso | Seguro | Idempotente |
+|---|---|---|---|
+| `GET` | leer | sí | sí |
+| `POST` | crear o procesar | no | no |
+| `PUT` | reemplazar | no | sí |
+| `PATCH` | modificar parcialmente | no | no necesariamente |
+| `DELETE` | borrar | no | sí |
+
+| Familia | Significado | Ejemplos |
+|---|---|---|
+| 2xx | éxito | `200 OK`, `201 Created`, `204 No Content` |
+| 3xx | redirección o caché | `301`, `304 Not Modified` |
+| 4xx | error del cliente | `400`, `401`, `403`, `404`, `409`, `429` |
+| 5xx | error del servidor | `500`, `502`, `503`, `504` |
+
+Las cabeceras controlan el formato (`Content-Type`, `Accept`), la caché (`Cache-Control`, `ETag`) y la autenticación (`Authorization`).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una petición y su respuesta">
+
+```http
+GET /cursos/42 HTTP/1.1
+Host: api.paideia.example
+Accept: application/json
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: max-age=60
+ETag: "v7"
+
+{"id": 42, "nombre": "Diseño de software"}
+```
+Durante 60 segundos el cliente puede reutilizar la respuesta; después puede preguntar con `If-None-Match: "v7"` y recibir un `304` sin cuerpo si nada cambió.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Responder `200` con un cuerpo `{"error": …}`: los intermediarios y clientes creen que fue un éxito.
+- Usar `GET` para operaciones que modifican datos.
+- Confundir `401` (no autenticado) con `403` (autenticado, pero sin permiso).
+
+## Relaciones
+
+- **Seguro:** [HTTPS](/theory/datos-comunicacion/redes-protocolos/https/).
+- **Estilo de API:** [REST](/theory/datos-comunicacion/apis-contratos/rest/).
+- **Canal bidireccional:** [WebSocket](/theory/datos-comunicacion/redes-protocolos/websocket/).
+
+## Fuentes
+
+- [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110).
+- [MDN — HTTP](https://developer.mozilla.org/es/docs/Web/HTTP).

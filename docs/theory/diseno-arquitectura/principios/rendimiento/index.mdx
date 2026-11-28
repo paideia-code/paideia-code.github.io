@@ -1,21 +1,24 @@
 ---
-title: Principios de rendimiento
-description: Principios para usar los recursos de forma eficiente y proteger los tiempos de respuesta relevantes.
-sidebar_position: 7
+title: "Principios de rendimiento"
+description: "Medir tiempos y recursos para reducir el trabajo que limita una operación."
+sidebar_position: 6
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Principios de rendimiento"
+  description="Medir tiempos y recursos para reducir el trabajo que limita una operación."
+/>
 
-# Principios de rendimiento
+Mejorar el [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) requiere conocer dónde se consume el tiempo y qué trabajo puede evitarse. Estos principios orientan la medición y la elección de cambios.
 
-El [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) es el atributo superior de esta familia. Estos principios orientan decisiones que reducen coste y latencia; las técnicas concretas son sus aplicaciones.
+| Entrada | Aporte y relaciones |
+|---|---|
+| [Medir antes de optimizar](/theory/diseno-arquitectura/principios/rendimiento/medir-antes-de-optimizar/) | Contrastar cambios con datos de una carga representativa; se apoya en observabilidad. |
+| [Evitar trabajo innecesario](/theory/diseno-arquitectura/principios/rendimiento/evitar-trabajo-innecesario/) | Reducir recursos por operación; también puede ampliar la capacidad del sistema. |
+| [Proteger el camino crítico](/theory/diseno-arquitectura/principios/rendimiento/proteger-el-camino-critico/) | Reducir dependencias y trabajo en el recorrido que determina el tiempo de respuesta. |
 
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Se concretan en las [técnicas de rendimiento](/theory/diseno-arquitectura/tecnicas/rendimiento/) y pueden apoyarse en patrones de escalabilidad cuando sea necesario distribuir carga.
+Aplica estos criterios con las [técnicas y patrones de rendimiento](/theory/diseno-arquitectura/rendimiento-escalabilidad/).

@@ -1,0 +1,45 @@
+---
+title: Web APIs
+description: Contratos, REST, GraphQL, gRPC, SOAP, OpenAPI y evolución de APIs web.
+sidebar_position: 3
+slug: /desarrollo-software/tipos-aplicaciones/web/web-apis/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Web APIs"
+  description="Contratos, REST, GraphQL, gRPC, SOAP, OpenAPI y evolución de APIs web."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" type="índice" />
+
+Una **Web API** es la interfaz que una aplicación ofrece por HTTP para que otras la usen. Esta sección cubre el **contrato** (qué se promete y cómo se documenta), los **estilos** (REST, GraphQL, gRPC, SOAP), los **errores**, y cómo **evolucionar** la API sin romper a sus consumidores.
+
+| Estilo | Unidad | Formato | Encaja con |
+|---|---|---|---|
+| [REST](/theory/datos-comunicacion/apis-contratos/rest/) | recurso + método HTTP | JSON | APIs públicas y CRUD |
+| [GraphQL](/theory/datos-comunicacion/apis-contratos/graphql/) | consulta sobre un grafo tipado | JSON | clientes con necesidades de datos variadas |
+| [gRPC](/theory/datos-comunicacion/apis-contratos/grpc/) | procedimiento remoto | Protobuf | comunicación interna de alto rendimiento |
+| [SOAP](/theory/programacion-lenguajes/tipos-aplicaciones/web/web-apis/soap/) | operación con sobre XML | XML | integraciones empresariales existentes |
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Contratos](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/contratos/) | Acuerdos observables entre una API y sus consumidores. |
+| [REST](/theory/datos-comunicacion/apis-contratos/rest/) | Estilo arquitectónico para APIs basadas en recursos y HTTP. |
+| [GraphQL](/theory/datos-comunicacion/apis-contratos/graphql/) | Lenguaje y runtime para consultar un grafo de datos tipado. |
+| [gRPC](/theory/datos-comunicacion/apis-contratos/grpc/) | Framework de RPC basado en contratos y transporte eficiente. |
+| [SOAP](/theory/programacion-lenguajes/tipos-aplicaciones/web/web-apis/soap/) | Mensajes XML estructurados para intercambiar información entre servicios. |
+| [OpenAPI](/theory/datos-comunicacion/apis-contratos/openapi/) | Especificación para describir APIs HTTP. |
+| [Contract-first](/theory/datos-comunicacion/apis-contratos/contract-first/) | Diseño de una interfaz antes de implementar sus servicios. |
+| [Versionado](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/versionado/) | Gestión de cambios incompatibles, migraciones y retirada de versiones de una API. |
+| [Compatibilidad de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/compatibilidad/) | Conservación de expectativas entre versiones de una API. |
+| [Errores de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/errores/) | Representación consistente de fallos en una interfaz. |
+| [Documentación de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/documentacion/) | Información necesaria para descubrir y usar una API. |
+| [Axios](/theory/tecnologias/librerias/axios/) | Cliente HTTP basado en promesas para JavaScript y TypeScript. |
+
+Los principios de interoperabilidad y los patrones de integración que hay detrás se estudian en [Comunicación e integración](/theory/diseno-arquitectura/comunicacion-integracion/).

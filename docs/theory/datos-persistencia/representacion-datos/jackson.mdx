@@ -1,0 +1,72 @@
+---
+title: Jackson
+description: Librería del ecosistema Java para procesar datos en formatos como JSON.
+sidebar_position: 9
+slug: /tecnologias/librerias/jackson
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Jackson en 30 segundos">
+
+- **Jackson** es la librería de referencia en Java para convertir objetos a JSON y viceversa; también admite XML, YAML, CSV y otros formatos.
+- Su clase central es `ObjectMapper`; las anotaciones (`@JsonProperty`, `@JsonIgnore`, `@JsonFormat`) ajustan el mapeo.
+- Spring Boot la usa por defecto; conviene configurar un `ObjectMapper` compartido con fechas ISO y tratamiento explícito de campos desconocidos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Jackson">
+
+**Jackson** es un conjunto de librerías de procesamiento de datos para Java, con tres niveles: streaming (`JsonParser`, `JsonGenerator`), modelo de árbol (`JsonNode`) y enlace de datos (*data binding*) con POJOs y records.
+
+</KnowledgeBlock>
+
+## Uso básico
+
+```java
+ObjectMapper mapper = JsonMapper.builder()
+    .addModule(new JavaTimeModule())
+    .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+    .build();
+
+record InscripcionDto(String estudianteId, String cursoId, LocalDate fecha) {}
+
+String json = mapper.writeValueAsString(new InscripcionDto("est-17", "redes", LocalDate.now()));
+InscripcionDto dto = mapper.readValue(json, InscripcionDto.class);
+```
+
+| Necesidad | Herramienta |
+|---|---|
+| Nombre externo distinto | `@JsonProperty("student_id")` |
+| Ocultar un campo | `@JsonIgnore` |
+| Formato de fecha | `JavaTimeModule` + ISO 8601 |
+| Omitir nulos | `@JsonInclude(Include.NON_NULL)` |
+| Leer JSON sin clase | `JsonNode` |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Fechas como números">
+
+Sin `JavaTimeModule` ni configuración, una `LocalDate` falla al serializar o sale como array `[2026,3,4]`. El frontend espera `"2026-03-04"`. Registrar el módulo y desactivar `WRITE_DATES_AS_TIMESTAMPS` en el `ObjectMapper` compartido lo resuelve para toda la aplicación.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Crear un `ObjectMapper` nuevo en cada llamada (es costoso y pierde la configuración común).
+- Activar `enableDefaultTyping` o equivalentes con datos externos.
+- Serializar entidades JPA con relaciones perezosas.
+
+## Relaciones
+
+- **Formato:** [JSON](/theory/datos-comunicacion/representacion-datos/json/).
+- **Seguridad:** [Deserialización](/theory/datos-comunicacion/representacion-datos/deserializacion/).
+- **Framework:** [Spring](/theory/tecnologias/frameworks/spring/).
+
+## Fuentes
+
+- [FasterXML Jackson — GitHub](https://github.com/FasterXML/jackson).
+- [Jackson Databind — Documentation](https://github.com/FasterXML/jackson-databind).

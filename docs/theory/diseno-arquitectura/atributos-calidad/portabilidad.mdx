@@ -1,0 +1,142 @@
+---
+title: Portabilidad
+description: Trasladar un sistema entre entornos definidos conservando su comportamiento con un esfuerzo controlado.
+sidebar_position: 4
+learning_id: design-portability
+learning_type: lección
+---
+
+import {portabilityBank} from './portabilidad-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
+
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Delimitar un traslado, identificar dependencias del entorno y definir qué resultado debe conservarse.
+</KnowledgeBlock>
+
+## Qué significa portabilidad
+
+<KnowledgeBlock kind="concept" title="Cambiar de entorno con un esfuerzo controlado">
+La **portabilidad** expresa qué tan viable resulta trasladar un sistema o
+componente entre entornos de ejecución. Necesita origen, destino, comportamiento
+que conservar y un presupuesto de adaptación y verificación.
+</KnowledgeBlock>
+
+Puede cambiar el sistema operativo, procesador, entorno de ejecución o proveedor.
+Soportar dos destinos no demuestra compatibilidad universal. La mantenibilidad
+estudia cambios en general; aquí evaluamos específicamente el cambio de entorno.
+
+## Delimitar el traslado
+
+<KnowledgeBlock kind="example" title="Generar certificados en Linux">
+
+Añadimos un caso de la plataforma: al finalizar un curso, el alumno puede obtener
+un certificado PDF. La elegibilidad depende del progreso registrado. El generador
+recibe los datos autorizados y compone el documento.
+
+Queremos pasar de Windows x86-64 a Linux x86-64, conservando la base y el
+almacenamiento externos. Cambiar de proveedor queda fuera del alcance.
+
+Acordamos un límite ilustrativo de dos jornadas de adaptación y conservar nombre,
+curso, fecha y legibilidad sin modificar la elegibilidad. No exigimos archivos
+idénticos byte a byte: los metadatos del PDF pueden variar.
+
+</KnowledgeBlock>
+
+## Identificar lo que depende del entorno
+
+<KnowledgeBlock kind="example" title="El proceso arranca, pero el certificado cambia">
+
+| Dependencia | Qué revisar en el destino |
+|---|---|
+| Archivos | Rutas, mayúsculas y minúsculas, permisos de escritura. |
+| Tipografías | Disponibilidad, permisos de uso y representación de acentos. |
+| Bibliotecas nativas | Compatibilidad con sistema operativo y procesador. |
+| Configuración | Credenciales, direcciones y acceso al almacenamiento. |
+| Ejecución | Versiones, zona horaria e instalación. |
+
+Un proceso puede arrancar y producir nombres cortados o no guardar el documento.
+Necesitamos comprobar resultados representativos, no solo el inicio del servicio.
+
+</KnowledgeBlock>
+
+Separar del código los valores que varían entre despliegues facilita adaptar
+el destino. Las credenciales siguen requiriendo gestión segura.
+[The Twelve-Factor App — configuración](https://12factor.net/config).
+
+## El empaquetado no elimina todas las diferencias
+
+Un contenedor facilita distribuir aplicación y dependencias. No hace compatibles
+automáticamente todas las combinaciones de sistema operativo y procesador.
+[Docker — imágenes multiplataforma](https://docs.docker.com/build/building/multi-platform/).
+
+<KnowledgeBlock kind="example" title="El certificado dentro de un contenedor">
+
+La imagen sigue necesitando fuentes, bibliotecas, permisos y almacenamiento.
+Si después pasamos a ARM64, necesitamos una variante compatible o una estrategia
+de ejecución adecuada y volvemos a comprobar los certificados.
+
+~~~mermaid
+flowchart LR
+  A["Origen definido"] --> B["Adaptar dependencias"]
+  B --> C["Instalar y configurar destino"]
+  C --> D["Comprobar resultados y reglas"]
+~~~
+
+</KnowledgeBlock>
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="example" title="Separar el motor PDF de la elegibilidad">
+
+Aislar el motor que dibuja el certificado puede favorecer la **portabilidad**
+cuando una biblioteca no existe en el destino. La regla de elegibilidad se
+conserva fuera de esa adaptación.
+
+**El compromiso:** añadimos un contrato y adaptadores que mantener, con coste de
+**mantenibilidad**. El motor nuevo puede cambiar consumo y tiempos, por lo que
+revisamos el **rendimiento**. Justificamos los destinos necesarios sin construir
+adaptadores para todos los proveedores imaginables.
+
+</KnowledgeBlock>
+
+## Entornos objetivo y dependencias de plataforma
+
+La portabilidad se evalúa entre entornos identificados, no frente a cualquier máquina imaginable. Declara el sistema operativo, la arquitectura del procesador, el entorno de ejecución, las bibliotecas y los servicios externos relevantes. Después define qué comportamiento debe conservarse.
+
+El traslado del generador de certificados se apoya en [aislar dependencias](/theory/diseno-arquitectura/principios/portabilidad/aislar-dependencias-entorno/), [configuración externa](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/), [empaquetado](/theory/diseno-arquitectura/tecnicas/portabilidad/adaptacion-empaquetado/) y [verificación en los destinos](/theory/diseno-arquitectura/tecnicas/portabilidad/verificacion-entornos/).
+
+## Cómo evaluarla
+
+Documenta origen, destino, dependencias, cambios, esfuerzo y límites conocidos.
+Comprueba instalación, ejecución y resultados con datos representativos y prepara
+cómo volver al entorno anterior si el traslado no es aceptable.
+
+<KnowledgeBlock kind="caution" title="Ejecutarse en destino no demuestra una transición sin interrupciones">
+Mover datos y tráfico preservando la disponibilidad requiere un plan propio.
+Nuestro caso conserva los servicios de datos para acotar el cambio.
+</KnowledgeBlock>
+
+## Todo lo que agrupa este atributo
+
+[Ver sus principios, técnicas y patrones en una misma vista](/theory/diseno-arquitectura/#portabilidad). Los enlaces incluyen las entradas de Libros que se estudian desde este atributo.
+
+## Para profundizar
+
+- [Configuración](/theory/despliegue/runtime/configuracion): valores propios del entorno.
+- [Bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/): limitar dependencias.
+- [Arquitectura hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/): separar negocio y adaptadores.
+
+## Comprobar la comprensión
+
+¿Qué demuestra un traslado correcto del generador? ¿Por qué arrancar el proceso
+y conservar el resultado son criterios diferentes?
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={portabilityBank} />
+</div>
+
+## Fuentes
+
+- [The Twelve-Factor App — configuración](https://12factor.net/config).
+- [Docker — compilaciones multiplataforma](https://docs.docker.com/build/building/multi-platform/).

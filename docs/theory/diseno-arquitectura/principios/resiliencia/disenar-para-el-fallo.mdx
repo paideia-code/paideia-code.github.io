@@ -1,15 +1,107 @@
 ---
 title: Diseñar para el fallo
-description: Principio que trata los fallos esperables como parte normal del diseño del sistema.
+description: "Asumir que cada componente y cada dependencia va a fallar, y decidir de antemano cómo se comporta el sistema cuando ocurra."
 sidebar_position: 1
+learning_id: design-failure-aware
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {failureAwareBank} from './disenar-para-el-fallo-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Diseñar para el fallo en 30 segundos">
+
+- En un sistema distribuido, los fallos **no son excepciones**: redes que se cortan, servicios lentos, discos que se llenan, despliegues defectuosos.
+- Diseñar para el fallo es preguntar, para cada dependencia, **«¿qué hacemos cuando falle?»**, y responderlo en el código.
+- El objetivo no es evitar todos los fallos, sino que el sistema **falle bien**: parcialmente, rápido, visiblemente y recuperándose solo.
+
+</KnowledgeBlock>
+
+## El problema
+
+El diseño de la plataforma asume que todo funciona: el proveedor de pagos responde, la base está disponible, el servicio de correo acepta los mensajes. Cuando algo falla, el comportamiento es accidental: a veces un error 500, a veces una espera de dos minutos, a veces una inscripción pagada que no queda registrada. Nadie decidió qué debía pasar; simplemente pasó.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Diseñar para el fallo">
+**Diseñar para el fallo** es el principio de tratar los fallos como parte normal del funcionamiento. Peter Deutsch y otros resumieron las suposiciones erróneas típicas en las **falacias de la computación distribuida** («la red es confiable», «la latencia es cero»…). Este principio pide abandonarlas y diseñar el comportamiento ante cada fallo.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  D[Cada dependencia] --> Q{"¿Qué pasa si…"}
+  Q --> L["…es lenta?<br/>timeout"]
+  Q --> C["…está caída?<br/>circuit breaker + degradar"]
+  Q --> T["…falla un momento?<br/>reintento idempotente"]
+  Q --> P["…responde a medias?<br/>estado intermedio + compensación"]
+```
+
+Las falacias de la computación distribuida, y lo que implican:
+
+| Falacia | Diseño correspondiente |
+|---|---|
+| La red es confiable. | [Reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/) idempotentes, [entregas al menos una vez](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/). |
+| La latencia es cero. | [Timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/), llamadas en paralelo, menos viajes. |
+| El ancho de banda es infinito. | Respuestas acotadas, paginación, compresión. |
+| La red es segura. | [TLS](/theory/diseno-arquitectura/tecnicas/seguridad/tls/) también interno. |
+| La topología no cambia. | Descubrimiento de servicios, nombres en vez de IPs. |
+| Hay un solo administrador. | Contratos explícitos, configuración externa. |
+| El transporte no cuesta. | Lotes, cachés. |
+| La red es homogénea. | Estándares y formatos abiertos. |
+
+Para cada dependencia se toman decisiones explícitas: **timeout**, si se **reintenta**, qué hacer si está **caída** ([Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) y [degradación](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/)), y cómo se **detecta** el fallo (métricas y alertas). Y se verifica: inyectar fallos en pruebas y en simulacros (ingeniería del caos) es la única forma de saber que el diseño funciona.
 
 
-# Diseñar para el fallo
 
-Supone identificar dependencias y modos de fallo antes de elegir respuestas, límites y mecanismos de recuperación.
+## Una tabla de fallos por dependencia
 
-## Relaciones
+Para la inscripción, antes de implementar:
 
-Se relaciona con las [técnicas de resiliencia](/theory/diseno-arquitectura/tecnicas/resiliencia/) y los [patrones de resiliencia](/theory/diseno-arquitectura/patrones/resiliencia/).
+| Dependencia | Timeout | Reintento | Si está caída | Detección |
+|---|---|---|---|---|
+| Base de datos | 2 s | No (la petición falla) | Error claro; conmutación automática de la base. | SLO de inscripciones. |
+| Pagos | 3 s | Sí, 2 veces, con clave de idempotencia | Inscripción pendiente de pago; se cobra cuando vuelve. | Circuito abierto → alerta. |
+| Correo | — (asíncrono) | Sí, desde la cola | Se acumula en la cola; DLQ tras 5 intentos. | Largo de la cola. |
+| Recomendaciones | 300 ms | No | Se omiten de la respuesta. | Métrica de degradación. |
+
+Cada fila se convierte en código y en una prueba que simula el fallo (por ejemplo, con Toxiproxy o un doble que no responde).
+
+## Cuánto invertir
+
+| Si la dependencia es… | Necesita… |
+|---|---|
+| Esencial y remota. | Timeout, reintento cuidadoso, circuito y alerta. |
+| Secundaria. | Timeout corto y degradación. |
+| Lenta por naturaleza. | Sacarla del camino crítico (asíncrona). |
+
+## Errores comunes
+
+- **Suponer que las dependencias responden.**
+- **Comportamiento ante fallos accidental**, no decidido.
+- **Probar solo el camino feliz.**
+- **Fallos silenciosos** sin métricas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Diseñar para el fallo">
+Ganamos **fallos predecibles y acotados**, en lugar de sorpresas en producción. Pagamos con más código para los caminos de error y con pruebas de fallos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Técnicas:** [timeouts](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/), [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/), [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) y [degradación](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+- **Complementa:** [limitar la propagación de fallos](/theory/diseno-arquitectura/principios/resiliencia/limitar-propagacion-fallos/).
+- **Atributo:** [resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={failureAwareBank} />
+</div>
+
+## Fuentes
+
+- Michael T. Nygard, *Release It!*, 2.ª ed., Pragmatic Bookshelf, 2018.
+- [Peter Deutsch y otros — Fallacies of distributed computing](https://en.wikipedia.org/wiki/Fallacies_of_distributed_computing).
+- [Principles of Chaos Engineering](https://principlesofchaos.org/es/).

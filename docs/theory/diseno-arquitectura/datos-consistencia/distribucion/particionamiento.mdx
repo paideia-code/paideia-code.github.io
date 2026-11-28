@@ -1,0 +1,119 @@
+---
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/escalabilidad/particionamiento
+title: "Particionamiento"
+description: "Dividir una tabla o conjunto de datos grande en partes según una clave, para consultar y mantener cada parte por separado."
+sidebar_position: 1
+learning_id: design-tecnicas-escalabilidad-particionamiento
+learning_type: técnica
+---
+
+import {briefBank} from './particionamiento-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Particionamiento en 30 segundos">
+
+- **Particionar** es dividir los datos en partes según una **clave de partición**: fecha, región, curso.
+- Las consultas que filtran por esa clave solo leen las partes relevantes, y las partes antiguas se archivan o borran fácilmente.
+- Si las partes viven en servidores distintos, se llama [sharding](/theory/diseno-arquitectura/patrones/escalabilidad/sharding/).
+
+</KnowledgeBlock>
+
+## El problema
+
+La tabla `eventos_actividad` registra cada clic de cada estudiante: 2 000 millones de filas en tres años. Las consultas del último mes tardan minutos porque recorren índices enormes, y borrar los datos de hace más de dos años (como exige la política de retención) bloquea la tabla durante horas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Particionamiento">
+El **particionamiento** divide un conjunto de datos lógicamente único en partes físicas más pequeñas. Cada fila pertenece a una partición según el valor de su **clave de partición**. La base de datos dirige cada consulta solo a las particiones que pueden contener resultados (*partition pruning*).
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  T["eventos_actividad<br/>(tabla lógica)"]
+  T --> P1["2024-11"]
+  T --> P2["2024-12"]
+  T --> P3["…"]
+  T --> P4["2026-11"]
+  Q["WHERE fecha >= '2026-11-01'"] -.solo lee.-> P4
+```
+
+| Estrategia | Cómo reparte | Bueno para | Cuidado |
+|---|---|---|---|
+| **Por rango** | Intervalos de la clave (meses, años). | Datos temporales; borrar o archivar lo antiguo. | La partición actual concentra toda la escritura. |
+| **Por lista** | Valores concretos (país, región). | Separar por tenant o región. | Particiones muy desiguales. |
+| **Por hash** | `hash(clave) % N`. | Repartir la carga de forma uniforme. | Las consultas por rango leen todas las particiones. |
+
+La clave de partición es la decisión más importante: debe aparecer en las consultas frecuentes y repartir el volumen de forma razonable. Elegirla mal hace que cada consulta recorra todas las particiones.
+
+
+
+## Particionar la actividad por mes en PostgreSQL
+
+```sql
+CREATE TABLE eventos_actividad (
+  id            BIGINT GENERATED ALWAYS AS IDENTITY,
+  estudiante_id BIGINT      NOT NULL,
+  curso_id      BIGINT      NOT NULL,
+  tipo          TEXT        NOT NULL,
+  ocurrido_en   TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (id, ocurrido_en)          -- la clave de partición forma parte de la PK
+) PARTITION BY RANGE (ocurrido_en);
+
+CREATE TABLE eventos_actividad_2026_11 PARTITION OF eventos_actividad
+  FOR VALUES FROM ('2026-11-01') TO ('2026-12-01');
+
+-- Esta consulta solo lee la partición de noviembre:
+SELECT curso_id, count(*) FROM eventos_actividad
+WHERE ocurrido_en >= '2026-11-01' AND estudiante_id = 42
+GROUP BY curso_id;
+
+-- Retención: quitar un mes antiguo es instantáneo, sin DELETE masivo.
+ALTER TABLE eventos_actividad DETACH PARTITION eventos_actividad_2024_10;
+DROP TABLE eventos_actividad_2024_10;
+```
+
+Las particiones futuras se crean con antelación, con un trabajo programado o una extensión como `pg_partman`. Si llega una fila sin partición, la inserción falla.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una tabla es muy grande y casi todas las consultas filtran por una misma columna. | La tabla es mediana y un buen índice resuelve las consultas. |
+| Hay que borrar o archivar datos antiguos de forma regular. | Las consultas frecuentes no incluyen la clave de partición. |
+| Quieres mantener (vacuum, índices) cada parte por separado. | Necesitas unicidad global sobre columnas que no son la clave de partición. |
+
+## Errores comunes
+
+- **Clave de partición que no aparece en las consultas**, de modo que se leen todas las particiones.
+- **Demasiadas particiones pequeñas**, que hacen lenta la planificación de consultas.
+- **No crear particiones futuras** y que las inserciones fallen el primer día del mes.
+- **Esperar unicidad global** sobre columnas fuera de la clave.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Particionamiento">
+Ganamos **consultas más rápidas** sobre subconjuntos y mantenimiento por partes. Pagamos con una elección de clave difícil de cambiar, restricciones en claves únicas y consultas lentas cuando no filtran por la clave.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Si las partes van a servidores distintos:** [sharding](/theory/diseno-arquitectura/patrones/escalabilidad/sharding/).
+- **Se reparte con:** [hashing consistente](/theory/diseno-arquitectura/datos-consistencia/distribucion/hashing-consistente/).
+- **Se combina con:** [replicación](/theory/diseno-arquitectura/tecnicas/disponibilidad/replicacion/).
+- **Atributos:** [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) y [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [PostgreSQL — particionamiento de tablas](https://www.postgresql.org/docs/current/ddl-partitioning.html).
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 6.

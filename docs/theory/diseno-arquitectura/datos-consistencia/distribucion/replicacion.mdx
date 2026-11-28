@@ -1,0 +1,113 @@
+---
+sidebar_custom_props:
+  quality_attribute: disponibilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/disponibilidad/replicacion
+title: "Replicación"
+description: "Mantener copias de los mismos datos en varios servidores para tolerar fallos y repartir lecturas."
+sidebar_position: 4
+learning_id: design-tecnicas-disponibilidad-replicacion
+learning_type: técnica
+---
+
+import {briefBank} from './replicacion-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Replicación en 30 segundos">
+
+- La **replicación** mantiene copias de los datos en varios nodos: si uno cae, otro puede seguir.
+- Las réplicas pueden atender **lecturas**, liberando al nodo principal.
+- La decisión clave: replicación **síncrona** (más segura, más lenta) o **asíncrona** (más rápida, puede perder lo último y leer datos atrasados).
+
+</KnowledgeBlock>
+
+## El problema
+
+La base de datos de la plataforma vive en un solo servidor. Si el disco falla, se pierden las inscripciones desde la última copia de seguridad de anoche, y la plataforma queda detenida hasta restaurar. Además, los reportes pesados de fin de mes compiten con las inscripciones por el mismo servidor.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Replicación">
+La **replicación** copia continuamente los cambios de un nodo a otros. En el modelo más común, **líder-seguidores**, todas las escrituras van al líder, que envía su registro de cambios a los seguidores. Existen también modelos **multilíder** y **sin líder** (con quórum), usados en sistemas distribuidos globalmente.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  APP[Aplicación] -->|escrituras| L[(Líder)]
+  L -->|registro de cambios| F1[(Réplica 1)]
+  L -->|registro de cambios| F2[(Réplica 2)]
+  APP -->|lecturas que toleran atraso| F1
+  REP[Reportes] --> F2
+```
+
+| | Síncrona | Asíncrona |
+|---|---|---|
+| Cuándo confirma el líder | Cuando al menos una réplica guardó el cambio. | Apenas lo guarda él mismo. |
+| Si el líder cae | No se pierde nada confirmado. | Se pueden perder los últimos cambios. |
+| Latencia de escritura | Mayor (espera a la réplica). | Menor. |
+| Lecturas en réplicas | Al día (en la síncrona). | Pueden ir atrasadas (*replication lag*). |
+
+Una configuración habitual combina ambas: una réplica síncrona en la misma región para no perder datos y otras asíncronas para lecturas y reportes. El atraso de las asíncronas obliga a decidir qué lecturas lo toleran, por ejemplo con «leer tus propias escrituras» tras un cambio del usuario. Ver [CAP y PACELC](/theory/diseno-arquitectura/datos-consistencia/consistencia-distribuida/cap-pacelc/).
+
+
+
+## Separar lecturas y escrituras en la aplicación
+
+En Spring, una forma común es enrutar las transacciones de solo lectura a la réplica:
+
+```java
+@Transactional(readOnly = true)      // → réplica (vía AbstractRoutingDataSource)
+public List<FilaCatalogo> catalogo(String tema) { ... }
+
+@Transactional                       // → líder
+public void inscribir(long estudianteId, long cursoId) { ... }
+```
+
+Y en PostgreSQL, la réplica síncrona se configura en el líder:
+
+```text
+synchronous_standby_names = 'FIRST 1 (replica_misma_region)'
+synchronous_commit = on
+```
+
+Reglas para la plataforma: la **inscripción y el pago** van siempre al líder; el **catálogo y los reportes** pueden leer de réplicas; justo después de que un estudiante edita su perfil, sus lecturas van al líder durante unos segundos para que vea su cambio.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Necesitas tolerar la caída de un servidor sin perder datos ni servicio. | Una copia de seguridad diaria y unas horas de recuperación son aceptables. |
+| Las lecturas superan a las escrituras y quieres repartirlas. | Las lecturas necesitan siempre el último valor y la réplica síncrona añade demasiada latencia. |
+| Quieres aislar cargas pesadas (reportes, analítica) de la operación. | El problema es de escrituras: la replicación no las reparte (ver [sharding](/theory/diseno-arquitectura/patrones/escalabilidad/sharding/)). |
+
+## Errores comunes
+
+- **Confundir replicación con copia de seguridad**: un `DELETE` erróneo se replica al instante.
+- **Leer de réplicas asíncronas** datos que el usuario acaba de cambiar.
+- **No vigilar el atraso** de replicación.
+- **No probar la promoción** de una réplica a líder hasta el día del incidente.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Replicación">
+Ganamos **disponibilidad**, durabilidad y capacidad de lectura. Pagamos con latencia (síncrona) o posible pérdida y lecturas atrasadas (asíncrona), y con más servidores que operar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Base de:** [redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/), [activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/) y [activo/activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/).
+- **No sustituye:** [copias de seguridad](/theory/diseno-arquitectura/tecnicas/disponibilidad/copias-restauracion/).
+- **Teoría:** [CAP y PACELC](/theory/diseno-arquitectura/datos-consistencia/consistencia-distribuida/cap-pacelc/).
+- **Se combina con:** [sharding](/theory/diseno-arquitectura/patrones/escalabilidad/sharding/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 5.
+- [PostgreSQL — alta disponibilidad y replicación](https://www.postgresql.org/docs/current/high-availability.html).

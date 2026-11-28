@@ -1,0 +1,122 @@
+---
+sidebar_custom_props:
+  quality_attribute: disponibilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/disponibilidad/redundancia
+title: "Redundancia"
+description: "Tener más de una copia de cada componente importante, para que el fallo de una no detenga el sistema."
+sidebar_position: 1
+learning_id: design-tecnicas-disponibilidad-redundancia
+learning_type: técnica
+---
+
+import {briefBank} from './redundancia-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Redundancia en 30 segundos">
+
+- **Redundancia** es tener componentes de reserva: más de un servidor, una réplica de la base, dos zonas.
+- Solo sirve si las copias **fallan de forma independiente**: dos servidores en el mismo rack comparten el corte de luz.
+- Y si existe un mecanismo probado para **pasar a la copia** cuando la principal falla.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma corre en un único servidor con la API y la base de datos. Un disco falla un martes a las 10 de la mañana, en plena semana de exámenes. Restaurar desde la copia de la noche anterior toma cuatro horas, y se pierden las entregas de la mañana. Cualquier componente que falle detiene todo: el servidor es un **punto único de fallo**.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Redundancia">
+La **redundancia** consiste en duplicar componentes para que el sistema siga funcionando cuando uno falla. Se aplica en todos los niveles: instancias de la aplicación, réplicas de datos, conexiones de red, zonas o regiones de la nube. Su objetivo es eliminar los **puntos únicos de fallo**.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  LB[Balanceador] --> A1[API zona A]
+  LB --> A2[API zona B]
+  A1 & A2 --> P[(BD primaria<br/>zona A)]
+  P -- replicación --> R[(Réplica<br/>zona B)]
+```
+
+Tres preguntas para cada componente:
+
+1. **¿Qué pasa si falla?** Si la respuesta es «todo se detiene», es un punto único de fallo.
+2. **¿Fallan las copias de forma independiente?** Comparten región, proveedor, versión de software, configuración, certificado... Un error de configuración desplegado a todas las copias a la vez las tira a todas: la redundancia de máquinas no protege de eso (sí ayudan los despliegues graduales).
+3. **¿Cómo se pasa a la copia?** Automáticamente con un balanceador y [health checks](/theory/diseno-arquitectura/patrones/observabilidad/health-check/), o mediante una [conmutación](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/). Un mecanismo nunca probado falla justo cuando se necesita.
+
+Las dos formas básicas son [activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/) (la copia espera) y [activo/activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/) (todas atienden). La redundancia **no reemplaza las [copias de seguridad](/theory/diseno-arquitectura/tecnicas/disponibilidad/copias-restauracion/)**: si alguien borra una tabla, la réplica la borra también al instante.
+
+
+
+## Cómo se ve en una aplicación
+
+Un despliegue con redundancia básica en Kubernetes: varias réplicas, repartidas entre zonas, y un mínimo garantizado durante mantenimientos.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api }
+spec:
+  replicas: 3
+  template:
+    spec:
+      topologySpreadConstraints:          # repartir entre zonas
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: { matchLabels: { app: api } }
+      containers:
+        - name: api
+          readinessProbe: { httpGet: { path: /health/ready, port: 8080 } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: api }
+spec:
+  minAvailable: 2                         # nunca menos de 2 durante mantenimientos
+  selector: { matchLabels: { app: api } }
+```
+
+Para que tres réplicas sirvan, la aplicación debe ser **sin estado**: las sesiones y los archivos van a un almacén compartido, no a la memoria o el disco de cada instancia.
+
+## Cuánta redundancia necesitas
+
+| Si el objetivo es… | Suele bastar… |
+|---|---|
+| Sobrevivir a la caída de una instancia. | Varias instancias detrás de un balanceador. |
+| Sobrevivir a la caída de un centro de datos. | Instancias y réplicas en varias zonas. |
+| Sobrevivir a la caída de una región. | Despliegue multirregión, con su complejidad de datos. |
+
+## Errores comunes
+
+- **Copias que comparten el punto de fallo** (misma zona, mismo disco, misma configuración).
+- **Conmutación nunca probada**.
+- **Confundir réplica con copia de seguridad.**
+- **Aplicación con estado local**, que impide repartir la carga.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Redundancia">
+Ganamos **disponibilidad** frente a fallos de componentes. Pagamos con más infraestructura, más complejidad (sobre todo en los datos) y mecanismos de conmutación que hay que probar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Formas:** [activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/) y [activo/activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/).
+- **Se activa con:** [conmutación ante fallos](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/).
+- **No reemplaza:** [copias y restauración](/theory/diseno-arquitectura/tecnicas/disponibilidad/copias-restauracion/).
+- **Atributo:** [disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016.
+- [AWS — Reliability Pillar](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html).
+- [Kubernetes — Pod Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/).

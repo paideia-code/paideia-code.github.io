@@ -1,23 +1,239 @@
 ---
 title: Seguridad
-description: Protección del sistema, sus datos y sus operaciones frente a accesos o usos no autorizados.
-sidebar_position: 5
+description: Proteger datos y operaciones definiendo quién puede hacer qué, sobre qué recursos y bajo qué condiciones.
+sidebar_position: 6
+learning_id: design-security
+learning_type: lección
 ---
-<UnderConstruction />
 
+import {securityBank} from './seguridad-questions';
 
-# Seguridad
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" />
 
-La seguridad protege la confidencialidad, integridad y disponibilidad de los datos y operaciones frente a usos no autorizados. Incluye autenticar quién actúa, autorizar qué puede hacer y conservar evidencias suficientes para auditarlo.
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Distinguir autenticación y autorización, definir permisos sobre recursos
+concretos y explicar por qué los controles deben aplicarse también cuando una
+solicitud llega fuera de la interfaz habitual.
+</KnowledgeBlock>
 
-## Aplicación
+## Qué significa seguridad
 
-Se diseña desde las fronteras: validar entradas, cifrar datos sensibles, aplicar mínimo privilegio y separar autenticación de autorización. Los controles deben fallar de forma segura y probarse con amenazas y permisos reales, no solo con el flujo feliz.
+<KnowledgeBlock kind="concept" title="Proteger lo que el sistema permite hacer">
+La **seguridad** busca proteger los datos, las operaciones y los recursos frente
+a accesos, cambios o usos no autorizados. Para diseñarla necesitamos identificar
+qué protegemos, de qué amenazas y con qué controles reducimos el riesgo.
+</KnowledgeBlock>
 
-## Trade-offs y consecuencias
+Tres propiedades ayudan a organizar esa protección:
 
-Los controles reducen riesgo, pero añaden latencia, complejidad operativa y fricción para usuarios y equipos. Centralizar políticas facilita la consistencia; distribuirlas puede reducir acoplamiento, pero aumenta el riesgo de configuraciones divergentes. La trazabilidad también exige proteger logs y limitar los datos que contienen.
+| Propiedad | Qué buscamos proteger |
+|---|---|
+| Confidencialidad | Que la información sea accesible únicamente para quienes tienen permiso. |
+| Integridad | Que los datos y operaciones estén protegidos frente a modificaciones no autorizadas. |
+| Disponibilidad | Que quienes tienen permiso puedan utilizar los recursos bajo las condiciones acordadas. |
 
-## Relaciones
+La seguridad abarca más que los permisos: también incluye proteger credenciales,
+comunicaciones, almacenamiento y dependencias, y detectar y responder a incidentes.
+En esta entrada nos centraremos en el acceso a las operaciones y sus datos.
 
-Se relaciona con mínimo privilegio, defensa en profundidad y separación de responsabilidades: juntos reducen la superficie de ataque sin confiar en una única barrera.
+## Activos, amenazas y límites de confianza
+
+Los **activos** son los datos o capacidades que necesitamos proteger. Una **amenaza** describe una posibilidad de daño; el **riesgo** considera su impacto y posibilidad bajo supuestos explícitos. Un límite de confianza indica dónde cambian las garantías que aceptamos sobre datos o identidades.
+
+<KnowledgeBlock kind="example" title="Distinguir acceso público y privado">
+
+En la plataforma, una ficha pública y una lección privada tienen exposición distinta. La identidad autenticada de Lucía no autoriza automáticamente cualquier curso, y los datos enviados por el navegador no acreditan sus permisos.
+
+</KnowledgeBlock>
+
+El [modelado de amenazas](/theory/diseno-arquitectura/tecnicas/seguridad/modelado-amenazas/) permite revisar esos recorridos y justificar controles, como [control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/), [sesiones](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-sesiones/) y [gestión de secretos](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-secretos/).
+
+## Autenticación y autorización responden preguntas distintas
+
+La **autenticación** verifica una identidad mediante sus credenciales. La sesión
+permite reconocer esa identidad en solicitudes posteriores. La **autorización**
+decide si puede realizar una acción sobre un recurso concreto.
+
+Cifrar la conexión protege la comunicación. Tampoco demuestra que la identidad
+que envía una petición tenga permiso para realizarla.
+
+<KnowledgeBlock kind="example" title="Estar dentro de la plataforma no da acceso a todos los cursos">
+
+Continuamos con la plataforma de cursos. Ana tiene una inscripción confirmada
+en el curso 42. Bruno tiene cuenta, pero no está inscrito en ese curso. Lucía es
+la docente asignada al curso 42.
+
+Para este caso, el catálogo es público y las lecciones completas requieren una
+inscripción o ser docente del curso. Solo su docente puede editarlo y publicarlo.
+Suponemos que las sesiones son válidas y las asignaciones están actualizadas.
+
+| Operación sobre el curso 42 | Ana | Bruno | Lucía |
+|---|---|---|---|
+| Consultar su ficha pública. | Sí | Sí | Sí |
+| Abrir una lección completa. | Sí: está inscrita. | No: no está inscrito. | Sí: es su docente. |
+| Editar o publicar el curso. | No | No | Sí: es su docente. |
+
+Los tres pueden autenticarse. Sus permisos son distintos porque dependen de la
+acción y de su relación con **ese curso**. Ser docente de otro curso tampoco
+autoriza a editar el 42.
+
+</KnowledgeBlock>
+
+## Comprobar el permiso donde se realiza la operación
+
+Un control en la interfaz ayuda a orientar al usuario. La decisión de permitir
+el acceso debe aplicarse en el servidor y en cada vía que entregue el recurso.
+[OWASP — autorización](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
+
+<KnowledgeBlock kind="example" title="Cambiar la dirección de una lección">
+
+Bruno no ve el botón para abrir las lecciones del curso 42. Sin embargo, recibe
+una dirección de una lección e intenta abrirla directamente.
+
+El servidor debe identificar a Bruno mediante su sesión y comprobar si puede
+leer esa lección del curso 42. Como no está inscrito ni es su docente, rechaza
+el acceso sin entregar el contenido.
+
+Ocultar el botón no habría impedido la petición. Tampoco basta con que el
+identificador de la lección resulte difícil de adivinar. Si el vídeo se entrega
+desde otro servicio, esa vía necesita una protección coherente con el permiso;
+un enlace público permanente permitiría saltarse el control de la página.
+
+```mermaid
+flowchart TD
+  A["Petición de una lección privada"] --> B{"¿Sesión válida?"}
+  B -->|No| X["No entregar el contenido"]
+  B -->|Sí| C{"¿Puede leer esta lección de este curso?"}
+  C -->|No| X
+  C -->|Sí| D["Entregar el contenido autorizado"]
+```
+
+La identidad y los permisos proceden de información que el servidor verifica.
+Un campo enviado por el navegador que diga `rol: docente` no demuestra que Bruno
+sea docente ni que tenga permiso sobre ese curso.
+
+</KnowledgeBlock>
+
+## Permitir lo necesario y denegar lo demás
+
+El **mínimo privilegio** limita los permisos a la tarea y al recurso necesarios.
+**Denegar por defecto** significa que un acceso requiere una autorización
+explícita; la ausencia de una regla no concede permiso.
+
+<KnowledgeBlock kind="example" title="Publicar exige permiso y cumplir la regla del curso">
+
+Lucía solicita publicar el curso 42. El servidor comprueba que es su docente y
+después aplica la condición que estudiamos en Mantenibilidad: el curso necesita
+al menos dos lecciones.
+
+- Si Ana intenta publicarlo, se rechaza por falta de permiso, aunque tenga dos lecciones.
+- Si Lucía intenta publicarlo con una sola lección, se rechaza por incumplir la condición de publicación.
+- Si no podemos verificar quién tiene permiso para publicarlo, no realizamos el cambio.
+
+El permiso y la regla de negocio son comprobaciones diferentes. Necesitamos
+ambas para aceptar la operación.
+
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="caution" title="Un fallo del control no debe conceder acceso">
+Si la comprobación de permisos falla, permitir la operación para evitar un error
+abre una vía de acceso no autorizada. Rechazarla puede afectar a la
+**disponibilidad**, pero conserva la protección acordada. Hay que detectar el
+problema y recuperar el control, sin convertir su fallo en un permiso.
+</KnowledgeBlock>
+
+## Registrar lo necesario para investigar
+
+La trazabilidad permite revisar quién intentó qué, sobre qué recurso, cuándo y
+con qué resultado. Los registros también necesitan control de acceso y protección
+frente a alteraciones. No deben convertirse en una copia de secretos o datos
+personales innecesarios.
+
+<KnowledgeBlock kind="example" title="Investigar un intento de publicación">
+
+Para revisar el intento de Ana podemos registrar su identificador interno, la
+acción «publicar», el curso 42, la fecha y el resultado «denegado». No necesitamos
+guardar su contraseña, su token de sesión ni el cuerpo completo de la petición.
+
+Ese registro ayuda a investigar. No sustituye el rechazo de la operación.
+
+</KnowledgeBlock>
+
+[OWASP — registros de seguridad](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+detalla qué eventos registrar y qué datos excluir.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Ajustar los controles al riesgo">
+Los controles pueden añadir esperas, pasos y responsabilidades que mantener.
+Conviene justificar qué riesgo reduce cada uno y evaluar su coste para la
+**usabilidad**, el **rendimiento** y la **mantenibilidad**. Una comprobación
+adicional de identidad tampoco reemplaza los permisos sobre el recurso.
+</KnowledgeBlock>
+
+<KnowledgeBlock kind="example" title="Verificar de nuevo la identidad antes de publicar">
+
+Supongamos que publicar cambia inmediatamente lo que ven los alumnos. Para
+reducir el riesgo de que alguien aproveche una sesión de Lucía que quedó abierta,
+la plataforma exige una verificación reciente de identidad antes de publicar.
+Guardar un borrador puede seguir usando su sesión habitual.
+
+**El compromiso:** favorecemos la **seguridad** de una acción con mayor impacto,
+pero añadimos un paso que puede perjudicar la **usabilidad**. Lo limitamos a esa
+acción según el riesgo y definimos cuándo una verificación sigue siendo válida,
+para evitar repetirla innecesariamente.
+
+Después de verificar su identidad, el servidor todavía comprueba que Lucía es
+docente del curso 42 y que el curso cumple la condición de publicación. Verificar
+la identidad de Ana con un segundo factor no le concedería permiso para publicar.
+
+</KnowledgeBlock>
+
+La [guía de autenticación de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+explica la verificación adicional en acciones sensibles y la necesidad de
+limitar la fricción innecesaria.
+
+## Cómo comprobarla
+
+Parte de una tabla de permisos y revisa tanto las acciones permitidas como las
+que deben rechazarse. No basta con recorrer las pantallas con la cuenta correcta.
+
+<KnowledgeBlock kind="example" title="Revisar los límites del curso 42">
+
+- Ana puede leer sus lecciones, pero no editar el curso.
+- Bruno recibe un rechazo aunque abra directamente la dirección de una lección.
+- Lucía puede editar el 42; su rol no le permite editar un curso ajeno.
+- Un campo de rol manipulado no modifica los permisos de la sesión.
+- Si falla la comprobación de permisos, la publicación no ocurre.
+- Los registros permiten revisar el rechazo sin exponer credenciales.
+
+</KnowledgeBlock>
+
+## Todo lo que agrupa este atributo
+
+[Ver sus principios, técnicas y patrones en una misma vista](/theory/diseno-arquitectura/#seguridad). Los enlaces incluyen las entradas de Libros que se estudian desde este atributo.
+
+## Para profundizar
+
+- [Mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/): limitar lo que puede hacer cada identidad.
+- [Defensa en profundidad](/theory/diseno-arquitectura/principios/seguridad/defensa-profundidad/): combinar protecciones que cubran fallos distintos.
+- [Secure by default](/theory/diseno-arquitectura/principios/seguridad/secure-by-default/): partir de una configuración restrictiva y explícita.
+- [Validación en límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/): comprobar los datos que cruzan una frontera de confianza.
+
+## Comprobar la comprensión
+
+Explica por qué conocer la dirección de una lección, haber iniciado sesión y
+tener permiso para leerla son cosas distintas. Después describe qué comprobarías
+para permitir que Lucía publique el curso 42.
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={securityBank} />
+</div>
+
+## Fuentes
+
+- [OWASP — autorización](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html): permisos por solicitud, mínimo privilegio y denegación por defecto.
+- [OWASP — autenticación](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html): identidad, acciones sensibles y verificación adicional.
+- [OWASP — registros de seguridad](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html): eventos, protección de registros y exclusión de secretos.
+
+- [OWASP — modelado de amenazas](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html).

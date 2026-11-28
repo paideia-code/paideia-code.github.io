@@ -1,0 +1,61 @@
+---
+title: Modelado y normalización
+description: "Diseño de tablas que evita redundancias y anomalías, y cuándo desnormalizar."
+sidebar_position: 2
+slug: /datos-comunicacion/modelos-datos/modelado-normalizacion
+---
+
+<ContentMeta area="Datos y persistencia" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Modelado y normalización en 30 segundos">
+
+- **Normalizar** es repartir los datos en tablas de modo que cada hecho se guarde **una sola vez**.
+- Evita **anomalías**: actualizar un dato en un sitio y no en otro, no poder registrar algo sin otra cosa, o borrar información sin querer.
+- La tercera forma normal (3FN) es el objetivo habitual; **desnormalizar** es una decisión consciente para acelerar lecturas, con un coste de consistencia.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Modelado y normalización">
+
+La **normalización** es un proceso de diseño de esquemas relacionales que elimina redundancias aplicando formas normales, cada una más exigente que la anterior, basadas en las dependencias entre columnas.
+
+</KnowledgeBlock>
+
+## Formas normales en la práctica
+
+| Forma | Regla | Se viola cuando… |
+|---|---|---|
+| 1FN | valores atómicos, sin grupos repetidos | `telefonos = "555-1, 555-2"` |
+| 2FN | cada columna depende de **toda** la clave | en `inscripcion(estudiante_id, curso_id, nombre_curso)`, `nombre_curso` depende solo de `curso_id` |
+| 3FN | ninguna columna depende de otra columna no clave | `curso(id, profesor_id, email_profesor)`: el email depende del profesor |
+
+Regla mnemotécnica: cada columna depende «de la clave, de toda la clave y de nada más que la clave».
+
+**Desnormalizar** (copiar el nombre del curso en el certificado, mantener un contador de inscritos) es razonable cuando la lectura es crítica o el dato es una **foto histórica** que no debe cambiar. Lo importante es saber cuál es la fuente de verdad y cómo se mantiene la copia.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El nombre del curso en el certificado">
+
+Si el curso «Redes I» se renombra a «Fundamentos de redes», las inscripciones deben mostrar el nombre nuevo (se normaliza: solo se guarda `curso_id`). Pero un certificado emitido en 2024 debe conservar el nombre que tenía entonces: ahí copiar el nombre no es redundancia, es un dato distinto (el nombre en la fecha de emisión).
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Desnormalizar por costumbre, sin una lectura que lo justifique.
+- Normalizar en exceso datos que siempre se leen juntos y nunca se actualizan por separado.
+- Confundir una foto histórica con una redundancia.
+
+## Relaciones
+
+- **Base:** [Modelo relacional](/theory/datos-comunicacion/modelos-datos/modelo-relacional/).
+- **Lecturas aceleradas:** [Materialized View](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/materialized-view/).
+- **Rendimiento:** [Optimización de consultas e índices](/theory/diseno-arquitectura/tecnicas/rendimiento/optimizacion-consultas-indices/).
+
+## Fuentes
+
+- C. J. Date, *An Introduction to Database Systems*, 8.ª ed., Pearson, 2003, capítulos 12 y 13.
+- William Kent, [«A Simple Guide to Five Normal Forms in Relational Database Theory»](https://www.bkent.net/Doc/simple5.htm), 1983.

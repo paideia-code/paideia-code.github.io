@@ -1,0 +1,55 @@
+---
+title: Sistemas de archivos
+description: Organización persistente de datos en archivos y directorios sobre dispositivos de almacenamiento.
+sidebar_position: 7
+slug: /fundamentos/sistemas/sistemas-archivos
+---
+
+<ContentMeta area="Sistemas operativos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Sistemas de archivos en 30 segundos">
+
+- Un **sistema de archivos** organiza bloques de disco en **archivos** con nombre dentro de **directorios**, con permisos y metadatos.
+- Los metadatos (tamaño, propietario, fechas, ubicación de los bloques) viven en estructuras como los **inodos**.
+- El **journaling** permite recuperar la coherencia tras un corte, pero no sustituye a `fsync` ni a las copias de seguridad.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Sistemas de archivos">
+
+Un **sistema de archivos** es la capa del sistema operativo que traduce operaciones como «abrir `notas.csv` y escribir» en lecturas y escrituras de bloques de un dispositivo, manteniendo nombres, jerarquía, permisos y consistencia.
+
+</KnowledgeBlock>
+
+## Conceptos clave
+
+- **Ruta y directorio:** los directorios son archivos que asocian nombres con inodos; un mismo inodo puede tener varios nombres (*hard links*).
+- **Permisos:** en Unix, lectura, escritura y ejecución para propietario, grupo y otros; en Windows, listas de control de acceso.
+- **Operaciones atómicas:** `rename()` dentro del mismo sistema de archivos es atómico. El patrón seguro para reemplazar un archivo es escribir uno temporal, hacer `fsync` y renombrarlo.
+- **Tipos:** ext4, XFS y Btrfs en Linux; NTFS en Windows; APFS en macOS; sistemas de red (NFS, SMB) y de objetos (S3), que se parecen pero no tienen las mismas garantías.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Guardar la configuración sin corromperla">
+
+Si la aplicación sobrescribe `config.json` directamente y se corta la luz a mitad, el archivo queda truncado. Escribiendo `config.json.tmp`, forzando `fsync` y renombrando sobre `config.json`, quien lea el archivo verá siempre la versión anterior completa o la nueva completa.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Tratar un almacenamiento de objetos como si fuera un sistema de archivos POSIX (renombrar, bloquear o añadir al final).
+- Guardar datos importantes en el sistema de archivos efímero de un contenedor.
+- Permisos demasiado abiertos (`777`) para «resolver» un error de acceso.
+
+## Relaciones
+
+- **Base de:** [Entrada y salida](/theory/fundamentos/sistemas/entrada-salida/).
+- **En despliegue:** [Almacenamiento](/theory/despliegue/infraestructura/almacenamiento/).
+
+## Fuentes
+
+- Arpaci-Dusseau, [*Operating Systems: Three Easy Pieces*](https://pages.cs.wisc.edu/~remzi/OSTEP/), capítulos 39 a 42.
+- [Linux man-pages — rename(2)](https://man7.org/linux/man-pages/man2/rename.2.html).

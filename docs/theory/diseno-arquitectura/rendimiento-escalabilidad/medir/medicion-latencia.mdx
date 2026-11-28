@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  quality_attribute: rendimiento
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/rendimiento/medicion-latencia
+title: Medición de latencia
+description: "Medir cuánto tardan las operaciones con percentiles y histogramas, no con promedios, para ver lo que viven los usuarios."
+sidebar_position: 1
+learning_id: design-tecnicas-rendimiento-medicion-latencia
+learning_type: técnica
+---
+
+import {briefBank} from './medicion-latencia-questions';
+import {latenciaExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Medición de latencia en 30 segundos">
+
+- El **promedio engaña**: 95 respuestas de 50 ms y 5 de 4 s promedian 250 ms, que no vive nadie.
+- Se mide con **percentiles** (p50, p95, p99) calculados desde **histogramas**.
+- Hay que medir **desde el punto de vista del usuario** y separar éxitos de errores.
+
+</KnowledgeBlock>
+
+## El problema
+
+El panel muestra «latencia media de la API: 120 ms», y todo parece bien. Pero los estudiantes se quejan de que entregar un trabajo «a veces tarda una eternidad». Al mirar el p99, resulta que 1 de cada 100 entregas tarda más de 8 segundos. En un día con 50 000 entregas, son 500 estudiantes con una mala experiencia que el promedio ocultaba.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Medición de latencia">
+La **latencia** es el tiempo que tarda una operación desde que se pide hasta que se obtiene la respuesta. Se describe con una **distribución**, no con un número: el **percentil p99** es el valor por debajo del cual está el 99 % de las mediciones. Los percentiles se calculan a partir de **histogramas** (conteos por rangos de duración), que además se pueden agregar entre instancias.
+</KnowledgeBlock>
+
+```mermaid
+xychart-beta
+  title "Distribución de latencias de entrega (ms)"
+  x-axis ["0-50", "50-100", "100-200", "200-500", "0,5-1 s", "1-4 s", ">4 s"]
+  y-axis "Peticiones" 0 --> 5000
+  bar [4200, 3100, 1400, 600, 250, 120, 30]
+```
+
+Reglas prácticas:
+
+- **Percentiles, no promedios.** p50 (la experiencia típica), p95 y p99 (la cola), y el máximo para detectar casos extremos.
+- **Histogramas, no percentiles precalculados.** El p99 de cada instancia no se puede promediar para obtener el p99 global; los histogramas sí se suman.
+- **La cola importa más de lo que parece.** Si una página hace 20 llamadas, la probabilidad de que al menos una caiga en el p99 es 1 − 0,99²⁰ ≈ 18 %: casi uno de cada cinco usuarios ve la latencia «rara».
+- **Separar éxitos de errores.** Un error rápido baja la latencia y la hace parecer mejor.
+- **Medir donde está el usuario.** La latencia en el servidor no incluye la red, el balanceador ni el navegador; para eso están las métricas reales de usuario (RUM).
+- **Cuidado con la omisión coordinada**: un generador de carga que espera cada respuesta antes de enviar la siguiente no mide las peticiones que habrían llegado durante una pausa.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Registrar latencias en un histograma"
+  java={latenciaExample.java}
+  typescript={latenciaExample.typescript}
+/>
+
+Los límites de los buckets se eligen alrededor de los objetivos (500 ms, 2 s): así se puede responder con precisión «¿qué fracción de entregas tardó menos de 2 s?», que es justo lo que mide un [SLO](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Quieres saber cómo viven los usuarios la velocidad del sistema. | — |
+| Defines objetivos de servicio o alertas de latencia. | — |
+| Comparas versiones o configuraciones. | Comparas con un único número promedio. |
+
+## Errores comunes
+
+- **Reportar promedios.**
+- **Promediar percentiles** de varias instancias.
+- **Mezclar errores y éxitos** en la misma medición.
+- **Medir solo en el servidor** y creer que es lo que ve el usuario.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Medición de latencia">
+Ganamos **una imagen fiel** de la experiencia, incluida la cola. Pagamos con más datos (un histograma por métrica y etiqueta) y con la necesidad de entender estadísticas que no son intuitivas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Base de:** [análisis de cuellos de botella](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/) y [SLO](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+- **Se recoge con:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/).
+- **Para ir al detalle:** [profiling](/theory/diseno-arquitectura/tecnicas/rendimiento/profiling/).
+- **Atributo:** [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulo 6.
+- [Prometheus — Histograms and summaries](https://prometheus.io/docs/practices/histograms/).
+- [Gil Tene — How NOT to Measure Latency (charla)](https://www.infoq.com/presentations/latency-response-time/).
+- Jeffrey Dean y Luiz André Barroso, «The Tail at Scale», *Communications of the ACM*, 2013.

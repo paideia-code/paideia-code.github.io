@@ -1,0 +1,105 @@
+---
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/mantenibilidad/specification
+title: "Specification"
+description: "Dar nombre a una regla de negocio como un objeto que se puede evaluar, combinar y reutilizar."
+sidebar_position: 4
+learning_id: design-patrones-mantenibilidad-specification
+learning_type: patrón
+---
+
+import {briefBank} from './specification-questions';
+import {specificationRuleExample} from '@site/src/data/examples/codigo';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Specification en 30 segundos">
+
+- Una regla de negocio («el curso puede publicarse») se escribe una vez como objeto con nombre.
+- Las reglas se combinan con «y», «o» y «no» para formar otras más complejas.
+- Se reutilizan al validar, al filtrar listas y, con cuidado, al consultar la base de datos.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un curso puede publicarse si tiene al menos dos lecciones, una descripción y un precio válido o es gratuito. Esa regla aparece en el panel del profesor, en el importador de cursos y en la publicación programada. Con el tiempo, cada copia evoluciona por su lado y el importador publica cursos que el panel rechazaría.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Specification">
+**Specification** encapsula un criterio de negocio en un objeto con un método que responde si un candidato lo cumple. Las especificaciones se combinan para expresar reglas compuestas manteniendo nombres del dominio.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Especificacion~T~ {
+    <<interface>>
+    +cumple(t) boolean
+    +y(otra) Especificacion
+    +o(otra) Especificacion
+    +no() Especificacion
+  }
+  class TieneLecciones
+  class TieneDescripcion
+  class PrecioValido
+  Especificacion <|.. TieneLecciones
+  Especificacion <|.. TieneDescripcion
+  Especificacion <|.. PrecioValido
+```
+
+`PuedePublicarse = TieneLecciones(2).y(TieneDescripcion).y(PrecioValido.o(EsGratuito))` se lee casi como la regla escrita por el negocio. Cada pieza se prueba por separado y todos los puntos de uso comparten la misma definición.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una regla de publicación con nombre propio"
+  java={specificationRuleExample.java}
+  typescript={specificationRuleExample.typescript}
+/>
+
+Dos límites importantes. Primero, evaluar la regla en memoria no protege contra cambios concurrentes: si otra operación borra una lección justo después de la comprobación, la invariante debe protegerse donde se confirma el cambio (el [agregado](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/) o la transacción). Segundo, traducir la misma especificación a una consulta SQL es posible, pero hay que asegurarse de que ambas versiones signifiquen exactamente lo mismo.
+
+Si además de «sí o no» necesitas explicar **por qué** se rechaza, haz que la especificación devuelva los motivos.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una regla de negocio se repite en varios lugares. | La condición se usa una sola vez y es trivial. |
+| Las reglas se combinan de muchas formas o las configura el negocio. | La composición produce expresiones tan largas que nadie las entiende sin nombres intermedios. |
+| Quieres que la regla tenga un nombre del dominio y pruebas propias. | La regla debe ejecutarse en la base de datos y no hay forma confiable de traducirla. |
+
+## Errores comunes
+
+- **Creer que valida para siempre:** la comprobación describe el estado de ese instante.
+- **Especificaciones genéricas sin significado** (`CampoMayorQue`) en lugar de reglas con nombre del dominio.
+- **Dos versiones divergentes**, una en memoria y otra en SQL, que dicen cosas distintas.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Specification">
+Ganamos **una sola definición** de cada regla, legible y combinable. Pagamos con más clases o funciones, y con el trabajo de mantener equivalentes las versiones en memoria y en consultas si las hay.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se parece a:** [Interpreter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/interpreter/): ambos forman árboles de condiciones evaluables.
+- **Se combina con:** [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/), que puede aceptar especificaciones como criterio de búsqueda.
+- **Viene de:** [DDD](/theory/diseno-arquitectura/arquitectura/modelado-dominio/), donde Evans y Fowler la propusieron.
+- **Se relaciona con:** [Separación de responsabilidades](/theory/diseno-arquitectura/principios/mantenibilidad/separacion-responsabilidades/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Eric Evans y Martin Fowler — Specifications](https://martinfowler.com/apsupp/spec.pdf) (PDF).
+- Eric Evans, *Domain-Driven Design*, Addison-Wesley, 2003, capítulo 9.

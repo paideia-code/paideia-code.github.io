@@ -1,15 +1,40 @@
 ---
 title: Testing y calidad
 description: Prácticas para verificar software y gestionar su calidad.
-sidebar_position: 6
+sidebar_position: 8
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Testing y calidad
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Testing y calidad"
+  description="Prácticas para verificar software y gestionar su calidad."
+/>
 
-Esta sección presenta conceptos y prácticas para obtener evidencia sobre el comportamiento y la calidad del software.
+<ContentMeta area="Testing y calidad" type="índice" />
 
+Probar software es reunir **evidencia** de que hace lo que debe y de que sigue haciéndolo después de cada cambio. La calidad no se añade al final: se construye con decisiones a lo largo de todo el ciclo, y las pruebas son una de las formas de comprobarla.
 
-<SidebarCards />
+Esta área va de los **fundamentos** (qué es un defecto, qué significa verificar y validar, cómo decidir qué probar) a los **tipos de pruebas**, las **prácticas** para diseñarlas, los **problemas** que les quitan valor, el **aseguramiento de la calidad** y las **herramientas**.
+
+<KnowledgeBlock kind="check" title="Qué deberías poder hacer al terminar">
+
+- Decidir qué tipo de prueba aporta más evidencia para un riesgo concreto.
+- Escribir pruebas que fallan por la razón correcta y no por detalles de implementación.
+- Reconocer pruebas inestables, lentas o engañosas y saber cómo corregirlas.
+
+</KnowledgeBlock>
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Fundamentos de testing →](/theory/testing-calidad/fundamentos/) | Conceptos para razonar sobre pruebas y defectos. |
+| [Tipos de pruebas →](/theory/testing-calidad/tipos-pruebas/) | Clasificaciones de pruebas según alcance y propósito. |
+| [Prácticas de testing →](/theory/testing-calidad/practicas/) | Técnicas para diseñar, mantener y automatizar pruebas. |
+| [Problemas de testing →](/theory/testing-calidad/problemas/) | Fallos habituales que reducen la confianza en las pruebas. |
+| [QA →](/theory/testing-calidad/qa/) | Aseguramiento y control de la calidad del software. |
+| [Herramientas de testing →](/theory/tecnologias/herramientas-testing/) | Herramientas para ejecutar pruebas, medir cobertura y comprobar el comportamiento del software. |
+

@@ -27,15 +27,16 @@ El orden acordado de los pilares es **Theory → POCs → Templates → Librarie
 paideia-code.github.io/
 ├── docs/
 │   ├── theory/                         # Fuente canónica de Theory
-│   │   ├── fundamentos/                # Algoritmos, datos y sistemas
-│   │   ├── programacion-lenguajes/     # Lenguajes, paradigmas y ejecución
-│   │   ├── datos-comunicacion/         # Formatos, web, APIs y protocolos
+│   │   ├── guia/                       # Índice de Theory, guías y accesos de compatibilidad
+│   │   ├── algoritmos-estructuras-datos/ # Algoritmos y estructuras de datos
+│   │   ├── sistemas-operativos/        # Procesos, memoria, planificación y entrada/salida
+│   │   ├── programacion-lenguajes/     # Lenguajes, ejecución, tipos de aplicaciones y herramientas
+│   │   ├── datos-persistencia/         # Formatos, consultas, serialización y bases de datos
+│   │   ├── redes-comunicacion/         # Redes y protocolos de comunicación
 │   │   ├── diseno-arquitectura/        # Diseño y arquitectura
-│   │   ├── desarrollo-software/        # Desarrollo práctico por tipo de aplicación
 │   │   ├── testing-calidad/            # Testing y QA
 │   │   ├── metodologias-practicas/     # Procesos y prácticas de trabajo
-│   │   ├── despliegue/                 # Cloud, runtime y operación
-│   │   ├── tecnologias/                # Lenguajes, frameworks, librerías, datos y AWS
+│   │   ├── despliegue/                 # Infraestructura, runtime, operación y proveedores cloud
 │   │   └── libros/                     # Libros
 │   ├── pocs/                           # Índice de POCs
 │   ├── templates/                      # Índice de Templates
@@ -51,13 +52,25 @@ paideia-code.github.io/
 └── docusaurus.config.ts
 ```
 
-Las secciones principales de Theory siguen un orden de dependencia conceptual: conceptos base → modelos de programación y comunicación → diseño → construcción → validación → forma de trabajo → ejecución → tecnologías concretas → referencias.
+El índice de Theory se organiza por áreas: **Algoritmos y estructuras de datos → Sistemas operativos → Programación y lenguajes → Datos y persistencia → Redes y comunicación → Diseño y arquitectura → Testing y calidad → Metodologías y prácticas → Despliegue → Libros**. Cada área reúne sus conceptos y las tecnologías que permiten aplicarlos.
+
+La navegación de Theory se genera desde las carpetas de `docs/theory`, mediante `sidebarsTheory.ts`. Cada `index.mdx` define el título de su sección con `title` y su orden con `sidebar_position`; `sidebar_label` permite dar otro nombre a la entrada lateral. Las páginas usan `sidebar_position` para ordenarse dentro de su carpeta.
+
+`docs/theory/guia/index.mdx` es la portada pública de `/theory/`. Las páginas reubicadas mantienen sus URLs anteriores mediante `slug`; sus IDs internos siguen la nueva ubicación. Las referencias de paginación de AWS se actualizan con sus archivos, manteniendo las URLs y la secuencia del recorrido.
+
+`_category_.json` se reserva para grupos sin un índice visible o para opciones de categoría que no se expresan en el documento, como mantener AWS inicialmente expandido. No hace falta duplicar ahí el título y la posición de un `index.mdx` visible.
+
+- Compiladores e intérpretes y Tipos de aplicaciones se navegan desde Programación y lenguajes. Presentación web, React y Angular están en Frontend; Spring y NestJS, en Backend.
+- Los lenguajes concretos comparten el índice de Lenguajes con sus conceptos generales. Las librerías se agrupan por función: Jackson en datos, Axios en Web APIs, RxJS y Lombok en programación.
+- Las bases de datos están en Datos y persistencia; los protocolos, en Redes y comunicación; los contratos, REST, GraphQL, gRPC, SOAP y OpenAPI, en Programación y lenguajes → Tipos de aplicaciones → Web → Web APIs; las herramientas de pruebas, en Testing y calidad; Git, en Colaboración.
+- Los proveedores cloud, incluido AWS, están en Despliegue → Cloud. Docker se agrupa en Runtime; Kubernetes, en Orquestación; Terraform y Ansible, en Infraestructura.
+- Los índices antiguos que ya no forman parte de la navegación se conservan en `docs/theory/guia/compatibilidad`, con sus URLs anteriores y accesos o redirecciones. Se marcan como `unlisted` para evitar duplicarlos en el índice y la búsqueda.
 
 ## Estado de las secciones
 
 El estado que se indica a continuación corresponde a los índices actuales de cada pilar:
 
-- **Theory**: Fundamentos, Programación y lenguajes, Datos y comunicación, Diseño y arquitectura, Desarrollo, Testing, Metodologías, Despliegue, Tecnologías y Libros se presentan en ese orden conceptual. Diseño y arquitectura y la guía de AWS contienen material desarrollado; las páginas nuevas indican su estado mediante `<UnderConstruction>`.
+- **Theory**: presenta las diez áreas anteriores. Diseño y arquitectura y la guía de AWS contienen material desarrollado; las páginas pendientes indican su estado mediante `<UnderConstruction>`.
 - **POCs**: incluye las fichas de Microservices Spring y Hexagonal Nest.
 - **Templates**: por ahora la sección contiene únicamente su índice; aún no hay páginas de templates individuales.
 - **Libraries**: todavía no hay páginas de librerías; la sección queda pendiente hasta que existan las primeras.

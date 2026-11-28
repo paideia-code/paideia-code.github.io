@@ -2,10 +2,10 @@
 title: Desarrollo local
 sidebar_position: 5
 ---
-<UnderConstruction />
-
 
 # Desarrollo local
+
+<UnderConstruction />
 
 Necesitas Node.js 20 o superior y npm. Desde la carpeta local del proyecto, ejecuta:
 
@@ -38,6 +38,16 @@ npm run serve
 4. Si usaste un componente global, confirma que no necesita un import y revisa la consola del navegador.
 
 ## Errores de build
+
+### Cambios en muchas páginas y errores de archivos abiertos
+
+Antes de modificar o mover muchas páginas a la vez, detén el servidor de desarrollo con `Ctrl+C`. Al terminar, vuelve a iniciarlo con `npm run start`. Esto evita disparar muchas recargas de contenido simultáneas.
+
+Si aparece `EMFILE: too many open files`, el proceso no puede abrir más archivos. La ruta de un sidebar en ese mensaje identifica la lectura que falló. Si después aparecen errores de JSON vacío dentro de `.docusaurus`, detén el servidor, ejecuta `npm run clear` y vuelve a iniciarlo para regenerar esos archivos.
+
+Evita ejecutar la construcción y el servidor de desarrollo a la vez sobre la misma carpeta de archivos generados.
+
+### Revisar el documento indicado
 
 Ante un error, lee primero la ruta y la línea indicadas por Docusaurus. Comprueba el front matter, la sintaxis MDX, los corchetes de los arrays y las props de los componentes. Después ejecuta `npm run clear` y vuelve a probar. Si el error es de TypeScript, ejecuta `npm run typecheck` para aislarlo.
 

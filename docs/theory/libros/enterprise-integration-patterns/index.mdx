@@ -1,10 +1,19 @@
 ---
 title: "Enterprise Integration Patterns"
-description: "Designing, building, and deploying messaging solutions."
+description: "Patrones de mensajería para integrar sistemas: canales, mensajes, enrutamiento, transformación y endpoints."
 sidebar_position: 1
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Enterprise Integration Patterns"
+  description="Patrones de mensajería para integrar sistemas: canales, mensajes, enrutamiento, transformación y endpoints."
+/>
+
+Estas notas resumen la estructura del libro y conectan sus patrones con las páginas de Theory donde se estudian con ejemplos propios. Para el detalle de cada patrón conviene acudir a la obra original o a su catálogo en línea.
 
 ## Ficha
 
@@ -13,4 +22,40 @@ sidebar_position: 1
 | **Título** | Enterprise Integration Patterns |
 | **Subtítulo** | Designing, building, and deploying messaging solutions |
 | **Autores** | Gregor Hohpe y Bobby Woolf |
-| **Año** | 2003 |
+| **Año** | 2003 (Addison-Wesley) |
+| **Alcance** | 65 patrones de integración mediante mensajería asíncrona |
+
+## Relación con Theory
+
+El libro reúne patrones para integrar sistemas mediante mensajes. Puedes conectar su estudio con [Interoperabilidad](/theory/diseno-arquitectura/atributos-calidad/interoperabilidad/) y sus [técnicas y patrones](/theory/diseno-arquitectura/comunicacion-integracion/).
+
+El [índice de mensajería e integración](/theory/diseno-arquitectura/comunicacion-integracion/) relaciona estos mecanismos con confiabilidad, resiliencia y escalabilidad. Una aplicación concreta es [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/), que traduce representaciones entre participantes.
+
+## Recorrido por el libro
+
+El libro parte de cuatro estilos de integración (transferencia de archivos, base de datos compartida, invocación remota y mensajería) y argumenta por qué la **mensajería** desacopla mejor a los participantes. Después organiza los patrones siguiendo el camino de un mensaje:
+
+| Familia | Pregunta | Patrones representativos | En Theory |
+|---|---|---|---|
+| Sistemas de mensajería | ¿cuáles son las piezas básicas? | Message Channel, Message, Pipes and Filters, Message Endpoint | [Pipes and Filters](/theory/diseno-arquitectura/patrones/integracion-mensajeria/pipes-and-filters/) |
+| Canales | ¿cómo viajan los mensajes? | Point-to-Point, Publish-Subscribe, Dead Letter Channel, Guaranteed Delivery | [Message queue](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/), [Pub/Sub](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub/), [Dead letter queue](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/), [Persistencia de mensajes](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/persistencia-mensajes/) |
+| Construcción de mensajes | ¿qué lleva un mensaje? | Command, Document y Event Message, Request-Reply, Correlation Identifier | [Request/response](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/request-response/), [Correlation identifier](/theory/diseno-arquitectura/patrones/observabilidad/correlation-identifier/) |
+| Enrutamiento | ¿a quién le llega? | Content-Based Router, Splitter, Aggregator, Process Manager | [Mensajería e integración](/theory/diseno-arquitectura/comunicacion-integracion/) |
+| Transformación | ¿cómo se entienden formatos distintos? | Message Translator, Normalizer, Canonical Data Model, Content Enricher | [Message Translator](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/message-translator/), [Mapeo y normalización](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/mapeo-normalizacion/) |
+| Endpoints | ¿cómo se conecta la aplicación? | Polling y Event-Driven Consumer, Competing Consumers, Idempotent Receiver, Transactional Client | [Garantías de entrega](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/), [Transactional outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/) |
+| Gestión del sistema | ¿cómo se opera y depura? | Wire Tap, Message History, Control Bus | [Observabilidad](/theory/diseno-arquitectura/observabilidad-operacion/) |
+
+<KnowledgeBlock kind="example" title="Una inscripción como recorrido de mensajes">
+
+Cuando un estudiante se inscribe, el servicio de inscripciones publica un **Event Message** en un canal **Publish-Subscribe**. El servicio de pagos y el de notificaciones lo consumen como **Competing Consumers** con **Idempotent Receiver**, un **Message Translator** adapta el evento al formato del proveedor de correo y los mensajes que fallan repetidamente acaban en un **Dead Letter Channel**. Un **Correlation Identifier** permite seguir toda la cadena en los registros.
+
+</KnowledgeBlock>
+
+## Vigencia
+
+Los productos citados en 2003 han cambiado (hoy serían Kafka, RabbitMQ, SQS o Azure Service Bus), pero el vocabulario sigue siendo el estándar: frameworks como Apache Camel y Spring Integration implementan directamente sus patrones y usan sus nombres.
+
+## Fuentes
+
+- [Enterprise Integration Patterns — sitio y catálogo de patrones](https://www.enterpriseintegrationpatterns.com/).
+- [Ficha de la obra en InformIT](https://www.informit.com/store/enterprise-integration-patterns-designing-building-9780321200686).

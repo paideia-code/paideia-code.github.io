@@ -1,0 +1,116 @@
+---
+sidebar_custom_props:
+  quality_attribute: disponibilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/disponibilidad/copias-restauracion
+title: "Copias de seguridad y restauración"
+description: "Guardar copias del estado en un momento dado, aisladas del sistema, y comprobar que se pueden restaurar."
+sidebar_position: 5
+learning_id: design-tecnicas-disponibilidad-copias-restauracion
+learning_type: técnica
+---
+
+import {briefBank} from './copias-restauracion-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Copias de seguridad y restauración en 30 segundos">
+
+- La redundancia protege de **fallos de hardware**; las copias protegen de **errores, borrados y ataques**, que la réplica copia al instante.
+- Una copia útil está **aislada** (otra cuenta, inmutable) y tiene **restauración probada**.
+- Se diseñan desde el **RPO** (cuántos datos se pueden perder) y el **RTO** (cuánto tarda volver).
+
+</KnowledgeBlock>
+
+## El problema
+
+Una migración con un error borra la columna de notas finales de un periodo. La réplica de la base, fiel a su propósito, la borra también en milisegundos. Existe una copia nocturna, pero nadie ha restaurado nunca una: el día del incidente se descubre que el proceso tarda 6 horas y que las copias de los últimos dos meses estaban incompletas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Copias de seguridad y restauración">
+Una **copia de seguridad** (*backup*) es una imagen del estado del sistema en un momento dado, guardada de forma independiente del sistema. La **restauración** es el proceso de volver a ese estado. Una copia que no se ha restaurado nunca no es una copia confiable.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  DB[(Base de producción)] --> F[Copia completa diaria]
+  DB --> W[Registro continuo de cambios<br/>WAL / binlog]
+  F & W --> O[(Almacén aislado<br/>otra cuenta, inmutable)]
+  O --> R[Restauración a un<br/>momento exacto]
+```
+
+La regla clásica **3-2-1**: tres copias, en dos medios distintos, una fuera del sitio. En la nube se traduce en: copias en otra región y otra cuenta, con bloqueo de borrado (*object lock*), para que un atacante o un error con credenciales de producción no pueda borrarlas.
+
+Para bases de datos, la combinación habitual es una **copia completa** periódica más el **registro continuo de cambios**, que permite **restaurar a un momento exacto** (*point-in-time recovery*): «volver a las 14:31, justo antes de la migración».
+
+No hay que olvidar lo que no está en la base: archivos subidos, configuración, secretos y la infraestructura (que se reconstruye con [infraestructura como código](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/)).
+
+
+
+## Comprobar la restauración automáticamente
+
+Un trabajo semanal que restaura la última copia en un entorno aislado y verifica el resultado:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+OBJETIVO=$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)
+
+inicio=$(date +%s)
+aws rds restore-db-instance-to-point-in-time \
+  --source-db-instance-identifier plataforma-prod \
+  --target-db-instance-identifier restauracion-prueba \
+  --restore-time "$OBJETIVO"
+aws rds wait db-instance-available --db-instance-identifier restauracion-prueba
+fin=$(date +%s)
+
+# Verificaciones mínimas de integridad
+psql "$URL_PRUEBA" -c "SELECT count(*) FROM inscripciones" | tee conteo.txt
+psql "$URL_PRUEBA" -c "SELECT max(creada_en) FROM inscripciones"
+
+echo "RTO medido: $(( (fin - inicio) / 60 )) minutos"
+aws rds delete-db-instance --db-instance-identifier restauracion-prueba --skip-final-snapshot
+```
+
+El tiempo medido es el RTO real de una restauración. Si falla, la alerta llega un lunes cualquiera y no el día del desastre.
+
+## Qué estrategia necesitas
+
+| Si el RPO es… | Usa… |
+|---|---|
+| Un día. | Copia completa diaria. |
+| Minutos. | Copia completa + registro continuo (PITR). |
+| Cero. | Replicación síncrona además de las copias (las copias siguen siendo necesarias para errores lógicos). |
+
+## Errores comunes
+
+- **Nunca restaurar**, y descubrir que la copia no sirve el día que se necesita.
+- **Copias en la misma cuenta** y con las mismas credenciales que producción.
+- **Considerar la réplica como copia.**
+- **Olvidar archivos, secretos y configuración.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Copias de seguridad y restauración">
+Ganamos **recuperación ante errores, borrados y ataques**. Pagamos con almacenamiento, procesos de verificación y el tiempo de restauración, que suele ser mucho mayor que el de una conmutación.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa a la:** [redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/).
+- **Se diseña desde:** [objetivos de servicio](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+- **Protege de errores en:** [cambios de esquema](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/).
+- **Atributo:** [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [PostgreSQL — Continuous Archiving and Point-in-Time Recovery](https://www.postgresql.org/docs/current/continuous-archiving.html).
+- [AWS — Disaster recovery of workloads on AWS](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-workloads-on-aws.html).
+- [CISA — Data Backup Options](https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf).

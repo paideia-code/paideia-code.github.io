@@ -3,9 +3,69 @@ title: Errores como valores
 description: Representación explícita de éxito y fallo dentro del modelo de datos.
 sidebar_position: 7
 ---
-<UnderConstruction />
 
-# Errores como valores
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Tratar errores como valores hace explícito en los tipos que una operación puede producir éxito o fallo y permite componer ambos casos.
+<KnowledgeBlock kind="summary" title="Errores como valores en 30 segundos">
 
+- En lugar de lanzar, la función **devuelve** el error como parte de su resultado: `Result<T, E>` en Rust, `(valor, error)` en Go, `Either` en lenguajes funcionales.
+- El tipo de retorno dice explícitamente que la operación puede fallar, y el compilador obliga (o ayuda) a tratarlo.
+- Encaja muy bien con errores **esperables** del dominio; las excepciones siguen siendo útiles para lo inesperado.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Errores como valores">
+
+Representar **errores como valores** significa modelar el fallo como un resultado más de la función. El llamador recibe un valor que es éxito o error y debe examinarlo antes de usar el resultado.
+
+</KnowledgeBlock>
+
+## En distintos lenguajes
+
+```rust
+fn inscribir(curso: &mut Curso, e: Estudiante) -> Result<Inscripcion, ErrorInscripcion> {
+    if curso.lleno() { return Err(ErrorInscripcion::SinCupos); }
+    Ok(curso.agregar(e))
+}
+let ins = inscribir(&mut curso, ana)?; // `?` propaga el error
+```
+
+```ts
+type Resultado<T, E> = { ok: true; valor: T } | { ok: false; error: E };
+
+function inscribir(c: Curso, e: Estudiante): Resultado<Inscripcion, 'SIN_CUPOS' | 'YA_INSCRITO'> { /* … */ }
+```
+
+| | Excepciones | Errores como valores |
+|---|---|---|
+| Visibilidad en la firma | baja (salvo las verificadas de Java) | alta |
+| Código en el camino feliz | limpio | más explícito |
+| Olvidar un error | fácil | difícil (el tipo lo exige) |
+| Uso ideal | fallos inesperados o técnicos | resultados esperables del dominio |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Inscribir con varios motivos de rechazo">
+
+«Sin cupos», «ya inscrito» y «prerrequisito pendiente» no son excepcionales: ocurren a diario. Devolverlos como variantes de un resultado obliga a la interfaz a mostrar un mensaje para cada caso. Una caída de la base de datos, en cambio, sigue siendo una excepción técnica que maneja una capa superior.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Ignorar el error devuelto (`_ = err` en Go, `unwrap()` en Rust).
+- Mezclar ambos estilos sin criterio en la misma capa.
+- Devolver `null` o `-1` como error sin que el tipo lo indique.
+
+## Relaciones
+
+- **Alternativa:** [Error frente a excepción](/theory/programacion-lenguajes/errores-excepciones/error-vs-excepcion/).
+- **Errores esperables:** [Errores de dominio](/theory/programacion-lenguajes/errores-excepciones/errores-dominio/).
+- **Tipos suma:** [Tipos compuestos](/theory/programacion-lenguajes/sistemas-tipos/tipos-compuestos/).
+
+## Fuentes
+
+- [The Rust Book — Recoverable Errors with Result](https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html).
+- [Go Blog — Errors are values](https://go.dev/blog/errors-are-values).

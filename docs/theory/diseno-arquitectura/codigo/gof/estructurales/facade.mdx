@@ -1,0 +1,102 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Facade"
+description: "Ofrecer una interfaz simple para un conjunto de clases que, juntas, resuelven una tarea compleja."
+sidebar_position: 5
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/facade
+learning_id: design-patrones-mantenibilidad-facade
+learning_type: patrón
+---
+
+import {briefBank} from './facade-questions';
+import {facadeExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" topics={['Estructural']} />
+
+<KnowledgeBlock kind="summary" title="Facade en 30 segundos">
+
+- Completar una tarea exige coordinar varias clases de un subsistema en el orden correcto.
+- Una fachada ofrece una operación simple que hace esa coordinación por dentro.
+- Los clientes dependen de la fachada y no de cada pieza del subsistema.
+
+</KnowledgeBlock>
+
+## El problema
+
+Inscribir a Ana en un curso implica: verificar el cupo, reservarlo, cobrar, crear la matrícula, dar acceso a las lecciones y enviar la bienvenida. Hoy el controlador web, la API móvil y el proceso de inscripción masiva repiten esa secuencia, cada uno con pequeñas diferencias y errores propios.
+
+Cada cliente conoce seis clases y su orden. Si cambia un paso, hay que buscarlo en tres lugares.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Facade">
+**Facade** proporciona una interfaz unificada y simple para un conjunto de interfaces de un subsistema. La fachada no oculta el subsistema por obligación; ofrece un camino cómodo para el uso más común.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Inscripcion {
+    +inscribir(estudiante, curso) Matricula
+  }
+  Controlador --> Inscripcion
+  ApiMovil --> Inscripcion
+  Inscripcion --> Cupos
+  Inscripcion --> Cobros
+  Inscripcion --> Matriculas
+  Inscripcion --> Accesos
+  Inscripcion --> Avisos
+```
+
+La fachada conoce el orden y las reglas de la secuencia. Los clientes llaman a una operación con nombre de negocio. Las piezas del subsistema siguen disponibles para casos especiales, pero el camino habitual queda en un solo lugar.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Una operación de negocio sobre varias piezas"
+  java={facadeExample.java}
+  typescript={facadeExample.typescript}
+/>
+
+Este ejemplo deja fuera decisiones importantes: qué pasa si falla el aviso después de cobrar, o si dos personas toman el último cupo a la vez. Esas preguntas pertenecen a [transacciones](/theory/diseno-arquitectura/tecnicas/confiabilidad/transacciones/) y a [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/). La fachada solo da un lugar único donde resolverlas.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varios clientes repiten la misma coordinación de un subsistema. | La fachada solo reenvía llamadas una a una, sin simplificar nada. |
+| Quieres reducir lo que un módulo expone hacia afuera. | Empieza a acumular todo tipo de operaciones y se convierte en una «clase dios». |
+| Necesitas un punto de entrada estable mientras el subsistema cambia por dentro. | Los clientes necesitan control fino sobre cada paso. |
+
+## Errores comunes
+
+- **Fachada dios:** termina conteniendo toda la lógica de negocio en lugar de coordinar.
+- **Prohibir el acceso directo** al subsistema cuando algunos clientes realmente lo necesitan.
+- **Confundirla con Adapter:** la fachada define una interfaz nueva y más simple; el adaptador cumple una interfaz que ya existe.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Facade">
+Ganamos **simplicidad** para los clientes y un único lugar para la secuencia. Pagamos con una dependencia central: si la fachada crece sin control, se vuelve un cuello de botella para el cambio.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se parece a:** [Service Layer](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/), que es una fachada sobre la lógica de una aplicación.
+- **Se confunde con:** [Adapter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter/) y con [Mediator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/mediator/) (el mediador coordina objetos que se conocen entre sí; la fachada solo es usada desde afuera).
+- **Se combina con:** [Singleton](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/singleton/) cuando basta una fachada por aplicación.
+- **Principio que aplica:** [Bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/) y [encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Facade](https://refactoring.guru/es/design-patterns/facade).

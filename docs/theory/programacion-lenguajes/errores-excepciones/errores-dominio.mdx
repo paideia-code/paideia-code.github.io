@@ -3,9 +3,60 @@ title: Errores de dominio
 description: Fallos que representan reglas o condiciones propias del negocio.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Errores de dominio
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
 
-Un error de dominio representa una condición prevista por las reglas del problema, como una transición no permitida o un dato inválido.
+<KnowledgeBlock kind="summary" title="Errores de dominio en 30 segundos">
 
+- Un **error de dominio** ocurre cuando una operación viola una regla del negocio: curso lleno, plazo cerrado, prerrequisito pendiente.
+- Forma parte del comportamiento esperado: se nombra con el lenguaje del dominio y se comunica a quien puede actuar, normalmente el usuario.
+- No es un fallo del sistema: no debería disparar alertas ni registrarse como error técnico.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Errores de dominio">
+
+Un **error de dominio** es el resultado negativo legítimo de una regla de negocio. El sistema funciona correctamente al rechazar la operación.
+
+</KnowledgeBlock>
+
+## Cómo modelarlos
+
+- Con **nombres del dominio**: `PlazoInscripcionCerrado`, no `ValidationException`.
+- Con **datos útiles**: qué plazo, cuándo cerró, si hay alternativas.
+- Como **excepciones específicas** o como **variantes de un resultado**, según el estilo del proyecto.
+- En una API, normalmente como `409 Conflict` o `422 Unprocessable Content`, con un código estable que el cliente pueda interpretar.
+
+```ts
+type ErrorInscripcion =
+  | { codigo: 'SIN_CUPOS'; curso: string }
+  | { codigo: 'PLAZO_CERRADO'; cerroEl: string }
+  | { codigo: 'PRERREQUISITO_PENDIENTE'; asignatura: string };
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un panel que alerta por reglas de negocio">
+
+El equipo de operaciones recibe 300 alertas diarias de «error en inscripción». Al revisar, el 95 % son «sin cupos», que no son fallos. Separando errores de dominio (métrica de negocio, sin alerta) de errores técnicos (alerta), las alertas restantes vuelven a significar algo.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Registrar errores de dominio como `ERROR` en los logs.
+- Usar códigos HTTP 500 para rechazos de negocio.
+- Mensajes genéricos («operación no válida») que no dicen qué hacer.
+
+## Relaciones
+
+- **Contraste:** [Errores técnicos](/theory/programacion-lenguajes/errores-excepciones/errores-tecnicos/).
+- **Dónde viven las reglas:** [Agregados e invariantes](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/).
+- **Cómo representarlos:** [Errores como valores](/theory/programacion-lenguajes/errores-excepciones/errores-como-valores/).
+
+## Fuentes
+
+- Scott Wlaschin, *Domain Modeling Made Functional*, Pragmatic Bookshelf, 2018, capítulo 10.
+- [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457).

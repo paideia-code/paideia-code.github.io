@@ -1,0 +1,59 @@
+---
+title: Tablas hash
+description: Estructuras que asocian claves con valores mediante una función hash.
+sidebar_position: 6
+slug: /fundamentos/estructuras-datos/tablas-hash
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Tablas hash en 30 segundos">
+
+- Una **tabla hash** asocia claves con valores usando una función hash que convierte la clave en una posición.
+- Buscar, insertar y borrar cuestan `O(1)` en promedio; en el peor caso, con muchas **colisiones**, `O(n)`.
+- No mantiene orden; si necesitas recorrer por orden de clave, usa un árbol.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Tablas hash">
+
+Una **tabla hash** almacena pares clave-valor en un array de cubetas. La función hash calcula la cubeta de cada clave; cuando dos claves caen en la misma (**colisión**), se resuelve encadenando elementos o buscando otra posición libre.
+
+</KnowledgeBlock>
+
+## Cómo funciona
+
+1. Se calcula `hash(clave)` y se reduce al tamaño del array: `índice = hash mod capacidad`.
+2. Se busca la clave en esa cubeta comparando con `equals`.
+3. Cuando el **factor de carga** (elementos / cubetas) supera un umbral (0,75 en `HashMap` de Java), la tabla se agranda y redistribuye: `O(n)` puntual, `O(1)` amortizado.
+
+Una buena función hash reparte las claves de manera uniforme. En Java, si redefines `equals` debes redefinir `hashCode` de forma coherente: objetos iguales deben tener el mismo hash.
+
+`HashMap`, `HashSet`, `Map` y `Set` de JavaScript, y `dict` de Python son tablas hash.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Contar inscripciones por curso">
+
+Para contar cuántos estudiantes hay en cada uno de 300 cursos a partir de 200 000 inscripciones, se recorre la lista una vez y se incrementa `conteo[cursoId]` en una tabla hash. El total es `O(n)`. Con una lista de pares buscada linealmente en cada paso, sería `O(n · cursos)`.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar como clave un objeto **mutable** y modificarlo después de insertarlo: la tabla ya no lo encuentra.
+- Redefinir `equals` sin `hashCode` (o al revés) en Java.
+- Suponer un orden de iteración: depende de la implementación (en JavaScript, `Map` conserva el orden de inserción; `HashMap` de Java no).
+
+## Relaciones
+
+- **Alternativa ordenada:** [Árboles](/theory/fundamentos/estructuras-datos/arboles/).
+- **Base de:** [Índices](/theory/fundamentos/estructuras-datos/indices/) hash y [cachés](/theory/diseno-arquitectura/patrones/escalabilidad/cache/).
+- **En sistemas distribuidos:** [hashing consistente](/theory/diseno-arquitectura/datos-consistencia/distribucion/hashing-consistente/).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Hash Tables](https://algs4.cs.princeton.edu/34hash/).
+- [Java SE — HashMap](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html).

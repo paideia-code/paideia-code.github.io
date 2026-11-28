@@ -1,0 +1,107 @@
+---
+sidebar_custom_props:
+  quality_attribute: disponibilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/disponibilidad/activo-activo
+title: Activo/activo
+description: "Varias copias atienden tráfico a la vez, de modo que si una falla, las demás absorben su carga sin conmutación."
+sidebar_position: 3
+learning_id: design-patrones-disponibilidad-activo-activo
+learning_type: patrón
+---
+
+import {briefBank} from './activo-activo-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Activo/activo en 30 segundos">
+
+- Todas las copias **atienden a la vez**; un balanceador reparte el tráfico.
+- Si una falla, simplemente deja de recibir tráfico: **no hay conmutación** ni espera.
+- Es fácil para componentes sin estado y difícil para datos que se escriben en varias copias.
+
+</KnowledgeBlock>
+
+## El problema
+
+En semana de exámenes, la API necesita tres instancias para la carga. Si estuviera en activo/pasivo, habría que mantener otras tres ociosas, y al fallar una, el usuario esperaría la conmutación. Además, la capacidad de reserva nunca se usa salvo en incidentes.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Activo/activo">
+En el esquema **activo/activo**, todos los nodos procesan peticiones simultáneamente. La capacidad se dimensiona para que, si uno falla, los restantes puedan absorber su parte (**N+1**). El fallo de un nodo se maneja quitándolo del balanceador.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  U[Usuarios] --> LB[Balanceador]
+  LB --> A1[API 1]
+  LB --> A2[API 2]
+  LB --> A3[API 3]
+  A2 -. falla: sale del balanceo .-x LB
+```
+
+Para componentes **sin estado** (una API que guarda todo en la base), activo/activo es la opción natural: cualquier instancia atiende cualquier petición.
+
+Para **datos**, es mucho más difícil. Si dos copias aceptan escrituras, pueden llegar escrituras conflictivas (el último cupo vendido en ambas). Las opciones son:
+
+- **Particionar**: cada copia es dueña de una parte de los datos (por región o por cliente), y no hay conflictos.
+- **Resolver conflictos**: último en escribir gana, CRDT o lógica de negocio; aceptable para algunos datos, peligroso para otros.
+- **Base distribuida con consenso** (Spanner, CockroachDB): resuelve el problema a cambio de latencia en las escrituras.
+
+Hay que dimensionar con margen: tres nodos al 80 % no pueden absorber la caída de uno (quedarían dos al 120 %). Con N+1, cada nodo debería ir por debajo de N/(N+1) de su capacidad.
+
+
+
+## Capacidad para sobrevivir a un fallo
+
+Un cálculo sencillo para la API:
+
+| Dato | Valor |
+|---|---|
+| Pico esperado | 900 peticiones/s |
+| Capacidad por instancia | 400 peticiones/s |
+| Instancias para el pico | ⌈900 / 400⌉ = 3 |
+| **Con N+1** | **4 instancias**, cada una al 56 % en el pico |
+| Si cae una | 3 instancias al 75 %: aguanta |
+
+Con **multizona**, el criterio es la caída de una zona entera: con 2 zonas, cada una debe poder atender todo el pico, así que cada zona va al 50 % como máximo. Con 3 zonas, cada una al 67 %.
+
+## Cuándo elegirlo
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Componentes sin estado o con datos particionables. | Datos con escrituras que no toleran conflictos y sin base distribuida. |
+| No se tolera tiempo de conmutación. | La simplicidad de activo/pasivo es suficiente. |
+| Quieres usar toda la capacidad pagada. | — |
+
+## Errores comunes
+
+- **Dimensionar sin margen N+1**, de modo que la caída de un nodo sobrecarga al resto.
+- **Estado local en las instancias** (sesiones en memoria).
+- **Escrituras activas en varias copias** sin estrategia de conflictos.
+- **Health checks superficiales**, que mantienen en el balanceo un nodo que responde pero no funciona.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Activo/activo">
+Ganamos **continuidad sin conmutación** y uso de toda la capacidad. Pagamos con la necesidad de componentes sin estado, margen de capacidad y, para datos, conflictos o latencia de consenso.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Forma de:** [redundancia](/theory/diseno-arquitectura/tecnicas/disponibilidad/redundancia/).
+- **Alternativa:** [activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/).
+- **Se apoya en:** [balanceo de carga](/theory/diseno-arquitectura/tecnicas/escalabilidad/balanceo-carga/) y [health checks](/theory/diseno-arquitectura/patrones/observabilidad/health-check/).
+- **Para datos:** [particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/) y [CAP y PACELC](/theory/diseno-arquitectura/datos-consistencia/consistencia-distribuida/cap-pacelc/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [AWS — Reliability Pillar: Use fault isolation](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/use-fault-isolation-to-protect-your-workload.html).
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 5 (replicación multilíder).

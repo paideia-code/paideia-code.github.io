@@ -3,9 +3,61 @@ title: BDD
 description: Desarrollo guiado por comportamiento compartido y observable.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# BDD
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-BDD expresa ejemplos de comportamiento para alinear lenguaje, expectativas y pruebas.
+<KnowledgeBlock kind="summary" title="BDD en 30 segundos">
 
+- **BDD** describe el comportamiento esperado con **ejemplos concretos** acordados entre negocio, desarrollo y pruebas.
+- Los ejemplos se escriben con la estructura **Dado, Cuando, Entonces** y pueden automatizarse como pruebas ejecutables.
+- Su valor principal es la **conversación** que aclara reglas antes de programar; la automatización es secundaria.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="BDD">
+
+El **desarrollo guiado por comportamiento** (*Behaviour-Driven Development*), propuesto por Dan North, extiende TDD hacia el lenguaje del negocio: las especificaciones se expresan como escenarios comprensibles por todos.
+
+</KnowledgeBlock>
+
+## Escenario
+
+```gherkin
+Característica: Inscripción en cursos
+
+  Escenario: Prerrequisito pendiente
+    Dado que Ana no ha aprobado "Programación"
+    Y que "Estructuras de datos" requiere "Programación"
+    Cuando Ana intenta inscribirse en "Estructuras de datos"
+    Entonces la inscripción se rechaza
+    Y el motivo indica el prerrequisito "Programación"
+```
+
+Herramientas como Cucumber, SpecFlow o Behave conectan cada paso con código de prueba. Un taller habitual para descubrir ejemplos es el **Example Mapping**: reglas, ejemplos y preguntas abiertas en tarjetas.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una regla aclarada a tiempo">
+
+Al escribir ejemplos, el responsable académico pregunta: «¿y si el prerrequisito está cursándose ahora?». Nadie lo había pensado. El escenario nuevo («se permite la inscripción condicional») se acuerda antes de programar, en lugar de descubrirse en producción.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Escenarios escritos solo por desarrolladores, en lenguaje técnico.
+- Escenarios que describen clics en la interfaz en lugar de reglas.
+- Automatizar escenarios que nadie del negocio lee.
+
+## Relaciones
+
+- **Base:** [Criterios de aceptación](/theory/testing-calidad/fundamentos/criterios-aceptacion/).
+- **Origen:** [TDD](/theory/testing-calidad/practicas/tdd/).
+- **Modelado:** [DDD](/theory/diseno-arquitectura/arquitectura/modelado-dominio/ddd/).
+
+## Fuentes
+
+- Dan North, [«Introducing BDD»](https://dannorth.net/introducing-bdd/), 2006.
+- [Cucumber — BDD](https://cucumber.io/docs/bdd/).

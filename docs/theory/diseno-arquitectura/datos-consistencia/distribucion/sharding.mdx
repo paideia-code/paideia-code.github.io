@@ -1,0 +1,104 @@
+---
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/escalabilidad/sharding
+title: "Sharding"
+description: "Repartir los datos entre varias bases de datos independientes según una clave, para escalar más allá de un solo servidor."
+sidebar_position: 2
+learning_id: design-patrones-escalabilidad-sharding
+learning_type: patrón
+---
+
+import {briefBank} from './sharding-questions';
+import {shardingExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Sharding en 30 segundos">
+
+- El **sharding** reparte los datos entre varios servidores (*shards*), cada uno con una parte.
+- Una **clave de shard** decide dónde va cada fila; las consultas que la incluyen van a un solo shard.
+- Permite escalar escrituras y almacenamiento, a cambio de consultas y transacciones entre shards mucho más difíciles.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma creció a 400 universidades. La base de datos principal ya está en el servidor más grande disponible y las escrituras siguen saturándola en época de inscripciones. Replicar ayuda a las lecturas, pero todas las escrituras siguen yendo a un solo servidor.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Sharding">
+El **sharding** es un [particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/) horizontal en el que cada partición vive en un servidor de base de datos distinto. Cada *shard* tiene el mismo esquema y una parte de las filas. Una capa de enrutamiento, en la aplicación o en un proxy, envía cada operación al shard correcto.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  APP[Aplicación] --> R{"Enrutador<br/>shard = f(institución)"}
+  R --> S1[("Shard 1<br/>U. de Chile, PUC, …")]
+  R --> S2[("Shard 2<br/>UNAM, UBA, …")]
+  R --> S3[("Shard 3<br/>…")]
+```
+
+La **clave de shard** es la decisión central. En una plataforma multiinstitución, `institucion_id` es una buena candidata: casi todas las operaciones ocurren dentro de una institución, así que van a un solo shard y las transacciones siguen siendo locales.
+
+Problemas típicos a anticipar:
+
+- **Consultas entre shards** (por ejemplo, un ranking global): hay que consultar todos y combinar, o mantener un modelo de lectura aparte.
+- **Shards calientes:** una institución enorme puede saturar su shard. Se resuelve con un mapeo explícito (directorio) que permita mover instituciones.
+- **Rebalanceo:** al agregar shards hay que mover datos; el [hashing consistente](/theory/diseno-arquitectura/datos-consistencia/distribucion/hashing-consistente/) o un directorio lo hacen manejable.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Enrutar cada operación al shard de su institución"
+  java={shardingExample.java}
+  typescript={shardingExample.typescript}
+/>
+
+Hoy existen bases que hacen sharding de forma transparente (Citus para PostgreSQL, Vitess para MySQL, CockroachDB, MongoDB, DynamoDB). Antes de programarlo a mano, conviene evaluarlas: el enrutamiento es la parte fácil; mover datos entre shards sin cortar el servicio es la difícil.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Las escrituras o el volumen de datos superan lo que soporta el servidor más grande razonable. | Aún puedes escalar verticalmente o con réplicas de lectura: es mucho más simple. |
+| Existe una clave natural que agrupa casi todas las operaciones (institución, tenant, región). | Muchas operaciones cruzan datos de cualquier parte (redes sociales, rankings globales). |
+| Hay requisitos de ubicación de datos por país o cliente. | El equipo no puede asumir la complejidad operativa. |
+
+## Errores comunes
+
+- **Elegir una clave que no aparece** en la mayoría de las operaciones.
+- **Transacciones entre shards** sin diseño, esperando las mismas garantías que en una sola base.
+- **No prever el rebalanceo** y quedar atado a un número fijo de shards.
+- **Hacer sharding demasiado pronto**, antes de agotar opciones más simples.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Sharding">
+Ganamos **escalabilidad de escritura y almacenamiento** casi ilimitada y aislamiento entre clientes. Pagamos con consultas globales costosas, sin transacciones entre shards, rebalanceos delicados y mucha más operación.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Es:** [particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/) entre servidores.
+- **Se reparte con:** [hashing consistente](/theory/diseno-arquitectura/datos-consistencia/distribucion/hashing-consistente/) o un directorio.
+- **Se combina con:** [replicación](/theory/diseno-arquitectura/tecnicas/disponibilidad/replicacion/) de cada shard.
+- **Alternativas previas:** [escalado vertical](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-vertical/) y réplicas de lectura.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 6.
+- [Microsoft — Patrón Sharding](https://learn.microsoft.com/es-es/azure/architecture/patterns/sharding).
+- [Citus — distribuir tablas en PostgreSQL](https://docs.citusdata.com/en/stable/).

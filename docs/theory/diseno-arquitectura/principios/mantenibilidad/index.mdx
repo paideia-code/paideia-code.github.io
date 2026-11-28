@@ -1,21 +1,45 @@
 ---
-title: Principios de mantenibilidad
-description: Principios que facilitan comprender, probar, modificar y evolucionar el sistema con bajo riesgo.
+title: "Principios de mantenibilidad"
+description: "Comprender el código y limitar el alcance de sus cambios."
 sidebar_position: 1
+hide_title: true
 ---
-<UnderConstruction />
 
+import SectionHero from '@site/src/components/SectionHero';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Principios de mantenibilidad"
+  description="Comprender el código y limitar el alcance de sus cambios."
+/>
 
-# Principios de mantenibilidad
+Para mejorar la [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/), buscamos responsabilidades claras y dependencias que permitan cambiar una parte sin revisar todo el sistema. Estos principios ayudan a decidir dónde establecer esos límites.
 
-La [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/) es el atributo superior de esta familia. Estos principios orientan el diseño hacia cambios locales, dependencias manejables y responsabilidades claras.
+### Criterios generales
 
-## Contenido
+| Principio | Qué pide |
+|---|---|
+| [Bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/) | Limitar lo que cada parte sabe de las demás, para que un cambio no se propague. |
+| [Alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/) | Mantener juntas las responsabilidades que colaboran y cambian por los mismos motivos. |
+| [Encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/) | Proteger el estado y las reglas detrás de operaciones controladas. |
+| [Separación de responsabilidades](/theory/diseno-arquitectura/principios/mantenibilidad/separacion-responsabilidades/) | Separar tareas con motivos de cambio distintos, incluidos los detalles del entorno. |
+| [Simplicidad (KISS, DRY, YAGNI)](/theory/diseno-arquitectura/principios/mantenibilidad/simplicidad/) | Evitar complejidad accidental sin quitar garantías necesarias. |
+| [Ley de Demeter](/theory/diseno-arquitectura/principios/mantenibilidad/ley-demeter/) | Hablar solo con los colaboradores directos y no navegar por el interior de otros objetos. |
+| [Composición sobre herencia](/theory/diseno-arquitectura/principios/mantenibilidad/composicion-sobre-herencia/) | Combinar colaboradores en vez de multiplicar jerarquías de clases. |
+| [CQS](/theory/diseno-arquitectura/principios/mantenibilidad/cqs/) | Separar las operaciones que consultan de las que cambian estado. |
 
-<SidebarCards />
+### SOLID
 
-## Relaciones
+Cinco principios para clases y módulos orientados a objetos. La [página de SOLID](/theory/diseno-arquitectura/principios/mantenibilidad/solid/) muestra cómo se relacionan.
 
-El bajo acoplamiento, la alta cohesión, el encapsulamiento, la separación de responsabilidades y la simplicidad aportan la base de modularidad sobre la que se aplican la inversión de dependencias, SOLID y [CQS](/theory/diseno-arquitectura/principios/mantenibilidad/cqs/). Las decisiones concretas pueden continuar en las [técnicas de mantenibilidad](/theory/diseno-arquitectura/tecnicas/mantenibilidad/).
+| Principio | Qué pide |
+|---|---|
+| [Responsabilidad única (SRP)](/theory/diseno-arquitectura/principios/mantenibilidad/responsabilidad-unica/) | Que cada módulo responda a un solo motivo de cambio. |
+| [Abierto/cerrado (OCP)](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/) | Permitir variaciones nuevas sin modificar la parte estable. |
+| [Sustitución de Liskov (LSP)](/theory/diseno-arquitectura/principios/mantenibilidad/sustitucion-liskov/) | Que una implementación respete las garantías del contrato que sustituye. |
+| [Segregación de interfaces (ISP)](/theory/diseno-arquitectura/principios/mantenibilidad/segregacion-interfaces/) | Dar a cada cliente solo el contrato que necesita. |
+| [Inversión de dependencias (DIP)](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/) | Que las reglas dependan de abstracciones propias, no de detalles de infraestructura. |
+
+Los principios que se aplican a módulos y paquetes, como dependencias acíclicas o dependencias estables, están en [Diseño de módulos y paquetes](/theory/diseno-arquitectura/modulos/).
+
+Las páginas de [Diseño del código](/theory/diseno-arquitectura/codigo/) muestran estos criterios aplicados con código.

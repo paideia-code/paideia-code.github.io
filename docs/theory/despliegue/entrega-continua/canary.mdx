@@ -3,7 +3,57 @@ title: Canary
 description: Estrategia que expone gradualmente una versión a una parte del tráfico.
 sidebar_position: 6
 ---
-<UnderConstruction />
 
-Canary limita el alcance inicial de un cambio y usa señales para decidir si ampliar o revertir la exposición.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Canary en 30 segundos">
+
+- Un **canary** envía primero una pequeña parte del tráfico (1 %, 5 %) a la versión nueva y compara sus métricas con la estable.
+- Si las métricas son buenas, se amplía por pasos; si empeoran, se revierte afectando solo a esa fracción.
+- Puede automatizarse con análisis de métricas que deciden avanzar o revertir.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Canary">
+
+Un **despliegue canary** es una liberación gradual en la que una versión nueva recibe una fracción creciente del tráfico real mientras se vigila su comportamiento frente a la versión actual.
+
+</KnowledgeBlock>
+
+## Pasos y criterios
+
+| Paso | Tráfico a la versión nueva | Duración | Criterio para avanzar |
+|---|---|---|---|
+| 1 | 1 % | 10 min | tasa de errores no mayor que la estable |
+| 2 | 10 % | 20 min | p95 de latencia dentro de +10 % |
+| 3 | 50 % | 30 min | sin alertas |
+| 4 | 100 % | no aplica | no aplica |
+
+Herramientas: Argo Rollouts y Flagger en Kubernetes, despliegues ponderados de balanceadores, CodeDeploy en AWS. Las métricas deben poder separarse por versión.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un error que solo afectó al 5 %">
+
+La versión nueva del servicio de notas tiene un error con un tipo de evaluación poco frecuente. En el paso del 5 %, la tasa de errores de esa versión sube al 2 % frente al 0,1 % de la estable, y el análisis automático revierte. Solo una fracción pequeña de las peticiones vio el error.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Canary sin métricas por versión (no se puede comparar).
+- Pasos demasiado cortos para ver problemas poco frecuentes.
+- Mezclar el canary con cambios de esquema incompatibles.
+
+## Relaciones
+
+- **Comparación:** [Estrategias de despliegue](/theory/despliegue/entrega-continua/estrategias-despliegue/).
+- **Activación por usuarios:** [Feature flags](/theory/metodologias-practicas/practicas-ingenieria/feature-flags/).
+- **Métricas:** [SLO y presupuesto de error](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+
+## Fuentes
+
+- Danilo Sato, [«Canary Release»](https://martinfowler.com/bliki/CanaryRelease.html), martinfowler.com.
+- [Google SRE Workbook — Canarying Releases](https://sre.google/workbook/canarying-releases/).

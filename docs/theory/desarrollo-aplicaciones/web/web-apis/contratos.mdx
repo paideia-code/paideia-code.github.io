@@ -1,0 +1,61 @@
+---
+title: Contratos
+description: Acuerdos observables entre una API y sus consumidores.
+sidebar_position: 1
+slug: /desarrollo-software/tipos-aplicaciones/web/web-apis/contratos
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Contratos en 30 segundos">
+
+- El **contrato** de una API es todo lo que sus consumidores pueden observar y de lo que dependen: rutas, métodos, campos, tipos, códigos de error, autenticación, límites y semántica.
+- Debe ser **explícito** (escrito y legible por máquinas) y **estable**: cambiarlo afecta a sistemas que no controlas.
+- Lo que no está en el contrato también acaba siéndolo si los clientes lo observan (la «ley de Hyrum»).
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Contratos">
+
+Un **contrato de API** es el acuerdo entre quien ofrece una interfaz y quien la consume sobre su forma y su comportamiento. Su forma se describe con especificaciones como OpenAPI, GraphQL SDL o Protobuf; su comportamiento, con documentación y pruebas de contrato.
+
+</KnowledgeBlock>
+
+## Qué incluye
+
+| Parte | Ejemplo |
+|---|---|
+| Operaciones | `POST /cursos/{id}/inscripciones` |
+| Datos | campos, tipos, obligatoriedad, formatos (fechas ISO 8601) |
+| Errores | códigos HTTP y cuerpo de error estándar |
+| Seguridad | esquema de autenticación y permisos por operación |
+| Garantías | idempotencia, orden, consistencia |
+| Límites | tasa de peticiones, tamaño máximo, paginación |
+| Evolución | política de versiones y de retirada |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un orden que nadie prometió">
+
+La API devuelve las inscripciones ordenadas por fecha porque así sale de la base de datos, aunque el contrato no lo dice. Un cambio de índice altera el orden y la app móvil, que mostraba «la última inscripción» tomando el primer elemento, muestra otra. O se documenta el orden (`?orden=-fecha`) o los clientes no deben depender de él.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Contratos implícitos que solo «documenta» el código.
+- Exponer detalles internos que luego no se pueden cambiar.
+- No especificar errores ni límites.
+
+## Relaciones
+
+- **Diseño a partir del contrato:** [Contract-first](/theory/datos-comunicacion/apis-contratos/contract-first/).
+- **Especificación:** [OpenAPI](/theory/datos-comunicacion/apis-contratos/openapi/).
+- **Principio:** [Contratos explícitos](/theory/diseno-arquitectura/principios/interoperabilidad/contratos-explicitos/).
+
+## Fuentes
+
+- [Hyrum's Law](https://www.hyrumslaw.com/).
+- [Google Cloud — API Design Guide](https://cloud.google.com/apis/design).

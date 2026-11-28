@@ -1,0 +1,74 @@
+---
+title: SQL
+description: Lenguaje para consultar y manipular datos relacionales.
+sidebar_position: 1
+slug: /datos-comunicacion/consulta-transformacion/sql
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="lenguaje" />
+
+<KnowledgeBlock kind="summary" title="SQL en 30 segundos">
+
+- **SQL** es el lenguaje declarativo estándar para definir, consultar y modificar datos relacionales.
+- Una consulta describe **qué** filas y columnas quieres (`SELECT … FROM … WHERE … GROUP BY … ORDER BY`); el motor decide cómo obtenerlas.
+- Se divide en definición (DDL: `CREATE`, `ALTER`), manipulación (DML: `INSERT`, `UPDATE`, `DELETE`) y control de transacciones y permisos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="SQL">
+
+**SQL** (Structured Query Language) es un lenguaje estandarizado por ISO/IEC 9075 e implementado, con extensiones propias, por PostgreSQL, MySQL, SQL Server, Oracle y muchos otros motores.
+
+</KnowledgeBlock>
+
+## Consulta típica
+
+```sql
+SELECT c.nombre,
+       COUNT(i.estudiante_id) AS inscritos,
+       c.cupos - COUNT(i.estudiante_id) AS disponibles
+FROM curso c
+LEFT JOIN inscripcion i ON i.curso_id = c.id AND i.estado = 'confirmada'
+WHERE c.semestre = '2026-1'
+GROUP BY c.id, c.nombre, c.cupos
+HAVING COUNT(i.estudiante_id) > 0
+ORDER BY disponibles ASC;
+```
+
+| Cláusula | Se evalúa | Para qué |
+|---|---|---|
+| `FROM` / `JOIN` | 1.º | origen de las filas |
+| `WHERE` | 2.º | filtrar filas |
+| `GROUP BY` | 3.º | agrupar |
+| `HAVING` | 4.º | filtrar grupos |
+| `SELECT` | 5.º | columnas y cálculos |
+| `ORDER BY` / `LIMIT` | 6.º | ordenar y paginar |
+
+`EXPLAIN` (o `EXPLAIN ANALYZE` en PostgreSQL) muestra el plan que elige el motor: si recorre la tabla entera, qué índices usa y cuántas filas estima.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una consulta vulnerable">
+
+`"SELECT * FROM estudiante WHERE email = '" + email + "'"` con `email = "' OR '1'='1"` devuelve todos los estudiantes: inyección SQL. Con una consulta parametrizada (`WHERE email = ?`), el valor viaja separado del texto SQL y nunca se interpreta como código.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Concatenar valores en el texto SQL.
+- `SELECT *` en código de aplicación.
+- Consultas dentro de bucles (el problema N+1) en lugar de un `JOIN` o un `IN`.
+
+## Relaciones
+
+- **Modelo:** [Modelo relacional](/theory/datos-comunicacion/modelos-datos/modelo-relacional/).
+- **Seguridad:** [Consultas parametrizadas](/theory/diseno-arquitectura/tecnicas/seguridad/consultas-parametrizadas/).
+- **Rendimiento:** [Optimización de consultas e índices](/theory/diseno-arquitectura/tecnicas/rendimiento/optimizacion-consultas-indices/).
+
+## Fuentes
+
+- [PostgreSQL — The SQL Language](https://www.postgresql.org/docs/current/sql.html).
+- [MySQL — SQL Statements](https://dev.mysql.com/doc/refman/8.4/en/sql-statements.html).

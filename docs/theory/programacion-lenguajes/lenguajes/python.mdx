@@ -1,0 +1,67 @@
+---
+title: Python
+description: Lenguaje de propósito general con sintaxis de alto nivel y tipado dinámico.
+sidebar_position: 11
+slug: /tecnologias/lenguajes/python
+---
+
+<ContentMeta area="Programación y lenguajes" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Python en 30 segundos">
+
+- **Python** es un lenguaje dinámico, de tipado fuerte y sintaxis legible, con un ecosistema enorme para datos, ciencia, automatización y web.
+- Su implementación principal, CPython, interpreta bytecode; su rendimiento por operación es menor, pero sus librerías numéricas delegan en código nativo.
+- Admite anotaciones de tipo opcionales y comprobación estática con herramientas externas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Python">
+
+**Python** es un lenguaje de propósito general que prioriza la legibilidad («debería haber una forma obvia de hacerlo»). Domina en ciencia de datos, aprendizaje automático, scripting y enseñanza.
+
+</KnowledgeBlock>
+
+## Características clave
+
+| Rasgo | En Python |
+|---|---|
+| Ejecución | CPython: compila a bytecode y lo interpreta |
+| Tipos | dinámicos y fuertes; *type hints* opcionales |
+| Memoria | conteo de referencias y recolector de ciclos |
+| Concurrencia | hilos limitados por el GIL en CPU; `asyncio`; procesos |
+| Ecosistema | pip, venv, NumPy, pandas, Django, FastAPI |
+
+```python
+from statistics import mean
+
+def aprobados(notas: dict[str, float], minimo: float = 4.0) -> list[str]:
+    return [nombre for nombre, nota in notas.items() if nota >= minimo]
+```
+
+El **GIL** impide que varios hilos ejecuten bytecode Python a la vez en CPython; para paralelizar trabajo de CPU se usan procesos o librerías nativas. Python 3.13 introdujo una compilación experimental sin GIL.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Analizar resultados de un semestre">
+
+Para explorar 200 000 notas, buscar patrones por curso y generar gráficos, Python con pandas permite hacerlo en pocas líneas y de forma interactiva. Para el servicio que recibe miles de inscripciones por segundo, conviene evaluar su rendimiento o elegir otro lenguaje para esa parte.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Instalar paquetes en el Python del sistema en lugar de entornos virtuales.
+- Usar argumentos por defecto mutables (`def f(x=[])`).
+- Esperar aceleración con hilos en trabajo de CPU.
+
+## Relaciones
+
+- **Tipado:** [Tipado gradual](/theory/programacion-lenguajes/lenguajes/tipado-gradual/).
+- **Asincronía:** [Ejecución síncrona y asíncrona](/theory/programacion-lenguajes/modelos-ejecucion/sincronico-asincronico/).
+
+## Fuentes
+
+- [Python 3 — Documentation](https://docs.python.org/3/).
+- [PEP 8 — Style Guide](https://peps.python.org/pep-0008/) y [PEP 703 — Making the GIL optional](https://peps.python.org/pep-0703/).

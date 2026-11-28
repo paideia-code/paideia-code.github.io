@@ -1,15 +1,44 @@
 ---
 title: Lenguajes
-description: Clasificaciones y propiedades que caracterizan los lenguajes de programación.
+description: Propiedades generales de los lenguajes de programación y estudio de Go, Java, TypeScript, Python y Rust.
 sidebar_position: 1
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Lenguajes
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Lenguajes"
+  description="Propiedades generales de los lenguajes de programación y estudio de Go, Java, TypeScript, Python y Rust."
+/>
 
-Un lenguaje de programación define una notación y unas reglas para expresar programas que una máquina o runtime puede ejecutar.
+<ContentMeta area="Programación y lenguajes" type="índice" />
 
+Un lenguaje de programación combina una **sintaxis** (cómo se escribe), una **semántica** (qué significa) y un **ecosistema** (compilador o intérprete, librerías, herramientas, comunidad). Las primeras páginas presentan las dimensiones para comparar lenguajes; las siguientes son fichas de lenguajes concretos.
 
-<SidebarCards />
+| Dimensión | Pregunta | Página |
+|---|---|---|
+| Abstracción | ¿Cuánto se aleja del hardware? | [Niveles de abstracción](/theory/programacion-lenguajes/lenguajes/niveles-abstraccion/) |
+| Ejecución | ¿Se compila antes o se interpreta al ejecutar? | [Compilados e interpretados](/theory/programacion-lenguajes/lenguajes/compilados-interpretados/) |
+| Tipos | ¿Cuándo y con qué rigor se comprueban? | [Estático y dinámico](/theory/programacion-lenguajes/lenguajes/tipado-estatico-dinamico/), [fuerte y débil](/theory/programacion-lenguajes/lenguajes/tipado-fuerte-debil/), [gradual](/theory/programacion-lenguajes/lenguajes/tipado-gradual/) |
+| Paradigmas | ¿Qué estilos admite? | [Multiparadigma](/theory/programacion-lenguajes/lenguajes/multiparadigma/) |
+| Ámbito | ¿Propósito general o un dominio concreto? | [Lenguajes de dominio específico](/theory/programacion-lenguajes/lenguajes/lenguajes-dominio-especifico/) |
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Niveles de abstracción](/theory/programacion-lenguajes/lenguajes/niveles-abstraccion/) | Distancias entre la expresión del programa y los detalles de la máquina. |
+| [Lenguajes compilados e interpretados](/theory/programacion-lenguajes/lenguajes/compilados-interpretados/) | Diferencias entre traducir programas antes de ejecutarlos y ejecutarlos mediante un intérprete. |
+| [Tipado estático y dinámico](/theory/programacion-lenguajes/lenguajes/tipado-estatico-dinamico/) | Momento en que se comprueban las relaciones entre valores y tipos. |
+| [Tipado fuerte y débil](/theory/programacion-lenguajes/lenguajes/tipado-fuerte-debil/) | Grado en que un lenguaje restringe conversiones implícitas entre tipos. |
+| [Tipado gradual](/theory/programacion-lenguajes/lenguajes/tipado-gradual/) | Combinación de comprobaciones estáticas y dinámicas en un mismo lenguaje. |
+| [Lenguajes multiparadigma](/theory/programacion-lenguajes/lenguajes/multiparadigma/) | Lenguajes que combinan conceptos de varios paradigmas de programación. |
+| [Lenguajes de dominio específico](/theory/programacion-lenguajes/lenguajes/lenguajes-dominio-especifico/) | Lenguajes diseñados para expresar soluciones en un dominio concreto. |
+| [Go](/theory/tecnologias/lenguajes/go/) | Lenguaje compilado de propósito general, diseñado con concurrencia y simplicidad operativa. |
+| [Java](/theory/tecnologias/lenguajes/java/) | Lenguaje de propósito general que se ejecuta habitualmente sobre la máquina virtual de Java. |
+| [TypeScript](/theory/tecnologias/lenguajes/typescript/) | Lenguaje que añade tipado estático y herramientas de desarrollo al ecosistema JavaScript. |
+| [Python](/theory/tecnologias/lenguajes/python/) | Lenguaje de propósito general con sintaxis de alto nivel y tipado dinámico. |
+| [Rust](/theory/tecnologias/lenguajes/rust/) | Lenguaje compilado orientado a seguridad de memoria, rendimiento y concurrencia. |
+

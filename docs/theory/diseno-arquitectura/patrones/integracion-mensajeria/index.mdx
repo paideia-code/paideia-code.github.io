@@ -1,23 +1,17 @@
 ---
-title: Patrones de integración y mensajería
-description: Patrones transversales para transportar, enrutar, transformar y entregar mensajes.
-sidebar_position: 7
+title: "Patrones por atributo de calidad"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
+slug: /diseno-arquitectura/patrones/integracion-mensajeria
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+[Consultar Patrones por atributo de calidad](/theory/diseno-arquitectura/).
 
-# Patrones de integración y mensajería
-
-Presenta patrones para transportar, enrutar, transformar y procesar mensajes entre componentes sin imponer un modelo de consistencia único.
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Estos patrones aplican [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/) y contribuyen a la [confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/), la [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/) y la observabilidad según el transporte y las garantías elegidas.
-
-Incluye [Idempotent Receiver](./idempotent-receiver/) y [Pipes and Filters](./pipes-and-filters/), patrones de *Enterprise Integration Patterns* para procesar entregas repetidas y desacoplar etapas de procesamiento.
+<BrowserOnly>
+  {() => <Redirect to="/theory/diseno-arquitectura/" />}
+</BrowserOnly>

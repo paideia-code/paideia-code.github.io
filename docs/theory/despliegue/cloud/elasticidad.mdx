@@ -1,9 +1,58 @@
 ---
 title: Elasticidad
 description: Ajuste de capacidad ante variaciones de demanda.
-sidebar_position: 5
+sidebar_position: 4
 ---
-<UnderConstruction />
 
-La elasticidad combina aprovisionamiento y retirada de capacidad con la velocidad y el coste adecuados.
+<ContentMeta area="Despliegue y operación" level="básico" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Elasticidad en 30 segundos">
+
+- **Elasticidad** es ajustar la capacidad a la demanda de forma automática, hacia arriba y hacia abajo.
+- Se diferencia de la **escalabilidad**, que es la capacidad de crecer; la elasticidad añade que se ajusta sola y que también **reduce** para no pagar de más.
+- Requiere aplicaciones que puedan añadir y quitar instancias sin perder estado ni peticiones.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Elasticidad">
+
+La **elasticidad** es una característica esencial de la computación en la nube (según el NIST): los recursos se aprovisionan y liberan rápidamente, en algunos casos de forma automática, para ajustarse a la demanda.
+
+</KnowledgeBlock>
+
+## Escalabilidad frente a elasticidad
+
+| | Escalabilidad | Elasticidad |
+|---|---|---|
+| Pregunta | ¿puede crecer el sistema? | ¿se ajusta solo a la demanda? |
+| Dirección | sobre todo hacia arriba | arriba y abajo |
+| Horizonte | diseño a medio plazo | minutos u horas |
+| Beneficio | atender más carga | pagar solo por lo que se usa |
+
+Una plataforma académica es un caso claro: picos enormes en inscripciones y cierres de notas, y valles en vacaciones.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Vacaciones de verano">
+
+En enero la carga baja al 10 %. Con capacidad fija, se paga todo el año el tamaño del pico de marzo. Con mínimos bajos y autoescalado, en enero se ejecutan 2 réplicas en lugar de 20, y la factura de cómputo baja en proporción.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Autoescalado configurado solo para subir.
+- Aplicaciones con estado local que impiden reducir instancias.
+
+## Relaciones
+
+- **Mecánica:** [Escalado automático](/theory/despliegue/orquestacion/escalado/).
+- **Atributo:** [Escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/).
+- **En AWS:** [Escalabilidad y elasticidad](/theory/aws/fundamentos/escalabilidad-elasticidad/).
+
+## Fuentes
+
+- [NIST SP 800-145 — The NIST Definition of Cloud Computing](https://csrc.nist.gov/pubs/sp/800/145/final).
+- [AWS Well-Architected — Cost Optimization Pillar](https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html).

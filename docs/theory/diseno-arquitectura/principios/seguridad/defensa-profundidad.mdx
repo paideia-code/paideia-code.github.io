@@ -1,25 +1,106 @@
 ---
 title: Defensa en profundidad
-description: Estrategia que combina controles independientes para proteger el sistema aunque una barrera falle.
+description: "Proteger con varias capas independientes, para que el fallo de una sola no deje el sistema expuesto."
 sidebar_position: 1
+learning_id: design-defense-depth
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {defenseDepthBank} from './defensa-profundidad-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Defensa en profundidad en 30 segundos">
+
+- Ninguna medida de seguridad es perfecta: la validación tiene huecos, las contraseñas se filtran, las configuraciones se equivocan.
+- La **defensa en profundidad** superpone **capas independientes**, de modo que un atacante tenga que superar varias.
+- Las capas deben fallar **por motivos distintos**; dos capas que comparten un mismo punto débil cuentan como una.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma confía en una sola barrera: el login. Una vez dentro, cualquier usuario autenticado puede llamar a cualquier endpoint, la base acepta cualquier consulta de la aplicación con un usuario administrador, y los datos están en texto claro. Cuando la contraseña de una docente se filtra por phishing, el atacante descarga los datos de todos los estudiantes de la universidad.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Defensa en profundidad">
+La **defensa en profundidad** es una estrategia, de origen militar, que usa múltiples capas de controles para que la seguridad no dependa de un único mecanismo. NIST la define como la integración de personas, tecnología y operaciones para establecer barreras variables en múltiples capas y dimensiones.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  A[Atacante] --> L1["MFA<br/>(contraseña robada no basta)"]
+  L1 --> L2["Control de acceso<br/>(solo sus cursos)"]
+  L2 --> L3["Rate limiting<br/>(no puede descargar todo)"]
+  L3 --> L4["Usuario de BD con<br/>mínimo privilegio"]
+  L4 --> L5["Cifrado de campos<br/>sensibles"]
+  L5 --> L6["Auditoría y alertas<br/>(se detecta)"]
+```
+
+Capas habituales en una aplicación:
+
+| Capa | Ejemplos |
+|---|---|
+| **Identidad** | [MFA](/theory/diseno-arquitectura/tecnicas/seguridad/autenticacion-multifactor/), sesiones seguras, contraseñas con hash fuerte. |
+| **Acceso** | [Control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/) por recurso, [mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/). |
+| **Entrada y salida** | [Validación](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/), [consultas parametrizadas](/theory/diseno-arquitectura/tecnicas/seguridad/consultas-parametrizadas/), [codificación de salida](/theory/diseno-arquitectura/tecnicas/seguridad/codificacion-salida/), CSP. |
+| **Transporte y datos** | [TLS](/theory/diseno-arquitectura/tecnicas/seguridad/tls/), [cifrado](/theory/diseno-arquitectura/tecnicas/seguridad/cifrado-datos/). |
+| **Red e infraestructura** | Segmentación, servicios no expuestos, WAF. |
+| **Detección y respuesta** | Registros de auditoría, alertas de comportamiento anómalo, plan de respuesta. |
+
+Las capas deben ser **independientes**: si el control de acceso y el filtro de la base de datos dependen del mismo campo que el usuario controla, un solo error los anula a ambos. Y la detección importa tanto como la prevención: asumir que alguna capa fallará y poder **darse cuenta**.
 
 
-# Defensa en profundidad
 
-## Definición e intención
+## Las capas ante la contraseña filtrada
 
-Combinar controles independientes para que el fallo de una barrera no implique automáticamente el compromiso del sistema.
+| Capa | ¿Detiene al atacante con la contraseña de la docente? |
+|---|---|
+| MFA con passkey | Sí: sin el dispositivo de la docente no entra. |
+| *Si MFA fallara:* control de acceso por relación | Solo ve los cursos de esa docente, no toda la universidad. |
+| *Si también fallara:* rate limiting en exportaciones | No puede descargar miles de registros en minutos. |
+| Usuario de base con mínimo privilegio | La aplicación no puede leer tablas de otras universidades. |
+| Cifrado de datos de salud | Lo exfiltrado de esas columnas es ilegible. |
+| Auditoría y alerta | Un pico de descargas fuera de horario genera una alerta. |
 
-## Aplicación
+Con una sola capa, la filtración de una contraseña expone todo. Con seis, el atacante necesita que fallen varias a la vez, y probablemente se le detecte en el intento.
 
-Valida autenticación y autorización, limita red y recursos, valida entradas, cifra los canales apropiados, registra decisiones relevantes y prepara detección y respuesta. Cada capa debe aportar una protección distinta.
+## Dónde reforzar
 
-## Beneficios y trade-offs
+| Si el activo es… | Superpón… |
+|---|---|
+| Datos personales o sensibles. | Acceso por recurso, cifrado, auditoría. |
+| Cuentas con privilegios. | MFA resistente a phishing y reautenticación. |
+| Una API pública. | Validación, rate limiting, WAF y monitoreo. |
 
-Contiene fallos y reduce puntos únicos de compromiso. Aumenta latencia, complejidad operativa y riesgo de controles inconsistentes; prioriza barreras según amenazas reales.
+## Errores comunes
 
-## Relaciones
+- **Una sola barrera** (el login, el firewall).
+- **Capas dependientes** del mismo punto débil.
+- **Solo prevención**, sin detección.
+- **Confiar en la red interna** como si fuera segura.
 
-Se combina con [mínimo privilegio](./minimo-privilegio), [secure by default](./secure-by-default) y validación en límites.
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Defensa en profundidad">
+Ganamos **resistencia a fallos de seguridad individuales**. Pagamos con más controles que mantener, algo de fricción para usuarios y operación, y costo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Complementa:** [mínimo privilegio](/theory/diseno-arquitectura/principios/seguridad/minimo-privilegio/) y [reducir la superficie de ataque](/theory/diseno-arquitectura/principios/seguridad/reducir-superficie-ataque/).
+- **Se planifica con:** [modelado de amenazas](/theory/diseno-arquitectura/tecnicas/seguridad/modelado-amenazas/).
+- **Atributo:** [seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={defenseDepthBank} />
+</div>
+
+## Fuentes
+
+- [NIST — Defense-in-Depth (glosario)](https://csrc.nist.gov/glossary/term/defense_in_depth).
+- [OWASP — Secure Product Design Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Product_Design_Cheat_Sheet.html).
+- [NIST SP 800-53 Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final).

@@ -1,0 +1,65 @@
+---
+title: Persistencia
+description: Almacenamiento y recuperación duradera de información.
+sidebar_position: 4
+slug: /desarrollo-software/tipos-aplicaciones/web/backend/persistencia
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Persistencia en 30 segundos">
+
+- La **persistencia** guarda y recupera el estado de la aplicación en una base de datos de forma duradera.
+- Se accede con SQL directo, con *query builders* o con un **ORM** (JPA/Hibernate, Prisma, TypeORM) que mapea objetos a tablas.
+- Los esquemas cambian con **migraciones versionadas** (Flyway, Liquibase) que se aplican igual en todos los entornos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Persistencia">
+
+La **capa de persistencia** encapsula el acceso a los datos almacenados para que el resto de la aplicación trabaje con objetos del dominio, sin conocer el SQL ni el motor concreto.
+
+</KnowledgeBlock>
+
+## Decisiones habituales
+
+| Tema | Recomendación |
+|---|---|
+| Acceso | ORM para CRUD y agregados; SQL explícito para informes y consultas complejas |
+| Esquema | migraciones versionadas en el repositorio, nunca cambios a mano en producción |
+| Conexiones | pool de tamaño acotado (HikariCP, por ejemplo) |
+| Transacciones | cortas, definidas en el caso de uso |
+| Consultas N+1 | detectarlas y resolverlas con `JOIN FETCH`, carga por lotes o proyecciones |
+
+```sql
+-- V7__agregar_estado_inscripcion.sql
+ALTER TABLE inscripcion ADD COLUMN estado text NOT NULL DEFAULT 'confirmada';
+CREATE INDEX idx_inscripcion_curso_estado ON inscripcion (curso_id, estado);
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="El problema N+1">
+
+Listar 50 cursos con su profesor lanza 1 consulta para los cursos y 50 para los profesores, porque la relación se carga de forma perezosa al acceder a ella. En local no se nota; en producción, con 5 ms por consulta, son 250 ms. Una consulta con `JOIN` o carga por lotes lo reduce a 1 o 2 consultas.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Cambios de esquema aplicados a mano.
+- No mirar las consultas que genera el ORM.
+- Exponer entidades del ORM en la API.
+
+## Relaciones
+
+- **Patrones:** [Repository](/theory/diseno-arquitectura/patrones/mantenibilidad/repository/) y [DAO](/theory/diseno-arquitectura/patrones/mantenibilidad/dao/).
+- **Bases de datos:** [PostgreSQL](/theory/tecnologias/bases-de-datos/postgresql/).
+- **Transacciones:** [Transacciones](/theory/diseno-arquitectura/tecnicas/confiabilidad/transacciones/).
+
+## Fuentes
+
+- [Hibernate ORM — User Guide](https://docs.jboss.org/hibernate/orm/current/userguide/html_single/Hibernate_User_Guide.html).
+- [Flyway — Documentation](https://documentation.red-gate.com/fd).

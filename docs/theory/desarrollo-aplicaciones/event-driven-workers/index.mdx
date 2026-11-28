@@ -1,0 +1,76 @@
+---
+title: Event-driven y workers
+description: Aplicaciones que reaccionan a eventos y ejecutan trabajo asíncrono.
+sidebar_position: 7
+slug: /desarrollo-software/tipos-aplicaciones/event-driven-workers/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Event-driven y workers"
+  description="Aplicaciones que reaccionan a eventos y ejecutan trabajo asíncrono."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Event-driven y workers en 30 segundos">
+
+- Un **worker** es un proceso sin interfaz que toma trabajo de una **cola** o reacciona a **eventos** y lo ejecuta en segundo plano.
+- Desacopla el trabajo lento o variable (correos, PDFs, integraciones) de la petición del usuario.
+- Debe asumir entregas **al menos una vez**: ser idempotente, reintentar con límite y apartar los mensajes que siempre fallan.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Event-driven y workers">
+
+Una **aplicación dirigida por eventos** o **worker** consume mensajes de una cola o de un bus de eventos, procesa cada uno y confirma su procesamiento. Escala añadiendo más consumidores sobre la misma cola.
+
+</KnowledgeBlock>
+
+## Ciclo de un mensaje
+
+```mermaid
+flowchart LR
+  P[API publica: InscripcionConfirmada] --> Q[(Cola)]
+  Q --> W1[Worker 1]
+  Q --> W2[Worker 2]
+  W1 -->|falla 3 veces| D[(Cola de mensajes fallidos)]
+```
+
+| Práctica | Por qué |
+|---|---|
+| Confirmar después de procesar | no perder trabajo si el worker muere |
+| Idempotencia por id de mensaje | la cola puede entregar duplicados |
+| Reintentos con espera y límite | fallos transitorios |
+| Cola de mensajes fallidos | no bloquear la cola con un mensaje venenoso |
+| Apagado ordenado | terminar el mensaje en curso antes de detenerse |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Certificados en segundo plano">
+
+Al aprobar un curso, la API publica `CursoAprobado` y responde de inmediato. Tres workers generan los PDF; en la semana de cierre se escalan a diez. Si uno se cae a mitad, el mensaje vuelve a la cola y otro lo procesa; como el certificado se identifica por inscripción, no se emite dos veces.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Confirmar el mensaje antes de procesarlo.
+- Reintentos infinitos de un mensaje que nunca podrá procesarse.
+- No medir la antigüedad del mensaje más viejo de la cola.
+
+## Relaciones
+
+- **Técnica:** [Consumidores competidores](/theory/diseno-arquitectura/tecnicas-patrones/escalabilidad/consumidores-competidores/).
+- **Fallos:** [Dead Letter Queue](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/) e [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+- **En backend:** [Jobs y workers](/theory/desarrollo-software/tipos-aplicaciones/web/backend/jobs-workers/).
+
+## Fuentes
+
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003, capítulo 10.
+- [AWS — Amazon SQS Developer Guide](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html).

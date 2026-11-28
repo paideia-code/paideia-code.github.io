@@ -3,7 +3,64 @@ title: Redes privadas
 description: Segmentación y conectividad interna para limitar la exposición de recursos.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-Las redes privadas aíslan componentes y definen qué comunicaciones internas son posibles.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Redes privadas en 30 segundos">
+
+- Una **red privada** aísla los recursos de un sistema con direcciones no enrutables en Internet; en la nube se llama **VPC** o VNet.
+- Se divide en **subredes públicas** (con salida y entrada desde Internet, para balanceadores) y **privadas** (aplicaciones y bases de datos).
+- El tráfico sale a Internet mediante una **pasarela NAT** y se conecta con otras redes por *peering*, VPN o enlaces dedicados.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Redes privadas">
+
+Una **red privada virtual en la nube** es una red lógica aislada, con su propio rango de direcciones, tablas de rutas y reglas de acceso, en la que se despliegan los recursos de un sistema.
+
+</KnowledgeBlock>
+
+## Diseño típico
+
+```mermaid
+flowchart TB
+  I[Internet] --> LB[Balanceador en subred pública]
+  LB --> APP[Aplicación en subred privada]
+  APP --> DB[(Base de datos en subred privada aislada)]
+  APP --> NAT[Pasarela NAT] --> I
+```
+
+| Elemento | Función |
+|---|---|
+| Rango CIDR | direcciones de la red, sin solaparse con otras que se conectarán |
+| Subredes por zona | alta disponibilidad |
+| Tablas de rutas | por dónde sale el tráfico de cada subred |
+| Internet Gateway / NAT | entrada pública / salida desde privadas |
+| Endpoints privados | acceder a servicios gestionados sin pasar por Internet |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una base de datos expuesta">
+
+Para «probar rápido», alguien crea la base de datos en una subred pública con acceso desde cualquier IP. Un escaneo automático la encuentra en horas. En una subred privada, solo accesible desde la de la aplicación, no tendría ruta desde Internet.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Bases de datos en subredes públicas.
+- Rangos que se solapan con la red de la oficina o de otra cuenta.
+- Todo en una sola zona.
+
+## Relaciones
+
+- **Protocolo:** [IP y direccionamiento](/theory/datos-comunicacion/redes-protocolos/ip/).
+- **Reglas:** [Seguridad de red](/theory/despliegue/redes/seguridad-red/).
+- **En AWS:** [VPC y subredes](/theory/nube/aws/03-redes/01-vpc-y-subredes/).
+
+## Fuentes
+
+- [AWS — How Amazon VPC works](https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html).
+- [RFC 1918 — Address Allocation for Private Internets](https://www.rfc-editor.org/rfc/rfc1918).

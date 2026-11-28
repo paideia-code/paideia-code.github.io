@@ -1,29 +1,16 @@
 ---
-title: Técnicas
-description: Prácticas y mecanismos concretos para aplicar principios de diseño antes de elegir patrones o arquitectura.
-sidebar_position: 3
+title: "Técnicas y patrones"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+[Consultar Técnicas y patrones](/theory/diseno-arquitectura/).
 
-# Técnicas
-
-Una técnica es una forma concreta de aplicar un principio en una decisión de diseño. No es todavía un patrón completo: describe una práctica o mecanismo, no una solución convencional con contexto, fuerzas y estructura completa.
-
-En [Diseño y arquitectura](/theory/diseno-arquitectura/), las técnicas ocupan el nivel operativo entre los [principios](/theory/diseno-arquitectura/principios/) y los patrones: ayudan a implementar una decisión concreta, mientras que la arquitectura coordina muchas decisiones a escala del sistema.
-
-Las familias se ordenan por el mismo criterio que los principios: primero la evolución del código, después la corrección y la respuesta ante fallos, la visibilidad operativa, la protección, la capacidad de crecimiento y, por último, la eficiencia.
-
-## Contenido
-
-<SidebarCards />
-
-1. [Técnicas de mantenibilidad](./mantenibilidad/)
-2. [Técnicas de confiabilidad](./confiabilidad/)
-3. [Técnicas de resiliencia](./resiliencia/)
-4. [Técnicas de observabilidad](./observabilidad/)
-5. [Técnicas de seguridad](./seguridad/)
-6. [Técnicas de escalabilidad](./escalabilidad/)
-7. [Técnicas de rendimiento](./rendimiento/)
+<BrowserOnly>
+  {() => <Redirect to="/theory/diseno-arquitectura/" />}
+</BrowserOnly>

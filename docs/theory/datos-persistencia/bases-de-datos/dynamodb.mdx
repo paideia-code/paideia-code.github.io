@@ -1,0 +1,68 @@
+---
+title: DynamoDB
+description: Base de datos gestionada de AWS con modelos key-value y documental.
+sidebar_position: 4
+slug: /tecnologias/bases-de-datos/dynamodb
+---
+
+<ContentMeta area="Datos y persistencia" level="intermedio" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="DynamoDB en 30 segundos">
+
+- **DynamoDB** es una base de datos NoSQL de AWS, totalmente gestionada, con modelo clave-valor y documental y latencia de milisegundos a cualquier escala.
+- Cada tabla tiene una **clave de partición** (y opcionalmente una de ordenación); las consultas eficientes van por clave, y los demás accesos requieren **índices secundarios**.
+- Se diseña a partir de los patrones de acceso, a menudo con **una sola tabla** para varias entidades.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="DynamoDB">
+
+**Amazon DynamoDB** es un servicio de base de datos sin servidores que administrar: AWS gestiona réplicas, particiones y escalado. Se paga por capacidad aprovisionada o por petición.
+
+</KnowledgeBlock>
+
+## Claves y accesos
+
+| Operación | Coste | Uso |
+|---|---|---|
+| `GetItem` | por clave completa | leer un elemento |
+| `Query` | por clave de partición y rango de ordenación | elementos relacionados |
+| `Scan` | recorre toda la tabla | evitar en producción |
+| GSI / LSI | índices con otra clave | accesos alternativos |
+
+Ejemplo de diseño para inscripciones:
+
+| PK | SK | Datos |
+|---|---|---|
+| `CURSO#42` | `META` | nombre, cupos |
+| `CURSO#42` | `EST#17` | fecha, estado |
+| `EST#17` | `CURSO#42` | copia para consultar por estudiante (o un GSI) |
+
+Las lecturas son por defecto **eventualmente consistentes**; se pueden pedir lecturas fuertemente consistentes, con más coste. Las transacciones (`TransactWriteItems`) agrupan hasta 100 operaciones.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una partición caliente">
+
+Todas las inscripciones del día de apertura van a `CURSO#popular`, y esa partición recibe más peticiones de las que admite: aparecen errores de *throttling* aunque la tabla tenga capacidad sobrante. Distribuir la escritura (por ejemplo, sufijos en la clave) o encolar las solicitudes alivia la partición.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar `Scan` para consultas habituales.
+- Diseñar la tabla como en un modelo relacional, sin pensar en los accesos.
+- Claves de partición con pocos valores distintos.
+
+## Relaciones
+
+- **Modelo:** [Modelos NoSQL](/theory/datos-comunicacion/modelos-datos/modelos-nosql/).
+- **En AWS:** [Amazon DynamoDB](/theory/nube/aws/05-datos/02-dynamodb/).
+- **Distribución:** [Particionamiento](/theory/diseno-arquitectura/tecnicas/escalabilidad/particionamiento/).
+
+## Fuentes
+
+- [Amazon DynamoDB — Developer Guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html).
+- [AWS — Best practices for designing and architecting with DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/best-practices.html).

@@ -1,0 +1,62 @@
+---
+title: Contract-first
+description: Diseño de una interfaz antes de implementar sus servicios.
+sidebar_position: 7
+slug: /datos-comunicacion/apis-contratos/contract-first
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Contract-first en 30 segundos">
+
+- **Contract-first** es diseñar y acordar el contrato de la API **antes** de implementarla.
+- El contrato (por ejemplo, un archivo OpenAPI) se revisa con los consumidores, se versiona y se usa para generar código, servidores simulados y pruebas.
+- Permite que frontend y backend trabajen en paralelo, a cambio de un esfuerzo de diseño inicial.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Contract-first">
+
+El enfoque **contract-first** trata la especificación de la API como el artefacto principal del que se derivan implementación, clientes y documentación. Su opuesto, **code-first**, genera la especificación a partir del código.
+
+</KnowledgeBlock>
+
+## Flujo de trabajo
+
+1. Redactar el contrato (OpenAPI, GraphQL SDL, `.proto`).
+2. Revisarlo con los consumidores: nombres, datos, errores, casos límite.
+3. Validarlo con un linter de estilo (por ejemplo, Spectral).
+4. Generar stubs del servidor, clientes tipados y un servidor simulado (*mock*).
+5. Implementar y verificar en la integración continua que la implementación cumple el contrato.
+
+| | Contract-first | Code-first |
+|---|---|---|
+| Fuente de verdad | la especificación | el código |
+| Trabajo en paralelo | sí, con mocks | el cliente espera a la implementación |
+| Riesgo | especificación que se desvía del código | API que refleja detalles internos |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Frontend y backend en paralelo">
+
+El equipo acuerda el contrato del módulo de evaluaciones el lunes. El frontend trabaja contra un servidor simulado generado del contrato; el backend implementa y una prueba de contrato en la integración continua comprueba que cada respuesta coincide con la especificación. El viernes la integración real funciona a la primera.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Escribir el contrato y no comprobar que la implementación lo cumple.
+- Diseñar el contrato sin los consumidores.
+
+## Relaciones
+
+- **Qué es el contrato:** [Contratos](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/contratos/).
+- **Herramienta:** [OpenAPI](/theory/datos-comunicacion/apis-contratos/openapi/).
+- **Verificación:** [Pruebas de contrato](/theory/testing-calidad/tipos-pruebas/contrato/) y [Consumer-Driven Contracts](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/consumer-driven-contracts/).
+
+## Fuentes
+
+- [OpenAPI Initiative — Getting Started](https://learn.openapis.org/).
+- [Stoplight Spectral](https://docs.stoplight.io/docs/spectral/).

@@ -1,25 +1,104 @@
 ---
 title: SOLID
-description: Conjunto de principios para diseñar objetos y módulos con responsabilidades claras y dependencias manejables.
-sidebar_position: 7
+description: "Cinco principios de diseño orientado a objetos para que el código tolere el cambio: qué dice cada uno y cómo se relacionan."
+sidebar_position: 9
+learning_id: design-solid
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {solidBank} from './solid-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="SOLID en 30 segundos">
+
+- **SOLID** agrupa cinco principios de Robert C. Martin: Responsabilidad única, Abierto/cerrado, Sustitución de Liskov, Segregación de interfaces e Inversión de dependencias.
+- Los cinco persiguen lo mismo: que un cambio afecte **a pocas partes** y que esas partes se puedan **reemplazar y probar**.
+- Son heurísticas para decidir, no reglas a cumplir siempre; aplicados sin un cambio real en mente, producen complejidad.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un equipo descubre SOLID y lo aplica a todo: cada clase con su interfaz, cada método en su clase, fábricas para crear fábricas. El código de inscripción pasa de 3 archivos a 27. Seis meses después, nadie sabe dónde está la regla de cupos. Otro equipo, en cambio, nunca oyó hablar de SOLID y tiene un `ServicioCursos` de 4 000 líneas. Ambos extremos son difíciles de cambiar.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="SOLID">
+**SOLID** es el acrónimo, propuesto por Michael Feathers, de cinco principios que Robert C. Martin reunió a comienzos de los 2000 para el diseño de módulos orientados a objetos. Se aplican al nivel de clases e interfaces; Martin propuso principios análogos para [paquetes](/theory/diseno-arquitectura/modulos/cohesion-paquetes/) y para la arquitectura.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  S["S · Responsabilidad única<br/>un actor por módulo"] --> M[Código que tolera el cambio]
+  O["O · Abierto/cerrado<br/>extender sin modificar"] --> M
+  L["L · Liskov<br/>subtipos que cumplen el contrato"] --> M
+  I["I · Segregación de interfaces<br/>interfaces a la medida del cliente"] --> M
+  D["D · Inversión de dependencias<br/>las reglas no dependen de detalles"] --> M
+```
+
+| Principio | Pregunta que ayuda a responder | Señal de que falta |
+|---|---|---|
+| [**S**ingle responsibility](/theory/diseno-arquitectura/principios/mantenibilidad/responsabilidad-unica/) | ¿Quién pide los cambios de este módulo? | Cambios de un área rompen otra. |
+| [**O**pen/closed](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/) | ¿Qué variantes nuevas son previsibles? | El mismo `switch` por tipo en varios lugares. |
+| [**L**iskov substitution](/theory/diseno-arquitectura/principios/mantenibilidad/sustitucion-liskov/) | ¿Puede cualquier implementación usarse en lugar de otra? | `instanceof`, «no soportado». |
+| [**I**nterface segregation](/theory/diseno-arquitectura/principios/mantenibilidad/segregacion-interfaces/) | ¿Qué necesita de verdad cada cliente? | Dobles de prueba con métodos que nadie llama. |
+| [**D**ependency inversion](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/) | ¿Las reglas dependen de la infraestructura? | No se puede probar una regla sin base de datos. |
+
+Cómo se refuerzan entre sí: **DIP** permite **OCP** (las variantes se enchufan detrás de una abstracción); **ISP** suele resolver violaciones de **LSP**; y **SRP** decide dónde están los límites que los demás protegen.
+
+Cuándo aplicarlos: cuando hay un **cambio real o muy probable** que proteger. El principio que equilibra a los cinco es la [simplicidad](/theory/diseno-arquitectura/principios/mantenibilidad/simplicidad/): no introducir abstracciones antes de necesitarlas.
 
 
-# SOLID
 
-SOLID reúne cinco heurísticas para diseñar colaboraciones orientadas a objetos:
+## Los cinco en un mismo caso
 
-- **S — Single Responsibility:** una unidad tiene un motivo principal de cambio.
-- **O — Open/Closed:** extender comportamiento no debería exigir modificar políticas estables.
-- **L — Liskov Substitution:** una implementación sustituible respeta el contrato de su abstracción.
-- **I — Interface Segregation:** los clientes no dependen de operaciones que no usan.
-- **D — Dependency Inversion:** las políticas dependen de contratos, no de detalles.
+En la emisión de certificados de la plataforma:
 
-## Uso responsable
+- **S**: la regla de elegibilidad (área académica) y el diseño del PDF (marketing) están en clases distintas.
+- **O**: los tipos de certificado (aprobación, mención, participación) son implementaciones de `TipoCertificado`; uno nuevo no modifica el emisor.
+- **L**: todas las implementaciones de `AlmacenCertificados` permiten guardar y leer; la versión de solo lectura para certificados históricos implementa solo `LecturaCertificados`.
+- **I**: el portal del estudiante depende de `ConsultarCertificados`, no del servicio completo con la emisión masiva.
+- **D**: `EmitirCertificado` depende de la interfaz `Firmador`, que implementa el adaptador del proveedor de firma electrónica.
 
-SOLID ayuda a formular preguntas sobre cohesión, contratos y dependencias; no obliga a crear jerarquías o interfaces. Aplica el principio que resuelva una presión observable y verifica que la abstracción reduzca el coste de cambio.
+Cada página de los cinco principios desarrolla su parte con código en Java y TypeScript.
 
-## Relaciones
+## ¿Cuándo aplicar SOLID?
 
-Se relaciona con [encapsulamiento](./encapsulamiento), [composición sobre herencia](./composicion-sobre-herencia), [bajo acoplamiento](./bajo-acoplamiento) y [separación de responsabilidades](./separacion-responsabilidades).
+| Aplícalo cuando… | Contente cuando… |
+|---|---|
+| Un módulo cambia a menudo y los cambios se propagan. | El código es estable y nadie lo cambia. |
+| Las pruebas son difíciles por dependencias concretas. | Es un prototipo o script desechable. |
+| Varias personas o equipos trabajan sobre el mismo código. | La abstracción sería especulativa. |
+
+## Errores comunes
+
+- **Aplicarlo como checklist** a cada clase.
+- **Una interfaz por clase** sin variantes ni necesidad de pruebas.
+- **Confundir SRP con «clases pequeñas».**
+- **Ignorarlo** y acumular clases que mezclan todo.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de SOLID">
+Ganamos **un vocabulario y heurísticas** para diseñar código que tolera el cambio. Pagamos con más piezas y abstracciones, que solo se justifican donde hay cambio real.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Equilibrio:** [simplicidad](/theory/diseno-arquitectura/principios/mantenibilidad/simplicidad/).
+- **A nivel de paquetes:** [cohesión](/theory/diseno-arquitectura/modulos/cohesion-paquetes/) y [acoplamiento de paquetes](/theory/diseno-arquitectura/modulos/acoplamiento-paquetes/).
+- **Se materializa en:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/), [Adapter](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/adapter/) y [inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/).
+- **Atributo:** [mantenibilidad](/theory/diseno-arquitectura/atributos-calidad/mantenibilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={solidBank} />
+</div>
+
+## Fuentes
+
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, parte III.
+- Robert C. Martin, *Agile Software Development: Principles, Patterns, and Practices*, Prentice Hall, 2002.
+- [Robert C. Martin — Solid Relevance](https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html).

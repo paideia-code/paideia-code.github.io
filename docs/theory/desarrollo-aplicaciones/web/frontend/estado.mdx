@@ -1,0 +1,61 @@
+---
+title: Estado
+description: Información que determina la representación actual de una interfaz.
+sidebar_position: 3
+slug: /desarrollo-software/tipos-aplicaciones/web/frontend/estado
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Estado en 30 segundos">
+
+- El **estado** es la información que determina qué muestra la interfaz en un momento: datos cargados, selección, filtros, formularios a medio llenar.
+- Distingue estado **local** (de un componente), **compartido** (de varias partes), **del servidor** (copia de datos remotos) y **de la URL** (filtros, página).
+- La regla principal: cada dato debe tener **una sola fuente de verdad**; lo que se puede calcular, se calcula en lugar de guardarse.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Estado">
+
+El **estado de la interfaz** es el conjunto de valores que, junto con el código, determinan la vista. Los frameworks modernos vuelven a dibujar la interfaz cuando cambia el estado: la vista es una función del estado.
+
+</KnowledgeBlock>
+
+## Tipos de estado
+
+| Tipo | Ejemplo | Dónde vive |
+|---|---|---|
+| Local | menú abierto, texto del buscador | el componente |
+| Compartido | usuario autenticado, carrito | contexto, servicio o store |
+| Del servidor | lista de cursos | caché de datos (TanStack Query, servicios con caché) |
+| De la URL | `?semestre=2026-1&pagina=2` | el router |
+| Derivado | número de cursos con cupos | se calcula, no se guarda |
+
+Las librerías de estado global (Redux, NgRx, Zustand, *signals*) ayudan cuando muchas partes leen y modifican lo mismo; para datos del servidor, una caché especializada gestiona carga, error, reintento y caducidad mejor que un store genérico.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Filtros que se pierden">
+
+Un estudiante filtra cursos por semestre y facultad, entra a uno y vuelve: los filtros se han perdido. Guardarlos en la URL (`/cursos?semestre=2026-1&facultad=ing`) hace que sobrevivan a la navegación, se puedan compartir y funcionen con el botón «atrás».
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Guardar datos derivados y olvidar actualizarlos.
+- Todo en un store global, incluso lo que solo usa un componente.
+- Duplicar datos del servidor en varios sitios que se desincronizan.
+
+## Relaciones
+
+- **Patrones:** [Flujo unidireccional](/theory/diseno-arquitectura/aplicacion/presentacion/flujo-unidireccional/) y [MVVM](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/).
+- **Datos remotos:** [Consumo de APIs](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/consumo-apis/).
+- **URL:** [Routing](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/routing/).
+
+## Fuentes
+
+- [React — Managing State](https://react.dev/learn/managing-state).
+- [Angular — Signals](https://angular.dev/guide/signals).

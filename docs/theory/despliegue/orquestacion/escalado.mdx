@@ -1,9 +1,60 @@
 ---
-title: Escalado
+title: "Escalado automático"
 description: Ajuste de réplicas o recursos para responder a demanda y objetivos operativos.
-sidebar_position: 4
+sidebar_position: 3
 ---
-<UnderConstruction />
 
-El escalado modifica capacidad horizontal o verticalmente y debe coordinarse con límites y señales observables.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Escalado automático en 30 segundos">
+
+- El **escalado automático** ajusta el número de réplicas (horizontal) o los recursos de cada una (vertical) según la carga.
+- Se basa en métricas: CPU, memoria, peticiones por segundo o longitud de una cola.
+- Necesita aplicaciones sin estado, arranque rápido, límites máximos y márgenes para que el escalado llegue a tiempo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Escalado automático">
+
+El **autoescalado** es la capacidad de una plataforma de cambiar la capacidad asignada a una carga en respuesta a métricas observadas, dentro de mínimos y máximos configurados.
+
+</KnowledgeBlock>
+
+## Tipos
+
+| Tipo | Qué cambia | Ejemplo |
+|---|---|---|
+| Horizontal de réplicas | número de instancias | HorizontalPodAutoscaler, grupos de autoescalado |
+| Vertical | CPU y memoria por instancia | VerticalPodAutoscaler |
+| De nodos | tamaño del clúster | Cluster Autoscaler, Karpenter |
+| Por eventos | réplicas según colas o eventos | KEDA |
+| Programado | capacidad prevista por horario | más réplicas antes de abrir inscripciones |
+
+El escalado reactivo tarda (detectar, arrancar, calentar): para picos previsibles, escalar **antes** con un horario es más fiable.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="La apertura de inscripciones">
+
+El escalado por CPU tarda 4 minutos en pasar de 3 a 15 réplicas, y la apertura satura el servicio en el primer minuto. Programar 20 réplicas desde 10 minutos antes de la apertura y dejar que el autoescalado reduzca después resuelve el pico.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Escalar la aplicación sin escalar su base de datos u otras dependencias.
+- Sin máximos: una avalancha de tráfico malicioso escala la factura.
+- Escalar por CPU un servicio limitado por E/S.
+
+## Relaciones
+
+- **En diseño:** [Escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/) y [vertical](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-vertical/).
+- **Cloud:** [Elasticidad](/theory/despliegue/cloud/elasticidad/).
+- **Capacidad:** [Planificación de capacidad](/theory/diseno-arquitectura/tecnicas/escalabilidad/planificacion-capacidad/).
+
+## Fuentes
+
+- [Kubernetes — Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/).
+- [KEDA — Documentation](https://keda.sh/docs/).

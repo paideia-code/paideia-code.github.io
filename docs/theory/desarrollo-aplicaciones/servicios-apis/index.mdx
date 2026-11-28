@@ -1,0 +1,69 @@
+---
+title: Servicios y APIs
+description: Aplicaciones que ofrecen capacidades consumibles por otros sistemas.
+sidebar_position: 5
+slug: /desarrollo-software/tipos-aplicaciones/servicios-apis/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Servicios y APIs"
+  description="Aplicaciones que ofrecen capacidades consumibles por otros sistemas."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Servicios y APIs en 30 segundos">
+
+- Un **servicio** ofrece capacidades a otros sistemas a través de una **API**: no tiene interfaz de usuario propia.
+- Su producto es el **contrato**: operaciones, formatos, errores, autenticación, límites y garantías de compatibilidad.
+- Debe diseñarse para ser consumido por clientes que no controlas, que fallan, reintentan y se actualizan a su ritmo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Servicios y APIs">
+
+Una **aplicación de servicio** expone operaciones mediante una interfaz programática (HTTP/REST, GraphQL, gRPC, mensajería) para que otras aplicaciones las usen. Puede ser pública, para socios o interna entre servicios propios.
+
+</KnowledgeBlock>
+
+## Qué decide un servicio
+
+| Decisión | Preguntas |
+|---|---|
+| Estilo | ¿REST, GraphQL, gRPC o mensajes? |
+| Contrato | ¿cómo se describe y versiona? |
+| Seguridad | ¿quién puede llamar y a qué? |
+| Límites | ¿cuántas peticiones, qué tamaño, qué plazos? |
+| Fiabilidad | ¿qué operaciones son idempotentes? ¿qué pasa si el cliente reintenta? |
+| Observabilidad | ¿cómo sabremos que funciona para cada cliente? |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="La API de inscripciones">
+
+La API la usan el campus web, la app móvil y el sistema de admisión de otra facultad. Se publica con un contrato OpenAPI, autentica a cada cliente con su propio token, limita a 50 peticiones por segundo por cliente y acepta una clave de idempotencia en `POST /inscripciones` para que los reintentos no dupliquen inscripciones.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Diseñar la API como un reflejo de las tablas internas.
+- Cambiar el contrato sin aviso ni periodo de convivencia.
+- No limitar ni identificar a los clientes.
+
+## Relaciones
+
+- **Web APIs:** [Web APIs](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/).
+- **Idempotencia:** [Idempotency Key](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/).
+- **Arquitectura:** [API Gateway y BFF](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/).
+
+## Fuentes
+
+- [Google Cloud — API Design Guide](https://cloud.google.com/apis/design).
+- [Microsoft — REST API Guidelines](https://github.com/microsoft/api-guidelines).

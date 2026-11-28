@@ -3,9 +3,57 @@ title: Estrategia de pruebas
 description: Decisiones sobre objetivos, alcance, riesgos y evidencia.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Estrategia de pruebas
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Una estrategia asigna esfuerzo de prueba según riesgos, impacto y feedback necesario.
+<KnowledgeBlock kind="summary" title="Estrategia de pruebas en 30 segundos">
 
+- Una **estrategia de pruebas** decide **qué** riesgos se cubren, **con qué** tipos de prueba, **cuándo** y **quién** las hace.
+- Se parte de los riesgos: lo que más daño haría si fallara y lo que más probabilidad tiene de fallar merece más evidencia.
+- No existe una cobertura «completa»: probar es elegir dónde invertir.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Estrategia de pruebas">
+
+La **estrategia de pruebas** es el conjunto de decisiones que guía las actividades de prueba de un producto: objetivos, niveles, técnicas, entornos, criterios de entrada y salida, y responsabilidades.
+
+</KnowledgeBlock>
+
+## Preguntas que responde
+
+| Pregunta | Ejemplo |
+|---|---|
+| ¿Qué riesgos importan más? | cobro duplicado, notas incorrectas, fuga de datos |
+| ¿Qué tipo de prueba da evidencia sobre cada uno? | unitarias para reglas de cálculo, contrato para la API de pagos, E2E para el flujo de inscripción |
+| ¿Dónde y cuándo se ejecutan? | en cada commit, antes de desplegar, en producción |
+| ¿Qué condición bloquea un despliegue? | pruebas críticas en rojo, regresión de rendimiento |
+| ¿Qué no se prueba y por qué? | pantallas internas de bajo uso: solo pruebas exploratorias |
+
+Una forma práctica es una **matriz de riesgos**: impacto por probabilidad, y para cada celda alta, la prueba que la cubre.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Priorizar con poco tiempo">
+
+Con dos semanas antes del inicio del semestre, el equipo no puede automatizar todo. La estrategia prioriza: cálculo de notas (alto impacto, reglas complejas) con pruebas unitarias exhaustivas; inscripción con pruebas de integración y una E2E del flujo feliz; panel de estadísticas solo con revisión manual.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Copiar la estrategia de otro proyecto sin mirar los riesgos propios.
+- Medir el progreso por número de pruebas en lugar de por riesgos cubiertos.
+
+## Relaciones
+
+- **Reparto:** [Test pyramid](/theory/testing-calidad/fundamentos/test-pyramid/).
+- **Bloqueos:** [Quality gates](/theory/testing-calidad/qa/quality-gates/).
+- **Tipos:** [Tipos de pruebas](/theory/testing-calidad/tipos-pruebas/).
+
+## Fuentes
+
+- [ISO/IEC/IEEE 29119 — Software Testing](https://www.iso.org/standard/81291.html).
+- Lisa Crispin y Janet Gregory, *Agile Testing*, Addison-Wesley, 2009.

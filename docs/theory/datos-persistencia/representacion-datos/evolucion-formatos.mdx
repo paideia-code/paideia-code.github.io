@@ -1,0 +1,58 @@
+---
+title: "Evolución de formatos"
+description: Cambios controlados en formatos de datos a lo largo del tiempo.
+sidebar_position: 8
+slug: /datos-comunicacion/representacion-datos/evolucion-formatos
+---
+
+<ContentMeta area="Datos y persistencia" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Evolución de formatos en 30 segundos">
+
+- Los formatos cambian: nuevos campos, nuevas reglas, nuevas versiones. Lo difícil es cambiarlos **sin detener** a quienes los usan.
+- La técnica básica es **expandir y contraer**: añadir lo nuevo, migrar a los consumidores y solo después retirar lo viejo.
+- Los datos **almacenados** viven más que el código: un lector debe poder leer documentos escritos hace años, o hay que migrarlos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Evolución de formatos">
+
+La **evolución de formatos** es la gestión planificada de los cambios en la representación de los datos, de forma que productores, consumidores y datos almacenados de distintas versiones sigan funcionando durante la transición.
+
+</KnowledgeBlock>
+
+## Expandir y contraer
+
+1. **Expandir:** añadir el campo o formato nuevo de forma compatible; los productores escriben ambos.
+2. **Migrar:** actualizar consumidores para usar lo nuevo; migrar datos almacenados si hace falta.
+3. **Verificar:** comprobar (con métricas o registros) que nadie usa ya lo viejo.
+4. **Contraer:** dejar de escribir y eliminar lo viejo.
+
+Para datos almacenados hay tres estrategias: **migrar** todo de una vez, **migrar al leer** (el lector convierte versiones antiguas y opcionalmente reescribe) o **versionar** cada documento con un campo `version` y soportar varias.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Separar nombre y apellidos">
+
+El campo `nombreCompleto` debe dividirse en `nombres` y `apellidos`. Se añaden los dos campos, una migración los rellena para registros existentes, los formularios empiezan a escribir los tres, los informes migran a los campos nuevos y, tres meses después, sin lectores de `nombreCompleto`, se elimina.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Cambiar productor y consumidores «a la vez», confiando en un despliegue coordinado.
+- Eliminar lo viejo sin verificar que nadie lo usa.
+- Migraciones de datos sin plan de vuelta atrás.
+
+## Relaciones
+
+- **Reglas:** [Compatibilidad de esquemas](/theory/datos-comunicacion/representacion-datos/compatibilidad-esquemas/).
+- **APIs:** [Versionado](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/versionado/).
+- **Arquitectura:** [Evolución de la arquitectura](/theory/diseno-arquitectura/arquitectura/decisiones/evolucion-arquitectura/).
+
+## Fuentes
+
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 4.
+- [Martin Fowler — Parallel Change](https://martinfowler.com/bliki/ParallelChange.html).

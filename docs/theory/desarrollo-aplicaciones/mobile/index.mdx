@@ -1,0 +1,68 @@
+---
+title: "Móvil"
+description: Aplicaciones para dispositivos móviles.
+sidebar_position: 4
+slug: /desarrollo-software/tipos-aplicaciones/mobile/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Móvil"
+  description="Aplicaciones para dispositivos móviles."
+/>
+
+<ContentMeta area="Desarrollo de aplicaciones" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Móvil en 30 segundos">
+
+- Una **aplicación móvil** se ejecuta en teléfonos y tabletas con pantallas pequeñas, batería limitada y **red intermitente**.
+- Puede ser **nativa** (Swift en iOS, Kotlin en Android), **multiplataforma** (Flutter, React Native, Kotlin Multiplatform) o **web** (PWA).
+- Sus versiones conviven durante meses en los dispositivos: el backend debe seguir sirviendo a versiones antiguas.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Móvil">
+
+El **desarrollo móvil** construye aplicaciones distribuidas por tiendas (App Store, Google Play) o como aplicaciones web instalables, que acceden a capacidades del dispositivo: notificaciones, cámara, ubicación, almacenamiento local.
+
+</KnowledgeBlock>
+
+## Enfoques
+
+| Enfoque | Ventaja | Coste |
+|---|---|---|
+| Nativo | mejor integración y rendimiento | dos bases de código |
+| Multiplataforma | un código para ambas plataformas | capa intermedia, dependencias del framework |
+| PWA | sin tienda, una sola web | acceso limitado a capacidades, sobre todo en iOS |
+
+Consideraciones propias: diseño **offline first** (guardar localmente y sincronizar), notificaciones push, permisos que el usuario puede negar, ciclo de vida (la app puede suspenderse en cualquier momento) y revisión de las tiendas antes de publicar.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Ver las notas sin señal">
+
+Un estudiante abre la app en el metro. Si la app guardó la última copia de sus notas, las muestra marcadas como «actualizado hace 2 horas» y sincroniza al recuperar la red. Si depende de la red en cada pantalla, solo muestra un error.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Suponer conexión constante y rápida.
+- Romper la API para versiones antiguas que siguen instaladas.
+- Pedir todos los permisos al abrir la app.
+
+## Relaciones
+
+- **Backend para cada cliente:** [API Gateway y BFF](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/).
+- **Compatibilidad:** [Versionado](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/versionado/).
+- **Presentación:** [MVVM](/theory/diseno-arquitectura/arquitectura/arquitectura-presentacion/mvvm/).
+
+## Fuentes
+
+- [Android Developers — Guide to app architecture](https://developer.android.com/topic/architecture).
+- [Apple — Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/).

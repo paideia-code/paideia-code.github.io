@@ -1,17 +1,34 @@
 import type { ReactNode } from 'react';
 import Link from '@docusaurus/Link';
 import ContentMeta from '@site/src/components/ContentMeta';
-import type { LearningStage } from '@site/src/lib/learning/types';
+import type { Level, LearningStage } from '@site/src/lib/learning/types';
 import styles from './styles.module.css';
 type Card = {
-    title: string;
-    description: string;
-    href?: string;
-    tags?: string[];
+  title: string;
+  description: string;
+  href?: string;
+  tags?: string[];
+  level?: Level;
+  type?: string;
 };
-export function ContentCards({ items }: {
-    items: Card[];
-}): ReactNode { return <div className={styles.cards}>{items.map(item => <article key={item.title} className={styles.card}><h3>{item.href ? <Link to={item.href}>{item.title}<span aria-hidden="true"> ↗</span></Link> : item.title}</h3><p>{item.description}</p>{item.tags && <ContentMeta topics={item.tags}/>}</article>)}</div>; }
+
+export function ContentCards({items}: {items: Card[]}): ReactNode {
+  return (
+    <div className={styles.cards}>
+      {items.map(item => (
+        <article key={item.title} className={styles.card}>
+          <h3>
+            {item.href ? (
+              <Link to={item.href}>{item.title}<span aria-hidden="true"> ↗</span></Link>
+            ) : item.title}
+          </h3>
+          <p>{item.description}</p>
+          <ContentMeta level={item.level} type={item.type} topics={item.tags} />
+        </article>
+      ))}
+    </div>
+  );
+}
 export function LearningPath({ stages, overview = false, start = 1 }: {
     stages: LearningStage[];
     overview?: boolean;

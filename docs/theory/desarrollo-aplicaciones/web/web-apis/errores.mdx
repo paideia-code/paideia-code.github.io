@@ -1,0 +1,76 @@
+---
+title: "Errores de APIs"
+description: Representación consistente de fallos en una interfaz.
+sidebar_position: 10
+slug: /desarrollo-software/tipos-aplicaciones/web/web-apis/errores
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Errores de APIs en 30 segundos">
+
+- Una API debe comunicar los errores con el **código HTTP correcto** y un **cuerpo estándar** que diga qué pasó y qué hacer.
+- El estándar **Problem Details** (RFC 9457) define campos como `type`, `title`, `status` y `detail`, ampliables con datos propios.
+- Los errores deben ser útiles para el cliente y no revelar detalles internos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Errores de APIs">
+
+El **modelo de errores** de una API es la parte del contrato que define cómo se representan los fallos: qué códigos se usan, qué estructura tiene la respuesta y qué códigos de error propios son estables.
+
+</KnowledgeBlock>
+
+## Respuesta de error
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/problem+json
+
+{
+  "type": "https://api.paideia.example/errores/sin-cupos",
+  "title": "El curso no tiene cupos disponibles",
+  "status": 409,
+  "detail": "La sección A de Redes está completa.",
+  "codigo": "SIN_CUPOS",
+  "secciones_disponibles": ["B"],
+  "correlation_id": "4f9c2e"
+}
+```
+
+| Código | Cuándo |
+|---|---|
+| `400` | petición mal formada |
+| `401` / `403` | sin autenticar / sin permiso |
+| `404` | recurso inexistente (o que no debe revelarse) |
+| `409` | conflicto con el estado actual |
+| `422` | datos válidos en forma pero inválidos para la regla |
+| `429` | demasiadas peticiones (con `Retry-After`) |
+| `5xx` | fallo del servidor; el cliente puede reintentar si la operación es idempotente |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Errores de validación por campo">
+
+Un formulario envía tres campos inválidos. La API responde `422` con una lista `errors: [{ "campo": "email", "codigo": "FORMATO" }, …]`. El frontend asocia cada error a su campo sin interpretar mensajes de texto, y los mensajes pueden traducirse en el cliente.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- `200` con un error en el cuerpo.
+- Mensajes como única información, sin códigos estables.
+- Trazas de pila o SQL en la respuesta.
+
+## Relaciones
+
+- **Clasificación:** [Errores de dominio](/theory/programacion-lenguajes/errores-excepciones/errores-dominio/) y [técnicos](/theory/programacion-lenguajes/errores-excepciones/errores-tecnicos/).
+- **En el cliente:** [Gestión de errores](/theory/desarrollo-software/tipos-aplicaciones/web/frontend/gestion-errores/).
+- **Diagnóstico:** [Correlation Identifier](/theory/diseno-arquitectura/patrones/observabilidad/correlation-identifier/).
+
+## Fuentes
+
+- [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457).
+- [RFC 9110 — Status Codes](https://www.rfc-editor.org/rfc/rfc9110#name-status-codes).

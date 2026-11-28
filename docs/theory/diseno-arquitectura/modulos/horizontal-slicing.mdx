@@ -1,0 +1,124 @@
+---
+title: Organización horizontal
+description: "Agrupar el código por tipo técnico (controladores, servicios, repositorios): fácil de empezar, pero dispersa cada funcionalidad."
+sidebar_position: 1
+learning_id: design-architecture-modularizacion-packages-horizontal-slicing
+learning_type: lección
+slug: /diseno-arquitectura/arquitectura/modularizacion-packages/horizontal-slicing
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: arquitectura
+  design_label: Organización de código
+---
+
+import {briefBank} from './horizontal-slicing-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Organización horizontal en 30 segundos">
+
+- La **organización horizontal** agrupa el código por **capa o tipo técnico**: `controllers/`, `services/`, `repositories/`, `models/`.
+- Es la estructura que generan muchos frameworks y tutoriales, y es fácil de entender al principio.
+- Al crecer, **cada funcionalidad queda repartida** en todas las carpetas y nada impide que cualquier servicio use cualquier repositorio.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma tiene `controllers/` con 45 clases, `services/` con 60 y `repositories/` con 50. Para entender cómo funciona la lista de espera hay que abrir un archivo en cada carpeta y adivinar cuáles están relacionados. Los servicios de notas usan los repositorios de pagos porque «estaban ahí», y nadie lo notó hasta que un cambio en pagos rompió las notas.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Organización horizontal">
+La **organización horizontal** (*package by layer*) divide el código según su papel técnico. Refleja directamente la [arquitectura en capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/) en la estructura de carpetas. Su alternativa es el [vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/) (*package by feature*), que agrupa por funcionalidad o módulo de negocio.
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  subgraph controllers
+    C1[InscripcionController] & C2[NotaController] & C3[PagoController]
+  end
+  subgraph services
+    S1[InscripcionService] & S2[NotaService] & S3[PagoService]
+  end
+  subgraph repositories
+    R1[InscripcionRepository] & R2[NotaRepository] & R3[PagoRepository]
+  end
+  C1 --> S1 --> R1
+  S2 --> R3
+```
+
+Ventajas:
+
+- **Familiar**: es lo que muestran la mayoría de los tutoriales.
+- **Simple al principio**: con pocas funcionalidades, encontrar las cosas es fácil.
+- **Hace visibles las capas**, lo que ayuda a no mezclar responsabilidades técnicas.
+
+Desventajas que aparecen con el tamaño:
+
+- **Baja cohesión**: las clases de una funcionalidad están lejos entre sí; las que están juntas no tienen relación.
+- **Todo es público**: para que `controllers` use `services`, todo debe ser visible desde fuera del paquete, así que nada impide dependencias cruzadas entre funcionalidades.
+- **Cambios dispersos**: una funcionalidad nueva toca todas las carpetas.
+- **No dice nada del negocio**: la estructura muestra que es una aplicación web, no que inscribe estudiantes (lo contrario de *screaming architecture*).
+
+Una solución intermedia común: **vertical por fuera, horizontal por dentro**. Primero se divide por módulo de negocio y, dentro de cada módulo, por capa.
+
+
+
+## De horizontal a mixto
+
+```
+Horizontal                          Vertical por fuera, capas por dentro
+src/                                src/
+  controllers/                        inscripciones/
+    InscripcionController               api/           InscripcionController
+    NotaController                      aplicacion/    InscribirEstudiante
+    PagoController                      dominio/       Seccion, ListaEspera
+  services/                             datos/         SeccionesJpa
+    InscripcionService                notas/
+    NotaService                         api/ aplicacion/ dominio/ datos/
+    PagoService                       pagos/
+  repositories/                         api/ aplicacion/ dominio/ datos/
+    …
+```
+
+La migración se puede hacer gradualmente: crear el paquete `inscripciones/` y mover allí sus clases, funcionalidad por funcionalidad, añadiendo una regla que impida nuevas dependencias cruzadas.
+
+## ¿Cuándo usarla?
+
+| Puede bastar si… | Cambia de organización si… |
+|---|---|
+| El proyecto es pequeño y tiene pocas funcionalidades. | Hay más de un puñado de funcionalidades o varias personas. |
+| Es un servicio con una sola responsabilidad. | Aparecen dependencias cruzadas entre funcionalidades. |
+| — | Cuesta encontrar todo lo de una funcionalidad. |
+
+## Errores comunes
+
+- **Mantenerla por inercia** cuando el proyecto ya creció.
+- **Paquetes `utils` o `common`** que absorben lo que no encaja.
+- **Creer que separar por capas es suficiente** para tener módulos.
+- **Migrar todo de golpe** en lugar de por funcionalidad.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Organización horizontal">
+Ganamos **una estructura simple y familiar** al principio. Pagamos con baja cohesión, cambios dispersos y límites entre funcionalidades que no existen.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa:** [vertical slicing](/theory/diseno-arquitectura/arquitectura/modularizacion-packages/vertical-slicing/).
+- **Refleja:** [arquitectura en capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered/).
+- **Principios:** [alta cohesión](/theory/diseno-arquitectura/principios/mantenibilidad/alta-cohesion/) y [bajo acoplamiento](/theory/diseno-arquitectura/principios/mantenibilidad/bajo-acoplamiento/).
+- **Paquetes:** [cohesión de paquetes](/theory/diseno-arquitectura/modulos/cohesion-paquetes/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Simon Brown — Package by component and architecturally-aligned testing](https://dzone.com/articles/package-component-and).
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulo 34 («The Missing Chapter», de Simon Brown).

@@ -1,11 +1,60 @@
 ---
-title: Test doubles
+title: "Dobles de prueba"
 description: Sustitutos controlados usados durante una prueba.
 sidebar_position: 3
 ---
-<UnderConstruction />
 
-# Test doubles
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Un test double reemplaza una dependencia para controlar el escenario o verificar una interacción.
+<KnowledgeBlock kind="summary" title="Dobles de prueba en 30 segundos">
 
+- Un **doble de prueba** sustituye a una dependencia real durante una prueba: una base de datos, un servicio externo, el reloj.
+- Tipos: **dummy**, **stub**, **spy**, **mock** y **fake**, según si solo rellenan, devuelven datos, registran llamadas, verifican interacciones o implementan una versión simplificada.
+- Se usan para aislar y controlar; abusar de ellos produce pruebas que pasan aunque la integración real falle.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Dobles de prueba">
+
+Un **test double** (término de Gerard Meszaros) es cualquier objeto que ocupa el lugar de un componente real en una prueba para hacerla rápida, determinista o posible.
+
+</KnowledgeBlock>
+
+## Tipos
+
+| Tipo | Qué hace | Ejemplo |
+|---|---|---|
+| Dummy | se pasa pero no se usa | un logger vacío |
+| Stub | devuelve respuestas fijas | `pagos.estado()` devuelve «aprobado» |
+| Spy | registra cómo se le llamó | cuenta correos enviados |
+| Mock | verifica interacciones esperadas | «debe llamarse `notificar` una vez» |
+| Fake | implementación funcional simplificada | repositorio en memoria |
+
+Regla útil: sustituye lo que está **fuera de tu control** o es lento (red, reloj, servicios externos); usa lo real para lo que es tuyo y rápido.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Controlar el reloj">
+
+La regla «la inscripción cierra el 15 de marzo a las 23:59» es imposible de probar con el reloj real. Inyectar un `Clock` y usar en la prueba un reloj fijo (`Clock.fixed(...)`) permite comprobar el instante anterior y el posterior al cierre de forma determinista.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Simular todo, incluidas clases propias triviales.
+- Mocks que replican la implementación paso a paso.
+- Fakes que se comportan distinto al componente real en casos importantes.
+
+## Relaciones
+
+- **Detalle:** [Mocks, stubs y spies](/theory/testing-calidad/practicas/mocks-stubs-spies/).
+- **Diseño que lo facilita:** [Inyección de dependencias](/theory/diseno-arquitectura/tecnicas/mantenibilidad/inyeccion-dependencias/).
+- **Riesgo:** [Falsos negativos](/theory/testing-calidad/problemas/falsos-negativos/).
+
+## Fuentes
+
+- Gerard Meszaros, *xUnit Test Patterns*, Addison-Wesley, 2007.
+- [Martin Fowler — TestDouble](https://martinfowler.com/bliki/TestDouble.html).

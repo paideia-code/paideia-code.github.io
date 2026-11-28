@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Decorator"
+description: "Agregar responsabilidades a un objeto envolviéndolo en otro con la misma interfaz."
+sidebar_position: 4
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator
+learning_id: design-patrones-mantenibilidad-decorator
+learning_type: patrón
+---
+
+import {briefBank} from './decorator-questions';
+import {decoratorExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['Estructural']} />
+
+<KnowledgeBlock kind="summary" title="Decorator en 30 segundos">
+
+- Quieres añadir comportamiento (caché, registro, reintentos) a un objeto sin modificar su clase.
+- Un decorador implementa la misma interfaz, envuelve al original y agrega su parte antes o después de delegar.
+- Los decoradores se apilan en cualquier orden y combinación.
+
+</KnowledgeBlock>
+
+## El problema
+
+El catálogo consulta `RepositorioCursos.buscar(filtro)`. Ahora queremos medir cuánto tarda cada búsqueda, cachear los resultados frecuentes y registrar las búsquedas sin resultados. Meter todo eso en la clase del repositorio mezcla persistencia con métricas y caché; crear subclases (`RepositorioConCache`, `RepositorioConCacheYMetricas`…) vuelve a multiplicar clases.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Decorator">
+**Decorator** añade responsabilidades a un objeto de forma dinámica. El decorador implementa la misma interfaz que el objeto que envuelve, delega en él y agrega comportamiento antes o después de la llamada.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class RepositorioCursos {
+    <<interface>>
+    +buscar(filtro) List~Curso~
+  }
+  class RepositorioSql
+  class ConCache {
+    -interno: RepositorioCursos
+  }
+  class ConMetricas {
+    -interno: RepositorioCursos
+  }
+  RepositorioCursos <|.. RepositorioSql
+  RepositorioCursos <|.. ConCache
+  RepositorioCursos <|.. ConMetricas
+  ConCache o-- RepositorioCursos
+  ConMetricas o-- RepositorioCursos
+```
+
+Como cada decorador «es» un `RepositorioCursos`, el catálogo no sabe si habla con el repositorio real o con una cadena de envoltorios. El orden importa: si las métricas envuelven a la caché, miden también los aciertos; si la caché envuelve a las métricas, solo se miden las consultas reales a la base.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Capas de comportamiento alrededor del mismo contrato"
+  java={decoratorExample.java}
+  typescript={decoratorExample.typescript}
+/>
+
+Este ejemplo simplifica la caché: no expira ni se invalida. En un sistema real esas decisiones son lo más difícil; las verás en [Caché](/theory/diseno-arquitectura/patrones/escalabilidad/cache/). Los middlewares de Express o los filtros de Spring siguen la misma idea de envolver una operación.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Quieres agregar responsabilidades transversales (caché, métricas, autorización, reintentos) sin tocar la clase original. | La interfaz es muy grande: cada decorador debe reenviar todos los métodos. |
+| Las responsabilidades se combinan de formas distintas según el contexto. | El orden de aplicación es crítico y difícil de razonar; una composición explícita puede ser más clara. |
+| No puedes o no quieres modificar la clase original. | Solo necesitas una variante fija: una subclase o una función de orden superior son más simples. |
+
+## Errores comunes
+
+- **Ignorar el orden de los decoradores**, que cambia el resultado (qué se mide, qué se cachea, qué se autoriza).
+- **Romper la identidad del objeto:** código que compara referencias o usa `instanceof` deja de funcionar con el envoltorio.
+- **Decoradores con estado compartido** entre peticiones, como una caché sin límite de tamaño.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Decorator">
+Ganamos **flexibilidad** para combinar comportamientos y respetamos el [principio abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/). Pagamos con muchas clases pequeñas, depuración más difícil (la pila tiene varias capas) y riesgo de errores por el orden.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se confunde con:** [Proxy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/proxy/): misma forma; el proxy controla el acceso al objeto, el decorador agrega comportamiento.
+- **Se parece a:** [Chain of Responsibility](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/chain-of-responsibility/): en la cadena un eslabón puede no delegar; el decorador casi siempre lo hace.
+- **Usado en:** [Retry](/theory/diseno-arquitectura/patrones/resiliencia/retry/) y [Circuit Breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/), que suelen implementarse como decoradores de un cliente remoto.
+- **Principio que aplica:** [Abierto/cerrado](/theory/diseno-arquitectura/principios/mantenibilidad/abierto-cerrado/) y [responsabilidad única](/theory/diseno-arquitectura/principios/mantenibilidad/responsabilidad-unica/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Decorator](https://refactoring.guru/es/design-patterns/decorator).

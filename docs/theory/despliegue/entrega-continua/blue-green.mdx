@@ -3,7 +3,63 @@ title: Blue/Green
 description: Estrategia que mantiene dos entornos para cambiar el tráfico entre versiones.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-Blue/Green reduce la duración de la transición al mantener una versión alternativa lista para recibir tráfico.
+<ContentMeta area="Despliegue y operación" level="intermedio" type="concepto" />
 
+<KnowledgeBlock kind="summary" title="Blue/Green en 30 segundos">
+
+- **Blue/Green** mantiene dos entornos de producción idénticos: uno atiende (azul) y en el otro (verde) se despliega la versión nueva.
+- Tras verificar el verde, se **cambia el tráfico** de golpe; si algo falla, se vuelve al azul en segundos.
+- Exige duplicar capacidad durante el cambio y cuidar los datos compartidos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Blue/Green">
+
+El **despliegue blue/green** es una estrategia en la que la nueva versión se instala en un entorno paralelo completo y el tráfico se redirige entre entornos mediante el balanceador, el DNS o el router.
+
+</KnowledgeBlock>
+
+## Pasos
+
+```mermaid
+flowchart LR
+  U[Usuarios] --> R[Router]
+  R -->|100 %| B[Azul: v1.4]
+  R -.->|0 %| G[Verde: v1.5]
+```
+
+1. Desplegar v1.5 en verde.
+2. Ejecutar pruebas de humo contra verde.
+3. Cambiar el router: 100 % a verde.
+4. Vigilar métricas; si fallan, volver a azul.
+5. Mantener azul un tiempo como respaldo y luego reciclarlo para el siguiente despliegue.
+
+La base de datos suele ser compartida: los cambios de esquema deben ser compatibles con ambas versiones (expandir antes, contraer después).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Volver en 10 segundos">
+
+Tras pasar el tráfico a la versión nueva, la generación de certificados empieza a fallar por una librería de PDF. Se devuelve el router al entorno anterior en 10 segundos; los estudiantes apenas notan el problema, y el equipo investiga sin presión.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Migraciones de base de datos incompatibles con la versión anterior.
+- Destruir el entorno anterior inmediatamente.
+- Sesiones en memoria que se pierden al cambiar.
+
+## Relaciones
+
+- **Comparación:** [Estrategias de despliegue](/theory/despliegue/entrega-continua/estrategias-despliegue/).
+- **Alternativa gradual:** [Canary](/theory/despliegue/entrega-continua/canary/).
+- **Datos:** [Evolución de formatos](/theory/datos-comunicacion/representacion-datos/evolucion-formatos/).
+
+## Fuentes
+
+- [Martin Fowler — BlueGreenDeployment](https://martinfowler.com/bliki/BlueGreenDeployment.html).
+- [AWS Whitepaper — Blue/Green Deployments on AWS](https://docs.aws.amazon.com/whitepapers/latest/blue-green-deployments/welcome.html).

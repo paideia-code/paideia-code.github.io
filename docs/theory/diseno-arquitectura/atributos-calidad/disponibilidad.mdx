@@ -1,0 +1,151 @@
+---
+title: Disponibilidad
+description: Define cuándo una operación está disponible y evalúa redundancia, dependencias y recuperación.
+sidebar_position: 9
+learning_id: design-availability
+learning_type: lección
+---
+
+import AvailabilityDemo from '@site/src/components/AvailabilityDemo';
+import {availabilityBank} from './disponibilidad-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="lección" topics={['Disponibilidad', 'Redundancia', 'Recuperación']} />
+
+<KnowledgeBlock kind="check" title="Objetivo de la lección">
+Definir qué significa que una operación esté disponible, reconocer puntos únicos
+de fallo y explicar qué aporta una alternativa preparada para atender el servicio.
+</KnowledgeBlock>
+
+## 1. Un proceso encendido puede ser insuficiente
+
+La **disponibilidad** expresa en qué medida podemos utilizar un servicio cuando
+lo necesitamos, bajo unas condiciones definidas. Para evaluarla, identifica la
+operación, el resultado aceptable, el punto de observación y el periodo medido.
+
+<KnowledgeBlock kind="example" title="Consultar un catálogo">
+La aplicación responde a su comprobación de proceso, pero no puede leer los
+cursos porque el almacén de datos está inaccesible. Desde el punto de vista
+de quien necesita consultar el catálogo, esa operación está indisponible.
+</KnowledgeBlock>
+
+El criterio debe incluir qué cuenta como solicitud válida y como éxito. También
+puede incorporar un límite de tiempo. Un resultado útil que llega demasiado
+tarde puede incumplir las condiciones de servicio.
+
+## 2. Disponibilidad, confiabilidad y resiliencia
+
+Son perspectivas relacionadas. Para estudiarlas en esta sección usamos estas
+preguntas:
+
+| Concepto | Pregunta principal |
+|---|---|
+| Disponibilidad | ¿Puede utilizarse la operación bajo las condiciones acordadas? |
+| [Confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) | ¿Cumple el sistema el comportamiento esperado de forma correcta y previsible? |
+| [Resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/) | ¿Cómo soporta un fallo y recupera un servicio aceptable? |
+
+La clasificación varía entre marcos. Por ejemplo, Azure trata disponibilidad,
+resiliencia y recuperación dentro de la confiabilidad de una carga. Aquí
+desglosamos los conceptos para reconocer qué decisión estamos evaluando.
+[Principios de confiabilidad de Azure](https://learn.microsoft.com/en-us/azure/well-architected/reliability/principles).
+
+## 3. Medir con un alcance explícito
+
+Una medición basada en solicitudes puede usar:
+
+```text
+Solicitudes válidas satisfactorias / Total de solicitudes válidas × 100
+```
+
+También puede medirse tiempo utilizable respecto al tiempo observado. Ambas
+mediciones requieren reglas claras y responden a observaciones distintas.
+
+<KnowledgeBlock kind="example" title="Un indicador del catálogo">
+En una ventana definida se observan 10 000 consultas válidas: 9 990 cumplen el
+criterio de éxito y 10 fallan. El indicador por solicitudes es 99,9 %.
+No permite deducir cuántos minutos duraron los incidentes ni si todos los usuarios
+experimentaron el mismo comportamiento.
+</KnowledgeBlock>
+
+Un **SLI** es el indicador medido. Un **SLO** fija un objetivo para ese indicador
+y su ventana. Un **SLA** establece un acuerdo de servicio con condiciones y
+consecuencias propias. El [capítulo de Google SRE sobre objetivos de servicio](https://sre.google/sre-book/service-level-objectives/)
+desarrolla estas distinciones.
+
+## Objetivos de recuperación: RTO y RPO
+
+El **RTO** fija el tiempo máximo objetivo para recuperar la operación tras el escenario definido. El **RPO** fija la pérdida de datos admisible expresada en tiempo respecto del incidente. Son objetivos que deben contrastarse con el mecanismo y la recuperación observada.
+
+<KnowledgeBlock kind="example" title="Recuperar las inscripciones">
+
+En un ejercicio ficticio, la plataforma busca restaurar matrículas en 30 minutos y admite recuperar hasta un punto como máximo cinco minutos anterior al incidente. Restaurar en 20 minutos una copia de hace una hora puede cumplir el tiempo y fallar el objetivo de datos.
+
+</KnowledgeBlock>
+
+Compara [replicación](/theory/diseno-arquitectura/tecnicas/disponibilidad/replicacion/), [copias y restauración](/theory/diseno-arquitectura/tecnicas/disponibilidad/copias-restauracion/) y [conmutación](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/).
+
+## 4. Seguir la operación completa
+
+Un **punto único de fallo** es una pieza cuya pérdida interrumpe la operación
+considerada y para la que no existe una alternativa utilizable. Puede estar en
+la aplicación, en los datos, en la red o en otra dependencia.
+
+<KnowledgeBlock kind="example" title="Dos instancias y un almacén compartido">
+
+Desactiva la instancia A. Añade una segunda instancia operativa y observa el
+resultado. Después desactiva el almacén compartido.
+
+<AvailabilityDemo />
+
+La segunda instancia elimina la dependencia de una única instancia de aplicación
+bajo los supuestos del modelo. El almacén sigue siendo necesario para las dos.
+Un diseño real debe revisar además el reparto de tráfico, la red, la capacidad
+y los datos disponibles después del fallo.
+
+</KnowledgeBlock>
+
+## 5. De una réplica a una alternativa utilizable
+
+La **redundancia** incorpora piezas adicionales. Para aprovecharlas hay que
+detectar problemas y dirigir trabajo hacia una alternativa preparada.
+**Failover**, o conmutación ante fallos, describe ese cambio.
+
+| Organización | Qué hace la alternativa | Qué hay que evaluar |
+|---|---|---|
+| Activo/activo | Atiende trabajo junto con otras unidades | Capacidad restante, reparto y coordinación de datos |
+| Activo/pasivo | Espera su activación o promoción | Preparación, detección, tiempo de conmutación y acceso a datos |
+
+Más réplicas añaden costes y coordinación. Si comparten un dominio de fallo,
+un incidente puede afectar a todas. El [diseño de redundancia de Azure](https://learn.microsoft.com/en-us/azure/well-architected/reliability/redundancy)
+destaca tanto las dependencias como la capacidad que debe quedar tras un fallo.
+
+## 6. Cómo encaja en el índice
+
+- **Principio:** [evitar puntos únicos de fallo](/theory/diseno-arquitectura/principios/disponibilidad/evitar-puntos-unicos-de-fallo/).
+- **Técnica:** [conmutación ante fallos](/theory/diseno-arquitectura/tecnicas/disponibilidad/conmutacion-ante-fallos/).
+- **Patrones:** [activo/activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/) y [activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/).
+
+Las [comprobaciones de salud](/theory/diseno-arquitectura/patrones/observabilidad/health-check/)
+aportan señales para tomar decisiones. La [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/)
+permite conservar funciones aceptables cuando otra capacidad falla. Estas
+herramientas conectan disponibilidad con observabilidad y resiliencia.
+
+## Todo lo que agrupa este atributo
+
+[Ver sus principios, técnicas y patrones en una misma vista](/theory/diseno-arquitectura/#disponibilidad). Los enlaces incluyen las entradas de Libros que se estudian desde este atributo.
+
+## 7. Comprobar la comprensión
+
+Elige una operación y enumera lo que necesita para completarse. Explica qué
+pasaría si falla una pieza y qué condiciones debe cumplir su alternativa.
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={availabilityBank} />
+</div>
+
+## Fuentes
+
+- [Google SRE — Service Level Objectives](https://sre.google/sre-book/service-level-objectives/).
+- [Azure Well-Architected — principios de confiabilidad](https://learn.microsoft.com/en-us/azure/well-architected/reliability/principles).
+- [Azure Well-Architected — redundancia](https://learn.microsoft.com/en-us/azure/well-architected/reliability/redundancy).
+
+- [Microsoft — recuperación y objetivos RTO/RPO](https://learn.microsoft.com/en-us/azure/well-architected/reliability/disaster-recovery).

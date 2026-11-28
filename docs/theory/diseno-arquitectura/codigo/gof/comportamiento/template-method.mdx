@@ -1,0 +1,102 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Template Method"
+description: "Fijar los pasos de un algoritmo en una clase base y dejar que las subclases completen algunos de ellos."
+sidebar_position: 2
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/template-method
+learning_id: design-patrones-mantenibilidad-template-method
+learning_type: patrón
+---
+
+import {briefBank} from './template-method-questions';
+import {templateMethodExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Template Method en 30 segundos">
+
+- Varios procesos siguen la misma secuencia y solo cambian algunos pasos.
+- La clase base define el método plantilla con el orden fijo; las subclases implementan los pasos variables.
+- La secuencia queda en un solo lugar y no puede romperse por accidente.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma importa estudiantes desde distintas fuentes: un CSV subido por la universidad, una API de recursos humanos y un archivo Excel. Todas siguen los mismos pasos: leer, validar cada fila, descartar duplicados, guardar y generar un informe de errores. Solo la lectura y la conversión de cada fila cambian.
+
+Copiar el proceso tres veces hizo que una corrección en la detección de duplicados se aplicara solo en una de las versiones.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Template Method">
+**Template Method** define el esqueleto de un algoritmo en una operación y delega algunos pasos en las subclases. Las subclases redefinen esos pasos sin cambiar la estructura general.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Importador {
+    <<abstract>>
+    +importar(origen) Informe
+    #leerFilas(origen)* List
+    #convertir(fila)* Estudiante
+    #despuesDeGuardar(e)
+  }
+  class ImportadorCsv
+  class ImportadorApiRrhh
+  Importador <|-- ImportadorCsv
+  Importador <|-- ImportadorApiRrhh
+```
+
+`importar()` es el método plantilla: fija el orden y no se redefine. Los pasos abstractos son obligatorios; los «ganchos» (*hooks*) como `despuesDeGuardar()` tienen una implementación vacía y las subclases pueden usarlos si lo necesitan.
+
+## En código
+
+
+
+<CodeLanguages
+  title="El orden vive en la base; las subclases aportan pasos"
+  java={templateMethodExample.java}
+  typescript={templateMethodExample.typescript}
+/>
+
+TypeScript no tiene `final` para métodos, así que la protección del orden es una convención. Si prefieres evitar la herencia, el mismo proceso puede recibir los pasos variables como objetos ([Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/)): ganas flexibilidad y pierdes el lugar único que da la clase base.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varios procesos comparten la misma secuencia y difieren en pasos concretos. | Las variantes cambian el orden de los pasos, no solo su contenido. |
+| Escribes un framework o una clase base que otros extenderán. | Necesitas combinar variaciones de varios pasos de forma independiente: la herencia produce demasiadas subclases. |
+| Quieres impedir que se salte un paso obligatorio (validar, auditar). | Las subclases deberían poder elegir sus pasos en tiempo de ejecución. |
+
+## Errores comunes
+
+- **Demasiados ganchos opcionales:** la clase base se vuelve difícil de entender y de extender correctamente.
+- **Subclases que dependen de detalles internos** de la base, de modo que cualquier cambio arriba las rompe (clase base frágil).
+- **Olvidar que la herencia acopla:** una subclase solo puede tener una base.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Template Method">
+Ganamos **reutilización** de la secuencia y garantía de orden. Pagamos con **acoplamiento por herencia**: las subclases dependen de la base y heredan sus decisiones. Para variaciones combinables, la composición suele envejecer mejor.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/), que varía por composición en lugar de herencia.
+- **Contiene a menudo:** [Factory Method](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/creacionales/factory-method/) como uno de sus pasos.
+- **Principio en tensión:** [Composición sobre herencia](/theory/diseno-arquitectura/principios/mantenibilidad/composicion-sobre-herencia/) y [sustitución de Liskov](/theory/diseno-arquitectura/principios/mantenibilidad/sustitucion-liskov/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — Template Method](https://refactoring.guru/es/design-patterns/template-method).

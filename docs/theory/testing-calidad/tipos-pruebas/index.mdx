@@ -1,15 +1,44 @@
 ---
 title: Tipos de pruebas
 description: Clasificaciones de pruebas según alcance y propósito.
-sidebar_position: 3
+sidebar_position: 2
+hide_title: true
 ---
-<UnderConstruction />
 
-import SidebarCards from '@site/src/components/SidebarCards';
+import SectionHero from '@site/src/components/SectionHero';
 
-# Tipos de pruebas
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Tipos de pruebas"
+  description="Clasificaciones de pruebas según alcance y propósito."
+/>
 
-Cada tipo de prueba ofrece evidencia distinta y tiene costes y límites propios.
+<ContentMeta area="Testing y calidad" type="índice" />
 
+Las pruebas se clasifican por su **alcance** (cuánto del sistema ejercitan) y por su **propósito** (qué tipo de calidad evalúan). Una misma prueba tiene ambas dimensiones: una prueba de rendimiento puede ser de integración o de extremo a extremo.
 
-<SidebarCards />
+| Por alcance | Por propósito |
+|---|---|
+| [Unitarias](/theory/testing-calidad/tipos-pruebas/unitarias/) | [Funcionales](/theory/testing-calidad/tipos-pruebas/funcionales/) |
+| [Integración](/theory/testing-calidad/tipos-pruebas/integracion/) | [Rendimiento](/theory/testing-calidad/tipos-pruebas/rendimiento/) |
+| [Contrato](/theory/testing-calidad/tipos-pruebas/contrato/) | [Seguridad](/theory/testing-calidad/tipos-pruebas/seguridad/) |
+| [End-to-end](/theory/testing-calidad/tipos-pruebas/end-to-end/) | [Resiliencia](/theory/testing-calidad/tipos-pruebas/resiliencia/) y [Compatibilidad](/theory/testing-calidad/tipos-pruebas/compatibilidad/) |
+
+Las [exploratorias](/theory/testing-calidad/tipos-pruebas/exploratorias/) son un enfoque de diseño y ejecución humana; las de [mutación](/theory/testing-calidad/tipos-pruebas/mutacion/) evalúan a las propias pruebas.
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Pruebas unitarias](/theory/testing-calidad/tipos-pruebas/unitarias/) | Verificación aislada de una unidad pequeña de comportamiento. |
+| [Pruebas de integración](/theory/testing-calidad/tipos-pruebas/integracion/) | Verificación de la interacción entre componentes reales. |
+| [Pruebas de contrato](/theory/testing-calidad/tipos-pruebas/contrato/) | Verificación de acuerdos entre consumidores y proveedores. |
+| [Pruebas end-to-end](/theory/testing-calidad/tipos-pruebas/end-to-end/) | Verificación de un flujo completo a través del sistema. |
+| [Pruebas funcionales](/theory/testing-calidad/tipos-pruebas/funcionales/) | Evaluación de funciones frente a requisitos observables. |
+| [Pruebas exploratorias](/theory/testing-calidad/tipos-pruebas/exploratorias/) | Aprendizaje y evaluación guiados por la investigación del tester. |
+| [Pruebas de rendimiento](/theory/testing-calidad/tipos-pruebas/rendimiento/) | Medición del comportamiento bajo cargas y condiciones definidas. |
+| [Pruebas de seguridad](/theory/testing-calidad/tipos-pruebas/seguridad/) | Evaluación de controles y exposición ante amenazas. |
+| [Pruebas de resiliencia](/theory/testing-calidad/tipos-pruebas/resiliencia/) | Evaluación de recuperación ante fallos y condiciones adversas. |
+| [Pruebas de mutación](/theory/testing-calidad/tipos-pruebas/mutacion/) | Evaluación de la capacidad de las pruebas para detectar cambios introducidos. |
+| [Pruebas de compatibilidad](/theory/testing-calidad/tipos-pruebas/compatibilidad/) | Verificación en entornos, versiones o interfaces diferentes. |
+

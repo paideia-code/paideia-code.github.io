@@ -1,0 +1,103 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "State"
+description: "Cambiar el comportamiento de un objeto según su estado interno, con una clase por estado."
+sidebar_position: 5
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/state
+learning_id: design-patrones-mantenibilidad-state
+learning_type: patrón
+---
+
+import {briefBank} from './state-questions';
+import {stateExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="State en 30 segundos">
+
+- Un objeto responde distinto según su estado, y los `if` por estado se repiten en cada método.
+- Cada estado se convierte en un objeto que implementa las operaciones a su manera.
+- Las transiciones quedan explícitas y las operaciones inválidas en un estado se rechazan en un solo lugar.
+
+</KnowledgeBlock>
+
+## El problema
+
+Un curso pasa por **borrador → en revisión → publicado → archivado**. Según el estado, editar, publicar o inscribir hacen cosas distintas o están prohibidas. Cada método empieza con el mismo bloque:
+
+```java
+if (estado == BORRADOR) { ... }
+else if (estado == EN_REVISION) { ... }
+else if (estado == PUBLICADO) { ... }
+```
+
+Agregar un estado «pausado» obliga a revisar todos los métodos y es fácil olvidar uno.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="State">
+**State** permite que un objeto cambie su comportamiento cuando cambia su estado interno. Cada estado es una clase con la misma interfaz, y el objeto delega en su estado actual.
+</KnowledgeBlock>
+
+```mermaid
+stateDiagram-v2
+  [*] --> Borrador
+  Borrador --> EnRevision : enviarARevision
+  EnRevision --> Borrador : rechazar
+  EnRevision --> Publicado : aprobar
+  Publicado --> Archivado : archivar
+  Archivado --> [*]
+```
+
+El curso guarda un objeto `EstadoCurso` y le delega `inscribir()`, `editar()`, `aprobar()`. Cada estado sabe qué está permitido y a qué estado pasar. Las reglas de un estado quedan juntas en un solo archivo, en vez de repartidas en todos los métodos.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Cada estado decide qué operaciones permite"
+  java={stateExample.java}
+  typescript={stateExample.typescript}
+/>
+
+En Java, una interfaz `sealed` hace que el compilador conozca todos los estados posibles. Cuando los estados no tienen comportamiento propio y solo cambian qué está permitido, una tabla de transiciones (un `enum` con un mapa de estados permitidos) puede ser más simple que una clase por estado.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| El comportamiento de muchos métodos depende del estado y los condicionales se repiten. | Hay dos estados y una sola regla: un booleano y un `if` son más claros. |
+| Las transiciones tienen reglas que deben ser explícitas y verificables. | Los estados solo cambian datos, no comportamiento: una tabla de transiciones basta. |
+| Se agregan estados nuevos con frecuencia. | El estado se persiste y se consulta mucho desde SQL: conviene que siga siendo un valor simple en la base de datos. |
+
+## Errores comunes
+
+- **Transiciones repartidas:** el curso cambia su estado desde afuera además de hacerlo los estados, y las reglas se contradicen.
+- **Estados que guardan datos del contexto** y se comparten entre objetos distintos.
+- **Confundirlo con Strategy:** el estado cambia por sí mismo según las reglas; la estrategia la elige alguien de afuera.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de State">
+Ganamos **claridad** en las reglas de cada estado y **seguridad** al rechazar operaciones inválidas. Pagamos con más clases y con una lógica de transición repartida entre ellas, lo que hace más difícil ver el diagrama completo leyendo solo el código.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se confunde con:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/), con la misma estructura y distinta intención.
+- **Se relaciona con:** [invariantes](/theory/diseno-arquitectura/principios/confiabilidad/preservar-invariantes/) y [agregados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/): el estado protege reglas del dominio.
+- **Se combina con:** [Flyweight](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/flyweight/) cuando los estados no tienen datos propios y pueden compartirse.
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [Refactoring.Guru — State](https://refactoring.guru/es/design-patterns/state).

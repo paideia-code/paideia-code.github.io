@@ -1,0 +1,107 @@
+---
+title: Publish-subscribe y fan-out
+description: "Publicar un evento una sola vez y que lo reciban todos los interesados, sin que el publicador los conozca."
+sidebar_position: 4
+learning_id: design-architecture-comunicacion-integracion-pub-sub
+learning_type: patrón
+slug: /diseno-arquitectura/arquitectura/comunicacion-integracion/pub-sub
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: patron
+---
+
+import {briefBank} from './pub-sub-questions';
+import {pubSubExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Publish-subscribe en 30 segundos">
+
+- El **publicador** emite un evento a un tema (*topic*); cada **suscriptor** recibe su propia copia.
+- Agregar un suscriptor nuevo no exige cambiar al publicador.
+- Cada suscriptor necesita su propia cola o grupo para no perder mensajes y procesar a su ritmo.
+
+</KnowledgeBlock>
+
+## El problema
+
+Cuando un estudiante se inscribe, hay que enviar un correo, actualizar las estadísticas del profesor, registrar el evento para analítica y, desde el mes pasado, avisar al sistema de becas. Cada vez que aparece un interesado nuevo, alguien modifica el servicio de inscripciones para agregar una llamada más.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Publish-subscribe">
+En **publish-subscribe** el publicador envía un mensaje a un canal temático sin conocer a los receptores. El broker entrega una copia a cada suscriptor de ese canal (*fan-out*). Es la base de la [arquitectura dirigida por eventos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/).
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  I[Inscripciones] -->|"EstudianteInscrito"| T{{"tema: inscripciones"}}
+  T --> Q1[["cola correo"]] --> C1[Correo]
+  T --> Q2[["cola estadísticas"]] --> C2[Panel profesor]
+  T --> Q3[["cola analítica"]] --> C3[Analítica]
+  T --> Q4[["cola becas"]] --> C4[Becas]
+```
+
+La diferencia con una [cola](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/) es quién recibe: en una cola, cada mensaje lo procesa **un** consumidor; en pub-sub, cada mensaje lo recibe **cada suscripción**. En la práctica se combinan: cada suscriptor tiene su propia cola durable, y si tiene varias instancias, compiten dentro de ella.
+
+| Broker | Cómo se implementa |
+|---|---|
+| RabbitMQ | Un *exchange* de tipo `fanout` o `topic` y una cola por suscriptor. |
+| Kafka | Un *topic* y un *consumer group* por suscriptor. |
+| AWS | SNS hacia varias colas SQS. |
+
+El publicador deja de saber quién lo escucha. Eso da independencia, pero también hace que el **contrato del evento** sea muy importante: cambiarlo puede romper a suscriptores que nadie recuerda. Ver [contratos y evolución](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un evento, varias suscripciones independientes"
+  java={pubSubExample.java}
+  typescript={pubSubExample.typescript}
+/>
+
+Agregar becas fue una suscripción nueva y nada más. En Kafka, usar `cursoId` como clave del mensaje garantiza que los eventos de un mismo curso lleguen en orden a cada suscriptor, porque van a la misma partición.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Varios componentes deben reaccionar al mismo hecho. | Solo hay un receptor y siempre será uno: una cola basta. |
+| Quieres agregar reacciones sin modificar al publicador. | El publicador necesita saber si los receptores tuvieron éxito. |
+| Los suscriptores procesan a ritmos distintos. | El flujo exige un orden estricto entre pasos de distintos suscriptores (mejor una [orquestación](/theory/diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion/)). |
+
+## Errores comunes
+
+- **Suscriptores sin cola durable**, que pierden eventos mientras están caídos.
+- **Eventos con demasiado o muy poco contenido** (todo el agregado, o solo un id que obliga a llamar de vuelta).
+- **Cambiar el contrato** sin saber quién lo consume.
+- **Cadenas ocultas** de eventos que disparan eventos, imposibles de seguir.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Publish-subscribe">
+Ganamos **extensibilidad**: nuevos interesados sin tocar al publicador. Pagamos con flujos repartidos y difíciles de seguir, contratos de eventos que hay que gobernar y consistencia eventual entre suscriptores.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Estilo de:** [mensajería asíncrona](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/message-queues/).
+- **Diferencia con:** [colas](/theory/diseno-arquitectura/patrones/escalabilidad/message-queue/).
+- **Base de:** la [arquitectura dirigida por eventos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/) y la [coreografía](/theory/diseno-arquitectura/arquitectura/colaboracion/coreografia-orquestacion/).
+- **A escala de objetos:** [Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns*, Addison-Wesley, 2003. [Catálogo en línea](https://www.enterpriseintegrationpatterns.com/patterns/messaging/).
+- [RabbitMQ — Publish/Subscribe](https://www.rabbitmq.com/tutorials/tutorial-three-javascript).
+- [Microsoft — Patrón Publisher-Subscriber](https://learn.microsoft.com/es-es/azure/architecture/patterns/publisher-subscriber).

@@ -1,0 +1,61 @@
+---
+title: Runtime
+description: Entorno y mecanismos que soportan la ejecución de un programa.
+sidebar_position: 5
+slug: /fundamentos/compiladores-e-interpretes/runtime
+---
+
+<ContentMeta area="Programación y lenguajes" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Runtime en 30 segundos">
+
+- El **runtime** es el entorno que acompaña a un programa mientras se ejecuta: gestión de memoria, hilos, carga de código, excepciones y librería estándar.
+- Algunos son pesados (JVM, .NET CLR, Node.js) y otros mínimos y enlazados en el binario (Go, Rust).
+- Configurarlo (memoria, recolector, hilos) afecta al rendimiento tanto como el propio código.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Runtime">
+
+El **runtime** (entorno de ejecución) es el conjunto de servicios que un programa usa implícitamente al ejecutarse y que no escribe el programador: recolección de basura, planificación de hilos ligeros, JIT, reflexión, manejo de excepciones y acceso al sistema operativo.
+
+</KnowledgeBlock>
+
+## Ejemplos
+
+| Lenguaje | Runtime | Servicios destacados |
+|---|---|---|
+| Java, Kotlin | JVM | JIT, GC (G1, ZGC), carga de clases, hilos virtuales |
+| C# | .NET CLR | JIT, GC, AOT opcional |
+| JavaScript | V8 + Node.js o navegador | bucle de eventos, JIT, GC, APIs del entorno |
+| Python | CPython | intérprete, conteo de referencias, GIL |
+| Go | runtime de Go (en el binario) | planificador de goroutines, GC |
+| Rust | mínimo | sin GC; panic y asignador |
+
+Muchos problemas de producción son del runtime, no del código: pausas del recolector, memoria fuera del heap, versiones distintas entre el entorno local y el servidor.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Memoria en contenedor">
+
+Un servicio Java en un contenedor de 1 GB con `-Xmx1g` muere por falta de memoria aunque el heap nunca se llena: la JVM usa además memoria para hilos, metaspace y buffers. Fijar el heap en un porcentaje del límite (`-XX:MaxRAMPercentage=75`) deja margen para el resto.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Versiones de runtime distintas entre desarrollo y producción.
+- Dejar la configuración por defecto en cargas exigentes sin medir.
+
+## Relaciones
+
+- **Gestión de memoria:** [Memoria](/theory/fundamentos/sistemas/memoria/).
+- **En despliegue:** [Runtime](/theory/despliegue/runtime/).
+- **Hilos ligeros:** [Hilos](/theory/fundamentos/sistemas/hilos/).
+
+## Fuentes
+
+- [Oracle — HotSpot Virtual Machine Garbage Collection Tuning Guide](https://docs.oracle.com/en/java/javase/21/gctuning/).
+- [Node.js — About](https://nodejs.org/en/about).

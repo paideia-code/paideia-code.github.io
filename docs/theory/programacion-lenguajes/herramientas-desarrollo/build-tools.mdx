@@ -1,0 +1,66 @@
+---
+title: "Herramientas de construcción"
+description: Herramientas que transforman el código y sus dependencias en salidas ejecutables.
+sidebar_position: 4
+slug: /tecnologias/herramientas-desarrollo/build-tools
+---
+
+<ContentMeta area="Programación y lenguajes" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Herramientas de construcción en 30 segundos">
+
+- Una **herramienta de construcción** automatiza compilar, resolver dependencias, ejecutar comprobaciones y empaquetar.
+- Ejemplos: Maven y Gradle (JVM), npm, pnpm y Vite (JavaScript), Cargo (Rust), `go build` (Go), pip, uv y Poetry (Python).
+- Su objetivo es una construcción **reproducible**: mismo código y mismas versiones producen el mismo artefacto en cualquier máquina.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Herramientas de construcción">
+
+Un **build tool** describe en un archivo del repositorio cómo se construye el proyecto (`pom.xml`, `build.gradle.kts`, `package.json`, `Cargo.toml`) y ejecuta esos pasos de forma consistente en local y en integración continua.
+
+</KnowledgeBlock>
+
+## Piezas comunes
+
+| Pieza | Ejemplo |
+|---|---|
+| Declaración de dependencias | `"axios": "^1.7.0"` |
+| **Archivo de bloqueo** con versiones exactas | `package-lock.json`, `gradle.lockfile`, `Cargo.lock` |
+| Tareas o fases | `compile`, `test`, `package` |
+| Caché incremental | recompilar solo lo que cambió |
+| Wrapper de la herramienta | `./gradlew`, `./mvnw` |
+
+```bash
+npm ci          # instala exactamente lo del lockfile
+npm run build   # ejecuta el script de construcción
+```
+
+`npm ci` en lugar de `npm install` en integración continua evita que una dependencia se actualice sola entre dos construcciones.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="«En mi máquina funciona»">
+
+Una construcción en integración continua falla porque una dependencia transitiva publicó una versión nueva incompatible. En local funcionaba con la versión antigua en caché. Versionar el archivo de bloqueo e instalar desde él hace que ambas construcciones usen las mismas versiones.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- No versionar el lockfile.
+- Rangos de versión abiertos (`*`, `latest`).
+- Scripts de construcción que dependen de herramientas instaladas a mano.
+
+## Relaciones
+
+- **Produce:** [Artefactos](/theory/despliegue/entrega-continua/artefactos/).
+- **Se ejecuta en:** [Pipelines](/theory/despliegue/entrega-continua/pipelines/).
+- **Riesgos de dependencias:** [Supply chain](/theory/despliegue/seguridad-operativa/supply-chain/).
+
+## Fuentes
+
+- [Gradle — User Manual](https://docs.gradle.org/current/userguide/userguide.html) y [Apache Maven](https://maven.apache.org/guides/).
+- [npm — package-lock.json](https://docs.npmjs.com/cli/configuring-npm/package-lock-json).

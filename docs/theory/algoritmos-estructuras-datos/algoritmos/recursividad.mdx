@@ -1,0 +1,64 @@
+---
+title: Recursividad
+description: Resolución de problemas mediante llamadas a instancias más pequeñas del mismo problema.
+sidebar_position: 3
+slug: /fundamentos/algoritmos/recursividad
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Recursividad en 30 segundos">
+
+- Una función **recursiva** se llama a sí misma con una versión más pequeña del problema.
+- Necesita un **caso base** que termina sin recursión y un **paso recursivo** que se acerca a él.
+- Cada llamada ocupa espacio en la pila: una recursión de profundidad `n` usa `O(n)` de memoria.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Recursividad">
+
+La **recursividad** resuelve un problema expresándolo en términos de instancias más pequeñas del mismo problema. Es natural para estructuras recursivas (árboles, listas, expresiones) y es la base de técnicas como divide y vencerás o backtracking.
+
+</KnowledgeBlock>
+
+## Cómo funciona
+
+```ts
+function sumaDigitos(n: number): number {
+  if (n < 10) return n;                         // caso base
+  return (n % 10) + sumaDigitos(Math.floor(n / 10)); // paso recursivo
+}
+```
+
+Para razonar sobre su corrección se usa **inducción**: si el caso base es correcto y el paso recursivo es correcto suponiendo que la llamada interna lo es, la función es correcta para todo `n`.
+
+Para su coste se plantea una **recurrencia**. Si cada llamada hace trabajo constante y reduce `n` en uno, `T(n) = T(n-1) + O(1)`, es decir `O(n)`. Si divide el problema en dos mitades y combina en tiempo lineal, `T(n) = 2T(n/2) + O(n)`, es decir `O(n log n)`.
+
+Cuando las llamadas recalculan los mismos subproblemas (como Fibonacci ingenuo, `O(2ⁿ)`), conviene **memoizar** o pasar a [programación dinámica](/theory/fundamentos/algoritmos/programacion-dinamica/).
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Recorrer el árbol de módulos de un curso">
+
+Un curso tiene módulos, y cada módulo puede tener submódulos. Para contar las lecciones, una función recursiva suma las lecciones propias del módulo y llama a sí misma sobre cada submódulo. El caso base es un módulo sin submódulos. Con una jerarquía de 5 niveles la pila nunca pasa de 5 llamadas; con una lista enlazada de 100 000 nodos recorrida así, podríamos agotar la pila.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Olvidar el **caso base** o no acercarse a él: recursión infinita y desbordamiento de pila.
+- Usar recursión profunda en lenguajes sin optimización de llamada en cola (Java, Python, la mayoría de motores JavaScript).
+- Recalcular subproblemas repetidos sin memoización.
+
+## Relaciones
+
+- **Técnicas que la usan:** [Divide and Conquer](/theory/fundamentos/algoritmos/divide-and-conquer/) y [Backtracking](/theory/fundamentos/algoritmos/backtracking/).
+- **Estructura natural:** [Árboles](/theory/fundamentos/estructuras-datos/arboles/).
+- **La pila de llamadas** es una [pila](/theory/fundamentos/estructuras-datos/pilas/): toda recursión puede reescribirse con una pila explícita.
+
+## Fuentes
+
+- [Sedgewick y Wayne — Recursion](https://introcs.cs.princeton.edu/java/23recursion/).
+- Cormen et al., *Introduction to Algorithms*, 4.ª ed., capítulo 4 (recurrencias).

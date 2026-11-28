@@ -3,9 +3,49 @@ title: Pruebas de integración
 description: Verificación de la interacción entre componentes reales.
 sidebar_position: 2
 ---
-<UnderConstruction />
 
-# Pruebas de integración
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-Las pruebas de integración detectan incompatibilidades en los límites entre componentes.
+<KnowledgeBlock kind="summary" title="Pruebas de integración en 30 segundos">
 
+- Una **prueba de integración** verifica que varios componentes funcionan **juntos**: el código con la base de datos real, con una cola o con otro módulo.
+- Detecta lo que las unitarias no ven: consultas SQL incorrectas, configuración, serialización, transacciones.
+- Con contenedores efímeros (Testcontainers) se prueban dependencias reales sin un entorno compartido.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Pruebas de integración">
+
+Una **prueba de integración** ejercita la interacción entre componentes reales a través de sus interfaces. Su alcance va desde una integración estrecha (repositorio y base de datos) hasta varias piezas del sistema.
+
+</KnowledgeBlock>
+
+## Ejemplo
+
+```java
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un mock que mentía">
+
+Las pruebas unitarias del servicio pasaban con un repositorio simulado, pero en producción la consulta fallaba porque la columna se llamaba `curso_id` y el código usaba `cursoId`. Una prueba de integración contra PostgreSQL en un contenedor lo habría detectado en la integración continua.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Entornos de integración compartidos donde las pruebas se pisan los datos.
+- Usar una base distinta a la de producción (H2 en lugar de PostgreSQL) y confiar en el resultado.
+- Pruebas de integración para reglas puras que bastaría probar unitariamente.
+
+## Relaciones
+
+- **Entre servicios:** [Pruebas de contrato](/theory/testing-calidad/tipos-pruebas/contrato/).
+- **Alcance mayor:** [End-to-end](/theory/testing-calidad/tipos-pruebas/end-to-end/).
+
+## Fuentes
+
+- [Testcontainers — Documentation](https://testcontainers.com/).
+- [Martin Fowler — Integration Test](https://martinfowler.com/bliki/IntegrationTest.html).

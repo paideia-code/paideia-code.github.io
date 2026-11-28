@@ -1,0 +1,65 @@
+---
+title: Versionado
+description: Gestión de cambios incompatibles, migraciones y retirada de versiones de una API.
+sidebar_position: 8
+slug: /desarrollo-software/tipos-aplicaciones/web/web-apis/versionado
+---
+
+<ContentMeta area="Desarrollo de aplicaciones" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Versionado en 30 segundos">
+
+- **Versionar** una API permite introducir cambios incompatibles sin romper a los clientes actuales: conviven la versión vieja y la nueva durante un tiempo.
+- Las estrategias más comunes son la versión en la ruta (`/v2/...`), en una cabecera o en el tipo de medio.
+- Toda versión nueva implica mantener dos: se versiona lo menos posible y con un plan de **migración y retirada**.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Versionado">
+
+El **versionado de APIs** es la gestión explícita de versiones de un contrato incompatibles entre sí, con reglas sobre cómo se identifican, cuánto tiempo se mantienen y cómo se retiran.
+
+</KnowledgeBlock>
+
+## Estrategias
+
+| Estrategia | Ejemplo | Ventaja | Inconveniente |
+|---|---|---|---|
+| Ruta | `/v2/cursos` | visible y simple | duplica rutas |
+| Cabecera | `Api-Version: 2026-03-01` | URLs estables | menos visible |
+| Tipo de medio | `Accept: application/vnd.paideia.v2+json` | preciso por recurso | complejo para clientes |
+| Por fecha | `2026-03-01` | evolución gradual | requiere disciplina interna |
+
+## Ciclo de retirada
+
+1. Publicar la versión nueva y una guía de migración.
+2. Marcar la vieja como obsoleta: cabeceras `Deprecation` y `Sunset` con la fecha de retirada.
+3. Medir qué clientes siguen usando la vieja y contactarlos.
+4. Retirar en la fecha anunciada.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Retirar la v1">
+
+La v2 de inscripciones lleva 6 meses publicada. Las métricas muestran que solo el sistema de admisión sigue en v1. Se le avisa con 90 días, las respuestas de v1 incluyen `Sunset: Tue, 30 Jun 2026 23:59:59 GMT`, y al llegar la fecha la v1 responde `410 Gone` con un enlace a la guía.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Crear versiones nuevas por cambios compatibles.
+- Mantener versiones antiguas indefinidamente sin medir su uso.
+- Retirar sin aviso ni fecha.
+
+## Relaciones
+
+- **Antes de versionar:** [Compatibilidad](/theory/desarrollo-software/tipos-aplicaciones/web/web-apis/compatibilidad/).
+- **Datos:** [Evolución de formatos](/theory/datos-comunicacion/representacion-datos/evolucion-formatos/).
+- **Arquitectura:** [Strangler Fig](/theory/diseno-arquitectura/decisiones/strangler-fig/).
+
+## Fuentes
+
+- [RFC 8594 — The Sunset HTTP Header Field](https://www.rfc-editor.org/rfc/rfc8594) y [RFC 9745 — The Deprecation HTTP Response Header Field](https://www.rfc-editor.org/rfc/rfc9745).
+- [Stripe — API versioning](https://docs.stripe.com/api/versioning).

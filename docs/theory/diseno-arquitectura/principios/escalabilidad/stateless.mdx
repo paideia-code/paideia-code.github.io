@@ -1,29 +1,105 @@
 ---
-title: Stateless
-description: Enfoque en el que cada petición contiene el contexto necesario y los componentes no conservan sesión local.
+title: Diseño stateless
+description: "Que las instancias de un servicio no guarden estado entre peticiones, para que cualquiera pueda atender cualquier petición."
 sidebar_position: 1
+learning_id: design-stateless
+learning_type: lección
 ---
-<UnderConstruction />
+
+import {statelessBank} from './stateless-questions';
+import {statelessExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Diseño stateless en 30 segundos">
+
+- Un servicio **sin estado** no recuerda nada entre peticiones en su memoria o disco local: todo lo necesario viene en la petición o está en un almacén compartido.
+- Así se pueden **agregar, quitar o reemplazar instancias** sin perder nada.
+- El estado no desaparece: se **mueve** a lugares diseñados para él (base de datos, Redis, almacenamiento de objetos).
+
+</KnowledgeBlock>
+
+## El problema
+
+La API guarda las sesiones en memoria y los archivos subidos en una carpeta local antes de procesarlos. Con una instancia funcionaba. Al pasar a tres, la mitad de los usuarios pierde la sesión en cada petición (el balanceador los manda a otra instancia), y algunos trabajos subidos «desaparecen» cuando la instancia que los recibió se reinicia.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Diseño stateless">
+Un componente es **stateless** (sin estado) cuando no conserva información de una petición a otra en su memoria o almacenamiento local. El factor VI de *The Twelve-Factor App* lo formula así: *los procesos son sin estado y no comparten nada; cualquier dato que deba persistir se guarda en un servicio de respaldo con estado*.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  LB[Balanceador] --> A1[API 1] & A2[API 2] & A3[API 3]
+  A1 & A2 & A3 --> R[(Redis<br/>sesiones)]
+  A1 & A2 & A3 --> S3[(Almacenamiento<br/>archivos)]
+  A1 & A2 & A3 --> DB[(Base de datos)]
+```
+
+Dónde suele esconderse el estado local y a dónde moverlo:
+
+| Estado local | A dónde |
+|---|---|
+| Sesiones en memoria | Almacén compartido (Redis) o tokens firmados. |
+| Archivos subidos en disco | Almacenamiento de objetos, idealmente con subida directa. |
+| Cachés en memoria con datos que deben ser coherentes | Caché compartida, o caché local solo para datos que toleran estar desactualizados. |
+| Trabajos en curso en memoria | Una cola persistente. |
+| Tareas programadas en una instancia | Un planificador único o con bloqueo distribuido. |
+
+Las cachés locales de solo lectura (configuración, catálogo con expiración corta) son aceptables: si la instancia desaparece, se reconstruyen. La pregunta clave es: **«si esta instancia muere ahora, ¿se pierde algo?»**. Si la respuesta es sí, hay estado que mover.
+
+Ser stateless es lo que hace posibles el [escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/), el [autoescalado](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/), los despliegues sin cortes y el reemplazo automático de instancias.
 
 
-# Stateless
 
-## Definición e intención
+## En código
 
-Un proceso atiende cada operación con la información necesaria en la solicitud o en un almacenamiento compartido, sin depender de memoria local entre solicitudes.
 
-## Problema
 
-El estado de sesión pegado a una instancia impide repartir tráfico libremente y complica reemplazos, reinicios y escalado horizontal.
+<CodeLanguages
+  title="Sesiones y archivos fuera de la instancia"
+  java={statelessExample.java}
+  typescript={statelessExample.typescript}
+/>
 
-## Aplicación
+Con la subida directa, el archivo nunca pasa por la memoria ni el disco de la API: el navegador lo envía al almacenamiento, y la API solo guarda la clave. Bonus: la API ya no consume ancho de banda con archivos de 50 MB.
 
-Mantén instancias intercambiables; externaliza sesiones o usa afinidad solo cuando sea una decisión explícita. Define cómo se comparte el estado y sus requisitos de consistencia.
+## Cuándo usarlo y cuándo no
 
-## Beneficios y trade-offs
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Vas a tener más de una instancia o autoescalado. | Es un componente con estado por naturaleza (una base de datos). |
+| Quieres despliegues sin cortes. | Es un proceso único y local (una herramienta de línea de comandos). |
+| Las instancias pueden ser reemplazadas en cualquier momento (contenedores). | — |
 
-Facilita añadir o retirar instancias y recuperarse de fallos. El almacenamiento compartido añade latencia, coste y otro punto de dependencia; stateless no elimina el estado del sistema, solo cambia dónde vive.
+## Errores comunes
 
-## Relaciones
+- **Sesiones en memoria** con varias instancias.
+- **Sesiones pegajosas** para tapar el problema.
+- **Archivos en el disco local** del contenedor.
+- **Tareas programadas** que corren en todas las instancias a la vez.
 
-Se relaciona con [escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/), cachés y colas.
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Diseño stateless">
+Ganamos **instancias intercambiables**: escalado, reemplazo y despliegues simples. Pagamos con almacenes externos para el estado (que deben ser confiables) y algo de latencia al leerlo.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Hace posible:** [escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/) y [activo/activo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-activo/).
+- **Sesiones:** [gestión de sesiones](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-sesiones/).
+- **Estado en:** [cachés](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/) y bases de datos.
+- **Atributo:** [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={statelessBank} />
+</div>
+
+## Fuentes
+
+- [The Twelve-Factor App — VI. Processes](https://12factor.net/es/processes).
+- [AWS — Presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html).

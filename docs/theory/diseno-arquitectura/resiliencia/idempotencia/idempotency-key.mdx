@@ -1,0 +1,111 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/confiabilidad/idempotency-key
+title: "Claves de idempotencia"
+description: "Que el cliente envíe un identificador único por operación, para que el servidor reconozca las repeticiones y no ejecute dos veces."
+sidebar_position: 1
+learning_id: design-tecnicas-confiabilidad-idempotency-key
+learning_type: técnica
+---
+
+import {briefBank} from './idempotency-key-questions';
+import {idempotencyKeyExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Claves de idempotencia en 30 segundos">
+
+- El cliente genera una **clave única** por operación (no por intento) y la envía con cada intento.
+- El servidor guarda la clave con el resultado; si la ve de nuevo, **devuelve el mismo resultado** sin repetir el efecto.
+- Así un reintento tras un timeout es seguro, aunque la primera petición sí se haya procesado.
+
+</KnowledgeBlock>
+
+## El problema
+
+Ana pulsa «Pagar». La petición llega, se cobra la tarjeta, pero la respuesta se pierde. La app reintenta automáticamente y el servidor, que no sabe que es la misma operación, cobra otra vez. Ana ve dos cargos de 25 000 pesos.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Claves de idempotencia">
+Una **clave de idempotencia** es un identificador que el cliente asocia a una intención concreta («pagar la inscripción 812») y que envía con la petición, normalmente en la cabecera `Idempotency-Key`. El servidor la usa para detectar repeticiones de la misma intención. Stripe popularizó el patrón en las APIs de pago.
+</KnowledgeBlock>
+
+```mermaid
+sequenceDiagram
+  participant A as App
+  participant S as Servidor
+  participant DB as Base
+  A->>S: POST /pagos (Idempotency-Key: k1)
+  S->>DB: INSERT clave k1 (EN_CURSO)
+  S->>S: cobrar
+  S->>DB: guardar resultado de k1
+  S--xA: respuesta perdida
+  A->>S: POST /pagos (Idempotency-Key: k1)
+  S->>DB: k1 ya existe → resultado guardado
+  S-->>A: mismo resultado, sin cobrar de nuevo
+```
+
+Detalles que importan:
+
+- La clave identifica la **intención**, no el intento: se genera una vez y se reutiliza en cada reintento.
+- El registro de la clave debe ser **atómico** (una restricción `UNIQUE`), para que dos intentos simultáneos no pasen ambos.
+- Si llega un intento mientras el primero sigue en curso, se responde «en proceso» (409) en lugar de ejecutar otra vez.
+- Si la misma clave llega con **otro contenido** (otro monto), es un error del cliente: se rechaza.
+- Las claves se guardan un tiempo limitado (24 h es habitual) y luego se borran.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Registrar la clave y devolver el resultado guardado"
+  java={idempotencyKeyExample.java}
+  typescript={idempotencyKeyExample.typescript}
+/>
+
+La clave se pasa también al proveedor de pagos. Así, si el servidor se cae entre cobrar y guardar el resultado, el reintento llegará al proveedor con la misma clave, y el proveedor tampoco cobrará dos veces.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Una operación con efectos (cobrar, crear, enviar) puede reintentarse. | La operación ya es idempotente por naturaleza (PUT de un valor, DELETE). |
+| Hay timeouts, reintentos automáticos o clientes móviles con red inestable. | La operación es una lectura. |
+| El efecto duplicado sería costoso o visible. | — |
+
+## Errores comunes
+
+- **Generar la clave en cada intento**, lo que anula la protección.
+- **Comprobar y luego insertar** sin restricción única, con carreras entre intentos simultáneos.
+- **Ignorar el contenido**: aceptar la misma clave con otro monto.
+- **Guardar el resultado antes de completar el efecto**, devolviendo éxito de algo que falló.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Claves de idempotencia">
+Ganamos **reintentos seguros** para operaciones con efectos. Pagamos con almacenamiento de claves y resultados, lógica para estados en curso y la responsabilidad del cliente de generar y reutilizar bien la clave.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Hace seguros los:** [reintentos](/theory/diseno-arquitectura/patrones/resiliencia/retry/).
+- **Del lado del consumidor de mensajes:** [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+- **Se apoya en:** [restricciones únicas](/theory/diseno-arquitectura/tecnicas/confiabilidad/restricciones-integridad/).
+- **Principio:** [idempotencia](/theory/diseno-arquitectura/principios/confiabilidad/idempotencia/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Stripe — Idempotent requests](https://docs.stripe.com/api/idempotent_requests).
+- [IETF — The Idempotency-Key HTTP Header Field (borrador)](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/).
+- [Brandur Leach — Implementing Stripe-like Idempotency Keys in Postgres](https://brandur.org/idempotency-keys).

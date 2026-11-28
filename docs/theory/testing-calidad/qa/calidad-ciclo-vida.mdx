@@ -3,9 +3,57 @@ title: Calidad en el ciclo de vida
 description: Integración de calidad desde la idea hasta la operación.
 sidebar_position: 5
 ---
-<UnderConstruction />
 
-# Calidad en el ciclo de vida
+<ContentMeta area="Testing y calidad" level="intermedio" type="concepto" />
 
-La calidad se construye con feedback desde el diseño hasta el despliegue y la operación.
+<KnowledgeBlock kind="summary" title="Calidad en el ciclo de vida en 30 segundos">
 
+- La calidad se construye en **todas** las fases: idea, requisitos, diseño, código, entrega y operación.
+- **Desplazar a la izquierda** (*shift left*) es detectar problemas antes; **desplazar a la derecha** (*shift right*) es observar y probar también en producción.
+- Cuanto antes se detecta un defecto, más barato es corregirlo.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Calidad en el ciclo de vida">
+
+La **calidad en el ciclo de vida** es el enfoque que integra actividades de calidad en cada fase del desarrollo y la operación, en lugar de concentrarlas en una fase de pruebas al final.
+
+</KnowledgeBlock>
+
+## Actividades por fase
+
+| Fase | Actividad de calidad |
+|---|---|
+| Idea | validar el problema con usuarios |
+| Requisitos | criterios de aceptación comprobables, ejemplos |
+| Diseño | atributos de calidad, modelado de amenazas, revisiones |
+| Código | TDD, revisión, análisis estático |
+| Integración | pruebas automatizadas, puertas de calidad |
+| Entrega | despliegues graduales, pruebas de humo |
+| Operación | monitorización, SLO, pruebas de resiliencia, postmortems |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un defecto en tres momentos">
+
+Una regla de convalidación mal entendida cuesta 10 minutos de conversación si se detecta al escribir ejemplos, una tarde si la detecta una prueba, y semanas (datos corregidos, actas reemitidas, estudiantes afectados) si se detecta en producción después del cierre del semestre.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Concentrar toda la calidad en una fase final de pruebas.
+- Considerar que la calidad termina en el despliegue.
+
+## Relaciones
+
+- **Diseño:** [Atributos de calidad](/theory/diseno-arquitectura/atributos-calidad/).
+- **Operación:** [SLO y presupuesto de error](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+- **Proceso:** [Ciclo de vida](/theory/metodologias-practicas/fundamentos/ciclo-vida/).
+
+## Fuentes
+
+- [ISO/IEC/IEEE 12207 — Software life cycle processes](https://www.iso.org/standard/63712.html).
+- Lisa Crispin y Janet Gregory, *More Agile Testing*, Addison-Wesley, 2014.

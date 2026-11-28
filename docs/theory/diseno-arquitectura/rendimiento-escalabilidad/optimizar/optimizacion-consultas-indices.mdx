@@ -1,0 +1,122 @@
+---
+sidebar_custom_props:
+  quality_attribute: rendimiento
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/rendimiento/optimizacion-consultas-indices
+title: "Optimización de consultas e índices"
+description: "Leer el plan de ejecución de una consulta lenta y darle a la base los índices y la forma que necesita."
+sidebar_position: 1
+learning_id: design-tecnicas-rendimiento-optimizacion-consultas-indices
+learning_type: técnica
+---
+
+import {briefBank} from './optimizacion-consultas-indices-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Optimización de consultas e índices en 30 segundos">
+
+- La causa más frecuente de lentitud en aplicaciones con base de datos son **consultas sin índice** o mal escritas.
+- `EXPLAIN ANALYZE` muestra **cómo** ejecuta la base una consulta y dónde se va el tiempo.
+- Un índice acelera lecturas a cambio de escrituras más lentas y espacio: se crean para **consultas concretas**.
+
+</KnowledgeBlock>
+
+## El problema
+
+La página «Mis cursos» tarda 4 segundos para estudiantes con historial largo. La consulta filtra inscripciones por estudiante y estado, y ordena por fecha. La tabla tiene 12 millones de filas y ningún índice sobre `estudiante_id`: la base lee la tabla completa en cada visita.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Optimización de consultas e índices">
+Un **índice** es una estructura auxiliar (normalmente un árbol B) que permite a la base encontrar filas sin recorrer toda la tabla. El **plan de ejecución** es la estrategia que el optimizador elige para una consulta: qué índices usar, en qué orden unir tablas, cómo ordenar. Optimizar es leer ese plan y cambiar la consulta, el esquema o los índices para que el plan sea mejor.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  Q[Consulta lenta] --> E["EXPLAIN ANALYZE"]
+  E --> S{"¿Qué domina?"}
+  S -- "Seq Scan en tabla grande" --> I[Índice para el filtro]
+  S -- "Sort costoso" --> O[Índice que incluya el orden]
+  S -- "Nested Loop con muchas filas" --> J[Revisar join y estadísticas]
+  S -- "Muchas consultas pequeñas" --> N["Resolver N+1"]
+```
+
+Guía para diseñar índices:
+
+- **Para filtros de igualdad y luego rango u orden**: en un índice compuesto, primero las columnas de igualdad (`estudiante_id`, `estado`), después la de orden (`creada_en`).
+- **Índice que cubre**: si incluye todas las columnas que lee la consulta (`INCLUDE`), la base no necesita visitar la tabla.
+- **Índices parciales**: `WHERE estado = 'ACTIVA'` si solo se consulta ese subconjunto.
+- **No indexar todo**: cada índice ralentiza los `INSERT` y `UPDATE` y ocupa espacio. Se revisan los índices sin uso (`pg_stat_user_indexes`).
+
+Problemas que no se resuelven con índices: **N+1** (una consulta por cada elemento de una lista, típico de los ORM), traer columnas o filas que no se usan, funciones sobre la columna filtrada (`WHERE lower(email) = …` no usa un índice sobre `email`), y paginación con `OFFSET` grande (mejor por cursor).
+
+
+
+## De 4 segundos a 3 milisegundos
+
+La consulta y su plan original:
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT curso_id, estado, creada_en FROM inscripciones
+WHERE estudiante_id = 81234 AND estado IN ('ACTIVA', 'COMPLETADA')
+ORDER BY creada_en DESC LIMIT 20;
+
+-- Limit  (actual time=4012.3..4012.4 rows=20)
+--   -> Sort  (Sort Method: top-N heapsort)
+--     -> Seq Scan on inscripciones  (rows=312 … Rows Removed by Filter: 11999688)
+```
+
+`Seq Scan` con 12 millones de filas descartadas: falta un índice. Uno compuesto que respeta filtro y orden, y que cubre las columnas leídas:
+
+```sql
+CREATE INDEX CONCURRENTLY inscripciones_estudiante_estado_fecha
+  ON inscripciones (estudiante_id, estado, creada_en DESC)
+  INCLUDE (curso_id);
+
+-- Limit  (actual time=0.041..2.9 rows=20)
+--   -> Index Only Scan using inscripciones_estudiante_estado_fecha
+```
+
+`CONCURRENTLY` crea el índice sin bloquear las escrituras de la tabla en producción.
+
+## Qué revisar según el síntoma
+
+| Si el plan muestra… | Prueba… |
+|---|---|
+| Seq Scan sobre una tabla grande con un filtro selectivo. | Un índice sobre las columnas del filtro. |
+| Sort costoso tras filtrar. | Incluir la columna de orden en el índice. |
+| Cientos de consultas iguales por página. | Resolver el N+1 con un join o una carga por lotes. |
+
+## Errores comunes
+
+- **Optimizar sin `EXPLAIN ANALYZE`.**
+- **Índices en el orden equivocado** dentro de un índice compuesto.
+- **Indexar cada columna** por si acaso.
+- **Crear índices bloqueando la tabla** en producción.
+- **No detectar N+1** del ORM.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Optimización de consultas e índices">
+Ganamos **consultas órdenes de magnitud más rápidas**, a menudo sin cambiar la aplicación. Pagamos con escrituras más lentas, espacio en disco e índices que hay que mantener cuando cambian las consultas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Causa frecuente en:** [cuellos de botella](/theory/diseno-arquitectura/tecnicas/rendimiento/analisis-cuellos-de-botella/).
+- **Alternativa cuando no basta:** [cachés](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/) o [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/).
+- **Atributo:** [rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [PostgreSQL — Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html).
+- [PostgreSQL — Indexes](https://www.postgresql.org/docs/current/indexes.html).
+- [Markus Winand — Use The Index, Luke](https://use-the-index-luke.com/es).

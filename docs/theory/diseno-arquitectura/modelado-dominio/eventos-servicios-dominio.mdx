@@ -1,0 +1,112 @@
+---
+title: Eventos y servicios de dominio
+description: "Expresar como eventos los hechos relevantes del negocio, y ubicar en servicios de dominio las reglas que no pertenecen a un solo objeto."
+sidebar_position: 6
+learning_id: design-architecture-modelado-dominio-eventos-servicios-dominio
+learning_type: lección
+slug: /diseno-arquitectura/arquitectura/modelado-dominio/eventos-servicios-dominio
+sidebar_custom_props:
+  quality_attribute: mantenibilidad
+  design_kind: dominio
+  design_label: Concepto
+---
+
+import {briefBank} from './eventos-servicios-dominio-questions';
+import {eventosDominioExample} from '@site/src/data/examples/dominio';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Eventos y servicios de dominio en 30 segundos">
+
+- Un **evento de dominio** registra algo que **ya ocurrió** y que importa al negocio: `EstudianteInscrito`, `NotaPublicada`.
+- Permite que otros agregados y contextos **reaccionen** sin que el origen los conozca, y es la vía para la consistencia entre agregados.
+- Un **servicio de dominio** contiene una regla del negocio que **no pertenece naturalmente** a ninguna entidad, porque involucra a varias.
+
+</KnowledgeBlock>
+
+## El problema
+
+Al publicar las notas finales de una sección, el método `publicarNotas` actualiza la sección, calcula los promedios del historial académico, emite certificados para quienes aprobaron, notifica a cada estudiante, actualiza estadísticas y avisa a la dirección si la tasa de reprobación supera el 40 %. Todo en una transacción, que falla completa si el generador de certificados está lento.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Eventos y servicios de dominio">
+Un **evento de dominio** (incorporado al DDD por Evans y otros después del libro original) es un objeto que representa un **hecho significativo** del dominio, nombrado en pasado. Un **servicio de dominio** es una operación sin estado del modelo que expresa una regla del negocio que involucra a varios objetos y no encaja como método de ninguno de ellos.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  S["Seccion.publicarNotas()"] -->|NotasPublicadas| B{{Eventos}}
+  B --> H["Historial: recalcular promedio"]
+  B --> C["Certificados: emitir a aprobados"]
+  B --> N["Notificaciones: avisar"]
+  B --> A["Alertas académicas: tasa de reprobación"]
+```
+
+**Eventos de dominio**:
+
+- Se nombran en **pasado** y con el lenguaje del negocio: `NotasPublicadas`, no `ActualizarNotasEvent`.
+- Llevan los datos necesarios para reaccionar (ids, valores relevantes, momento), no el agregado entero.
+- Dentro de un contexto, separan lo **esencial** (en la transacción del agregado) de las **consecuencias** (en otras transacciones).
+- Entre contextos, se publican como **eventos de integración**, con un contrato estable y entregados de forma confiable ([outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/)).
+
+**Servicios de dominio**:
+
+- Para reglas que involucran a varios agregados o a un concepto que no es un objeto: «¿puede esta estudiante inscribirse en esta sección?» depende de su historial (prerrequisitos) y de la sección (horario, cupo).
+- Son **sin estado**, usan el lenguaje del dominio y viven en la capa de dominio.
+- No confundir con los **servicios de aplicación** ([Service Layer](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/)), que coordinan casos de uso (transacciones, repositorios) sin contener reglas.
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un evento y un servicio de dominio"
+  java={eventosDominioExample.java}
+  typescript={eventosDominioExample.typescript}
+/>
+
+La publicación de notas ahora es una transacción pequeña que cambia solo la sección. Si el generador de certificados está lento, las notas se publican igual y los certificados llegan un poco después. Y la regla de elegibilidad vive en un solo lugar, con el nombre que usa la coordinación.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Otros agregados o contextos deben reaccionar a un hecho. | La reacción es parte de la misma invariante (va en el agregado). |
+| Una regla involucra a varios agregados (servicio de dominio). | La regla pertenece claramente a una entidad (va como método). |
+| Quieres separar lo esencial de las consecuencias. | — |
+
+## Errores comunes
+
+- **Eventos en imperativo** (`EnviarCorreo`), que son comandos disfrazados.
+- **Eventos con el agregado completo** como carga.
+- **Servicios de dominio que absorben toda la lógica**, dejando entidades anémicas.
+- **Confundir servicios de dominio con servicios de aplicación.**
+- **Publicar eventos de integración sin entrega confiable.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Eventos y servicios de dominio">
+Ganamos **agregados pequeños y desacoplados** de sus consecuencias, y reglas transversales con nombre propio. Pagamos con consistencia eventual y con flujos que hay que seguir a través de eventos.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Entre agregados:** [agregados](/theory/diseno-arquitectura/arquitectura/modelado-dominio/agregados-invariantes/).
+- **Entre contextos:** [arquitectura dirigida por eventos](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/) y [Transactional Outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/).
+- **Coordinación:** [Service Layer](/theory/diseno-arquitectura/patrones/mantenibilidad/service-layer/).
+- **Parte de:** [DDD](/theory/diseno-arquitectura/arquitectura/modelado-dominio/ddd/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design: Tackling Complexity in the Heart of Software*, Addison-Wesley, 2003, capítulo 5 (servicios).
+- Vaughn Vernon, *Implementing Domain-Driven Design*, Addison-Wesley, 2013, capítulo 8 (eventos de dominio).
+- [Martin Fowler — Domain Event](https://martinfowler.com/eaaDev/DomainEvent.html).

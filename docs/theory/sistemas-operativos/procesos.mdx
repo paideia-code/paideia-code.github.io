@@ -1,0 +1,67 @@
+---
+title: Procesos
+description: Programas en ejecución con recursos y estado propios.
+sidebar_position: 2
+slug: /fundamentos/sistemas/procesos
+---
+
+<ContentMeta area="Sistemas operativos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Procesos en 30 segundos">
+
+- Un **proceso** es un programa en ejecución con su propio espacio de memoria, sus descriptores abiertos y al menos un hilo.
+- El sistema operativo **aísla** los procesos: uno no puede leer ni corromper la memoria de otro sin mecanismos explícitos.
+- Los procesos se comunican mediante **IPC**: tuberías, sockets, memoria compartida o señales.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Procesos">
+
+Un **proceso** es la unidad con la que el sistema operativo asigna recursos: espacio de direcciones virtual, archivos abiertos, permisos, variables de entorno y uno o más hilos de ejecución. Se identifica con un PID.
+
+</KnowledgeBlock>
+
+## Ciclo de vida
+
+```mermaid
+stateDiagram-v2
+  [*] --> Nuevo
+  Nuevo --> Listo
+  Listo --> Ejecutando: el planificador lo elige
+  Ejecutando --> Listo: se agota su turno
+  Ejecutando --> Bloqueado: espera E/S
+  Bloqueado --> Listo: la E/S termina
+  Ejecutando --> Terminado: exit
+```
+
+En sistemas tipo Unix, un proceso crea otro con `fork()` (copia de sí mismo, con *copy-on-write*) y suele reemplazar su programa con `exec()`. Al terminar devuelve un **código de salida**: `0` significa éxito por convención. Un proceso que termina antes de que su padre recoja el código queda como *zombie* hasta que lo recoge.
+
+Un proceso accede al hardware solo a través de **llamadas al sistema** (`read`, `write`, `open`, `socket`…), que pasan del modo usuario al modo núcleo.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Un servidor que lanza un conversor de PDF">
+
+La API de certificados lanza un proceso externo para convertir HTML a PDF. Si el conversor falla o consume memoria sin control, el sistema operativo lo aísla: la API sigue viva y recibe un código de salida distinto de cero. La API debe fijar un tiempo máximo, leer la salida de error y recoger el proceso terminado para no acumular zombies.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Ignorar el **código de salida** de los procesos hijos.
+- No cerrar descriptores heredados, que mantienen archivos o sockets abiertos sin querer.
+- Usar procesos para tareas tan pequeñas que el coste de crearlos supera el trabajo.
+
+## Relaciones
+
+- **Dentro de un proceso:** [Hilos](/theory/fundamentos/sistemas/hilos/).
+- **Su memoria:** [Memoria](/theory/fundamentos/sistemas/memoria/).
+- **Quién decide cuándo corre:** [Scheduling](/theory/fundamentos/sistemas/scheduling/).
+- **En despliegue:** [Procesos](/theory/despliegue/runtime/procesos/) de una aplicación en producción.
+
+## Fuentes
+
+- Arpaci-Dusseau, [*Operating Systems: Three Easy Pieces*](https://pages.cs.wisc.edu/~remzi/OSTEP/), capítulos 4 a 6.
+- [Linux man-pages — fork(2)](https://man7.org/linux/man-pages/man2/fork.2.html).

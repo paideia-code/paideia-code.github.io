@@ -1,0 +1,121 @@
+---
+sidebar_custom_props:
+  quality_attribute: observabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/observabilidad/senales-accionables
+title: "Definición de alertas accionables"
+description: "Alertar solo por síntomas que afectan a los usuarios y que alguien debe atender ahora, con una guía de qué hacer."
+sidebar_position: 3
+learning_id: design-tecnicas-observabilidad-senales-accionables
+learning_type: técnica
+---
+
+import {briefBank} from './senales-accionables-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Definición de alertas accionables en 30 segundos">
+
+- Una buena alerta es **urgente, accionable y real**: si no exige actuar ahora, no debería despertar a nadie.
+- Se alerta por **síntomas** (los usuarios sufren), no por **causas** (CPU alta), y preferiblemente por el **consumo del presupuesto de error**.
+- Cada alerta lleva un **runbook**; las que nunca llevan a una acción se eliminan.
+
+</KnowledgeBlock>
+
+## El problema
+
+El equipo recibe 300 alertas por semana: CPU al 80 %, disco al 70 %, un pod reiniciado, latencia de un endpoint poco usado. La mayoría se resuelve sola. Un sábado, entre 40 notificaciones, llega una que sí importaba (los pagos fallaban), y nadie la vio a tiempo. Es la **fatiga de alertas**.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Definición de alertas accionables">
+Una **alerta accionable** es una notificación que indica un problema que está afectando (o va a afectar pronto) a los usuarios, que requiere intervención humana y para la cual existe una acción conocida. Google SRE distingue entre **páginas** (requieren atención inmediata), **tickets** (requieren atención en días) y **registros** (no requieren atención).
+</KnowledgeBlock>
+
+```mermaid
+flowchart TB
+  S[Señal] --> Q1{"¿Afecta a usuarios<br/>o lo hará pronto?"}
+  Q1 -- no --> P[Panel o registro]
+  Q1 -- sí --> Q2{"¿Exige actuar<br/>en minutos?"}
+  Q2 -- no --> T[Ticket]
+  Q2 -- sí --> Q3{"¿Hay una acción<br/>conocida?"}
+  Q3 -- sí --> PG[Página + runbook]
+  Q3 -- no --> I[Investigar y escribir el runbook]
+```
+
+Principios:
+
+- **Síntomas sobre causas.** «El 5 % de las entregas falla» es una alerta; «CPU al 85 %» no (puede ser normal, o puede no afectar a nadie). Las causas van a los paneles, para diagnosticar.
+- **Alertas por consumo del presupuesto de error** ([SLO](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/)): se avisa cuando el error se está consumiendo tan rápido que el presupuesto del mes se agotaría en horas. Se usan dos ventanas (por ejemplo, 1 h y 5 min) para que sea rápida y no salte por un pico de segundos.
+- **Cada alerta con runbook**: qué significa, cómo confirmar, qué hacer, a quién escalar.
+- **Revisión periódica**: cada alerta que despertó a alguien sin necesidad se ajusta o se elimina. Una meta razonable es pocas páginas por turno de guardia.
+- **Agrupar**: un incidente debe generar una notificación, no cincuenta.
+
+
+
+## Alerta por consumo rápido del presupuesto
+
+Para un SLO de 99,9 % de entregas exitosas (presupuesto de 0,1 %), alertar si en la última hora se consume a 14,4 veces el ritmo sostenible (agotaría el presupuesto mensual en unos 2 días), confirmado en los últimos 5 minutos:
+
+```yaml
+groups:
+  - name: slo-entregas
+    rules:
+      - alert: EntregasConsumoRapidoPresupuesto
+        expr: |
+          (
+            sum(rate(plataforma_entregas_total{resultado="error"}[1h]))
+            / sum(rate(plataforma_entregas_total[1h]))
+          ) > (14.4 * 0.001)
+          and
+          (
+            sum(rate(plataforma_entregas_total{resultado="error"}[5m]))
+            / sum(rate(plataforma_entregas_total[5m]))
+          ) > (14.4 * 0.001)
+        labels: { severity: page }
+        annotations:
+          summary: "Las entregas fallan a un ritmo que agota el presupuesto de error"
+          runbook_url: "https://wiki.interno/runbooks/entregas-errores"
+```
+
+El runbook dice: revisar el panel de entregas, mirar las trazas con error, comprobar el último despliegue (y revertirlo si coincide), comprobar el estado del almacenamiento de archivos.
+
+## Qué tipo de notificación
+
+| Si… | Debe ser… |
+|---|---|
+| Los usuarios sufren ahora y hay que actuar ya. | Página. |
+| Hay un riesgo en días (disco que se llenará el martes). | Ticket. |
+| Es información útil para diagnosticar. | Panel, no alerta. |
+
+## Errores comunes
+
+- **Alertar por causas** (CPU, memoria) en lugar de síntomas.
+- **Alertas sin runbook.**
+- **Umbrales estáticos** que saltan con cada pico breve.
+- **Nunca revisar** las alertas que no llevan a acciones.
+- **Un incidente, cincuenta páginas.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Definición de alertas accionables">
+Ganamos **alertas en las que se confía**, que se atienden rápido. Pagamos con trabajo para definir SLO, escribir runbooks y revisar las alertas, y con aceptar que algunas causas solo se ven en los paneles.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se basa en:** [SLI, SLO y presupuesto de error](/theory/diseno-arquitectura/observabilidad-operacion/observabilidad/slo-presupuesto-error/).
+- **Datos de:** [instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/).
+- **Diagnóstico con:** [trazas correlacionadas](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Betsy Beyer et al., *Site Reliability Engineering*, O'Reilly, 2016, capítulos 6 y 29.
+- [Google SRE Workbook — Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/).
+- [Rob Ewaschuk — My Philosophy on Alerting](https://docs.google.com/document/d/199PqyG3UsyXlwieHaqbGiWVa8eMWi8zzAn0YfcApr8Q/preview).

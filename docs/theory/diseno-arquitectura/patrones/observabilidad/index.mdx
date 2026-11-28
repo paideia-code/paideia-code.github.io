@@ -1,21 +1,16 @@
 ---
-title: Patrones de observabilidad
-description: Patrones para hacer visible el comportamiento, el estado y el recorrido de las operaciones.
-sidebar_position: 4
+title: "Técnicas y patrones de observabilidad"
+unlisted: true
+displayed_sidebar: theorySidebar
+pagination_prev: null
+pagination_next: null
 ---
-<UnderConstruction />
 
+import BrowserOnly from '@docusaurus/BrowserOnly';
+import {Redirect} from '@docusaurus/router';
 
-import SidebarCards from '@site/src/components/SidebarCards';
+[Consultar Técnicas y patrones de observabilidad](/theory/diseno-arquitectura/observabilidad-operacion/).
 
-# Patrones de observabilidad
-
-Reúne patrones para hacer trazable el comportamiento de componentes y dependencias y para exponer señales operativas accionables.
-
-## Contenido
-
-<SidebarCards />
-
-## Relaciones
-
-Contribuye al atributo de [observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/). [Correlation Identifier](./correlation-identifier/) relaciona una operación entre componentes y [Health Check](./health-check/) expone su estado operativo; ambos se apoyan en las técnicas de [observabilidad](/theory/diseno-arquitectura/tecnicas/observabilidad/).
+<BrowserOnly>
+  {() => <Redirect to="/theory/diseno-arquitectura/observabilidad-operacion/" />}
+</BrowserOnly>

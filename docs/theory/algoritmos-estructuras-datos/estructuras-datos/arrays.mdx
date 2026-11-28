@@ -1,0 +1,60 @@
+---
+title: Arrays
+description: Colecciones contiguas de elementos accesibles por posición.
+sidebar_position: 2
+slug: /fundamentos/estructuras-datos/arrays
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="básico" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Arrays en 30 segundos">
+
+- Un **array** guarda elementos en posiciones **contiguas** de memoria y permite leer o escribir cualquiera por índice en `O(1)`.
+- Insertar o borrar en medio cuesta `O(n)`, porque hay que desplazar elementos.
+- Un **array dinámico** (`ArrayList`, `Array` de JavaScript) crece duplicando su capacidad: añadir al final es `O(1)` amortizado.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Arrays">
+
+Un **array** es una secuencia de elementos del mismo tipo almacenados de forma contigua; la dirección del elemento `i` se calcula como `base + i × tamaño`, lo que hace el acceso por posición inmediato.
+
+</KnowledgeBlock>
+
+## Operaciones y costes
+
+| Operación | Array estático | Array dinámico |
+|---|---|---|
+| Leer o escribir `a[i]` | `O(1)` | `O(1)` |
+| Añadir al final | no aplica | `O(1)` amortizado |
+| Insertar o borrar en posición `i` | `O(n)` | `O(n)` |
+| Buscar un valor sin orden | `O(n)` | `O(n)` |
+
+La contigüidad tiene una ventaja que la notación O no muestra: **localidad de caché**. Recorrer un array es mucho más rápido en la práctica que recorrer una lista enlazada del mismo tamaño, porque la CPU trae bloques de memoria contiguos.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Guardar las notas de una evaluación">
+
+Las 40 notas de un curso se guardan en un array indexado por número de lista: consultar la nota del estudiante 17 es inmediato. Si a mitad de semestre se incorpora un estudiante y hay que mantener el orden alfabético, insertarlo obliga a desplazar a todos los que van detrás; con 40 elementos da igual, con millones no.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Acceder fuera de los límites (`a[a.length]`): excepción en Java, `undefined` silencioso en JavaScript, memoria corrupta en C.
+- Insertar repetidamente al principio de un array grande en lugar de usar una cola doble.
+- Crear arrays dinámicos sin capacidad inicial cuando se conoce el tamaño, provocando copias innecesarias.
+
+## Relaciones
+
+- **Alternativa con inserciones baratas:** [Listas enlazadas](/theory/fundamentos/estructuras-datos/listas-enlazadas/).
+- **Base de:** [Heaps](/theory/fundamentos/estructuras-datos/heaps/) y [Tablas hash](/theory/fundamentos/estructuras-datos/tablas-hash/).
+- **Memoria y caché:** [Memoria](/theory/fundamentos/sistemas/memoria/).
+
+## Fuentes
+
+- [Java SE — ArrayList](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html).
+- [MDN — Array](https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Array).

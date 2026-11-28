@@ -1,0 +1,61 @@
+---
+title: Paralelismo
+description: Ejecución simultánea de tareas en varios recursos de cómputo.
+sidebar_position: 9
+slug: /fundamentos/sistemas/paralelismo
+---
+
+<ContentMeta area="Sistemas operativos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Paralelismo en 30 segundos">
+
+- **Paralelismo** es ejecutar trabajo literalmente al mismo tiempo en varios núcleos o máquinas.
+- La **ley de Amdahl** limita la aceleración: si el 10 % del trabajo es secuencial, nunca irás más de 10 veces más rápido.
+- Coordinar, repartir y combinar tiene coste; para tareas pequeñas, el paralelismo puede ser más lento.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Paralelismo">
+
+El **paralelismo** aprovecha varias unidades de ejecución simultáneas (núcleos, CPU, GPU, máquinas) para terminar antes un trabajo. Es distinto de la concurrencia: un programa concurrente puede ejecutarse en un solo núcleo alternando tareas.
+
+</KnowledgeBlock>
+
+## Concurrencia frente a paralelismo
+
+| | Concurrencia | Paralelismo |
+|---|---|---|
+| Idea | estructurar varias tareas que progresan solapadas | ejecutar a la vez para acabar antes |
+| Requiere varios núcleos | no | sí |
+| Problema típico | servidor con muchas conexiones | procesar un lote grande de datos |
+
+**Ley de Amdahl:** con una fracción secuencial `s` y `N` núcleos, la aceleración máxima es `1 / (s + (1 − s) / N)`. Con `s = 0,1` y 16 núcleos sale unas 6,4 veces, no 16.
+
+Además de la parte secuencial, limitan el paralelismo la contención por locks, el ancho de banda de memoria y el **falso compartir** (*false sharing*): hilos que escriben variables distintas en la misma línea de caché.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Generar 10 000 certificados">
+
+Generar cada PDF tarda 200 ms de CPU. En un núcleo son unos 33 minutos; con 8 núcleos y un pool de 8 hilos, unos 4,5 minutos. Si además cada certificado escribe en una tabla con un lock global, esa escritura se vuelve la parte secuencial y la aceleración se queda lejos de 8.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Paralelizar trabajo que espera E/S, donde basta concurrencia.
+- Paralelizar con más hilos que núcleos para trabajo de CPU.
+- Ignorar la parte secuencial (una base de datos compartida, un lock) que limita la ganancia.
+
+## Relaciones
+
+- **Diferencia con:** [Concurrencia y sincronización](/theory/fundamentos/sistemas/concurrencia/).
+- **Modelos en lenguajes:** [Paralelismo](/theory/programacion-lenguajes/modelos-ejecucion/paralelismo/).
+- **Técnica:** [Divide y vencerás](/theory/fundamentos/algoritmos/divide-and-conquer/).
+
+## Fuentes
+
+- Gene M. Amdahl, «Validity of the single processor approach to achieving large scale computing capabilities», AFIPS, 1967.
+- Arpaci-Dusseau, [*Operating Systems: Three Easy Pieces*](https://pages.cs.wisc.edu/~remzi/OSTEP/), capítulo 10.

@@ -1,0 +1,74 @@
+---
+title: Esquemas
+description: Definiciones formales de la estructura y restricciones de los datos.
+sidebar_position: 6
+slug: /datos-comunicacion/representacion-datos/esquemas
+---
+
+<ContentMeta area="Datos y persistencia" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Esquemas en 30 segundos">
+
+- Un **esquema** describe formalmente la estructura de unos datos: campos, tipos, obligatoriedad y restricciones.
+- Sirve para **validar** automáticamente, **documentar** y **generar código** (tipos, clientes, formularios).
+- Ejemplos: JSON Schema, XSD, esquemas de Avro y Protobuf, DDL de SQL y los esquemas de OpenAPI.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Esquemas">
+
+Un **esquema** es un contrato legible por máquinas sobre la forma de un documento o mensaje. Permite decidir, sin código ad hoc, si un dato es válido.
+
+</KnowledgeBlock>
+
+## Ejemplo con JSON Schema
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["estudianteId", "cursoId"],
+  "properties": {
+    "estudianteId": { "type": "string", "pattern": "^est-[0-9]+$" },
+    "cursoId": { "type": "string" },
+    "seccion": { "type": "string", "enum": ["A", "B", "C"] }
+  },
+  "additionalProperties": false
+}
+```
+
+| Esquema | Ámbito |
+|---|---|
+| JSON Schema | documentos JSON, configuración, OpenAPI |
+| XSD | documentos XML |
+| Avro, Protobuf | mensajes binarios y eventos |
+| DDL (`CREATE TABLE`) | tablas relacionales |
+
+Un **registro de esquemas** guarda las versiones de los esquemas de eventos y comprueba que una versión nueva es compatible antes de publicarla.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Validar en la entrada">
+
+La API de inscripciones valida cada petición contra su esquema antes de llegar al caso de uso. Una petición con `seccion: "Z"` recibe `400` con el campo y la regla incumplida. El mismo esquema genera la documentación y los tipos del cliente frontend.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Esquemas que solo existen en la documentación y no se validan.
+- `additionalProperties: false` en mensajes que deben tolerar campos nuevos.
+- Duplicar a mano en el código lo que ya dice el esquema.
+
+## Relaciones
+
+- **Compatibilidad:** [Compatibilidad de esquemas](/theory/datos-comunicacion/representacion-datos/compatibilidad-esquemas/).
+- **APIs:** [OpenAPI](/theory/datos-comunicacion/apis-contratos/openapi/).
+- **Contratos:** [Contratos explícitos](/theory/diseno-arquitectura/principios/interoperabilidad/contratos-explicitos/).
+
+## Fuentes
+
+- [JSON Schema](https://json-schema.org/learn/getting-started-step-by-step).
+- [W3C — XML Schema Definition Language (XSD) 1.1](https://www.w3.org/TR/xmlschema11-1/).

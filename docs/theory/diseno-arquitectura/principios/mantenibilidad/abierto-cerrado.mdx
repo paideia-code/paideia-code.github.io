@@ -1,0 +1,111 @@
+---
+title: "Abierto/cerrado (OCP)"
+description: "Diseñar los puntos de variación previsibles para que añadir un caso nuevo signifique agregar código, no modificar el que ya funciona."
+sidebar_position: 11
+learning_id: design-principles-abierto-cerrado
+learning_type: principio
+---
+
+import {briefBank} from './abierto-cerrado-questions';
+import {ocpExample} from '@site/src/data/examples/principios';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="principio" />
+
+<KnowledgeBlock kind="summary" title="Abierto/cerrado (OCP) en 30 segundos">
+
+- Un módulo debe estar **abierto a la extensión y cerrado a la modificación**.
+- En la práctica: para los cambios **previsibles**, agregar un caso nuevo es escribir una pieza nueva, no editar un `switch` en diez lugares.
+- Se logra con abstracciones en los **puntos de variación** (Strategy, polimorfismo, registros de plugins), no en todas partes.
+
+</KnowledgeBlock>
+
+## El problema
+
+La plataforma calcula el precio de un curso con un `switch` por tipo de descuento: estudiante, convenio, beca. El `switch` aparece en el cálculo del precio, en la factura y en el reporte de ingresos. Cada descuento nuevo obliga a modificar los tres lugares, y un día se olvida uno: las facturas muestran un monto distinto del cobrado.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Abierto/cerrado (OCP)">
+El **principio abierto/cerrado** (la O de SOLID), propuesto por Bertrand Meyer en 1988 y reformulado por Robert C. Martin, pide que el comportamiento de un módulo pueda **extenderse** sin **modificar** su código fuente. Se consigue haciendo que el módulo dependa de una abstracción del punto que varía, de modo que las variantes nuevas se agreguen como implementaciones nuevas.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class CalculadoraPrecio {
+    +precio(curso, estudiante)
+  }
+  class Descuento {
+    <<interface>>
+    +aplica(estudiante) bool
+    +aplicar(precio) Dinero
+  }
+  CalculadoraPrecio --> Descuento
+  Descuento <|.. DescuentoEstudiante
+  Descuento <|.. DescuentoConvenio
+  Descuento <|.. DescuentoBeca
+  Descuento <|.. DescuentoHermanos : nuevo, sin tocar lo demás
+```
+
+La palabra clave es **previsible**. Ningún módulo está cerrado a todos los cambios; el diseño elige *contra qué* cambios protegerse. Si los descuentos cambian cada semestre, ese es un punto de variación que merece una abstracción. Si el formato del RUT no ha cambiado en cuarenta años, no.
+
+Cómo se suele aplicar:
+
+- **Polimorfismo / [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/)**: cada variante es una clase que implementa la interfaz.
+- **Registro de variantes**: la lista de descuentos activos se arma en un solo lugar (la configuración o el contenedor de dependencias).
+- **Eventos**: agregar un efecto nuevo es agregar un suscriptor ([Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/)).
+
+Una señal de que falta: el mismo `switch` o `if` por tipo repetido en varios lugares. Una señal de exceso: interfaces con una sola implementación «por si algún día…».
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Un descuento nuevo es una clase nueva"
+  java={ocpExample.java}
+  typescript={ocpExample.typescript}
+/>
+
+La factura y el reporte usan `CalculadoraPrecio` en lugar de repetir el `switch`. El olvido que causó la diferencia de montos ya no es posible: hay un solo lugar donde se decide el precio.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Un punto del sistema cambia a menudo agregando variantes. | No hay evidencia de que vayan a aparecer variantes. |
+| El mismo `switch` por tipo se repite en varios lugares. | Hay una sola variante y una abstracción sería especulativa. |
+| Terceros deben poder extender sin tocar tu código (plugins). | — |
+
+## Errores comunes
+
+- **Abstraer todo** «por si acaso», con interfaces de una implementación.
+- **`switch` por tipo repetido** en varios lugares.
+- **Creer que «cerrado» significa no tocar nunca** el código: se modifica para corregir errores o cambiar el diseño.
+- **Variantes que dependen del orden** en que se registran, sin hacerlo explícito.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Abierto/cerrado (OCP)">
+Ganamos **variantes nuevas sin riesgo** sobre lo que ya funciona. Pagamos con una abstracción, más clases y una indirección que solo compensa si el punto de variación es real.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se implementa con:** [Strategy](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/strategy/), [Decorator](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/decorator/) y [Observer](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/observer/).
+- **Necesita:** [inversión de dependencias](/theory/diseno-arquitectura/principios/mantenibilidad/inversion-dependencias/).
+- **Parte de:** [SOLID](/theory/diseno-arquitectura/principios/mantenibilidad/solid/).
+- **Riesgo opuesto:** [simplicidad](/theory/diseno-arquitectura/principios/mantenibilidad/simplicidad/) (YAGNI).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Bertrand Meyer, *Object-Oriented Software Construction*, Prentice Hall, 1988.
+- Robert C. Martin, *Clean Architecture*, Prentice Hall, 2017, capítulo 8.
+- [Robert C. Martin — The Open Closed Principle](https://blog.cleancoder.com/uncle-bob/2014/05/12/TheOpenClosedPrinciple.html).

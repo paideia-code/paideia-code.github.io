@@ -1,0 +1,44 @@
+---
+title: Sistemas operativos
+description: Gestión de procesos, hilos, memoria, planificación y entrada/salida.
+sidebar_position: 2
+slug: /fundamentos/sistemas/
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="THEORY / PAIDEIA CODE"
+  title="Sistemas operativos"
+  description="Gestión de procesos, hilos, memoria, planificación y entrada/salida."
+/>
+
+<ContentMeta area="Sistemas operativos" type="índice" />
+
+Un **sistema operativo** administra el hardware y lo ofrece a los programas como abstracciones más cómodas y seguras: **procesos** en lugar de CPU, **memoria virtual** en lugar de RAM física, **archivos** en lugar de bloques de disco y **descriptores** en lugar de dispositivos.
+
+Entender estas abstracciones explica muchos comportamientos de una aplicación: por qué un hilo bloqueado no detiene a los demás, por qué un proceso no puede leer la memoria de otro, por qué escribir en un archivo no garantiza que esté en disco o por qué añadir núcleos no siempre acelera un programa.
+
+<KnowledgeBlock kind="check" title="Qué deberías poder hacer al terminar">
+
+- Distinguir proceso e hilo y explicar qué comparten.
+- Explicar qué ocurre en una llamada al sistema y en un cambio de contexto.
+- Reconocer condiciones de carrera e interbloqueos, y las herramientas para evitarlos.
+
+</KnowledgeBlock>
+
+## Temas
+
+| Tema | Qué estudia |
+|---|---|
+| [Procesos](/theory/fundamentos/sistemas/procesos/) | Programas en ejecución con recursos y estado propios. |
+| [Hilos](/theory/fundamentos/sistemas/hilos/) | Flujos de ejecución que comparten recursos dentro de un proceso. |
+| [Memoria](/theory/fundamentos/sistemas/memoria/) | Organización y gestión del almacenamiento temporal usado durante la ejecución. |
+| [Scheduling](/theory/fundamentos/sistemas/scheduling/) | Planificación de la ejecución de procesos e hilos. |
+| [Entrada y salida](/theory/fundamentos/sistemas/entrada-salida/) | Intercambio de información entre un sistema y dispositivos o servicios externos. |
+| [Sistemas de archivos](/theory/fundamentos/sistemas/sistemas-archivos/) | Organización persistente de datos en archivos y directorios sobre dispositivos de almacenamiento. |
+| [Concurrencia y sincronización](/theory/fundamentos/sistemas/concurrencia/) | Composición de tareas que progresan durante intervalos de tiempo solapados. |
+| [Paralelismo](/theory/fundamentos/sistemas/paralelismo/) | Ejecución simultánea de tareas en varios recursos de cómputo. |
+
+Los modelos de concurrencia que ofrecen los lenguajes (async/await, actores, streams) se estudian en [Modelos de ejecución](/theory/programacion-lenguajes/modelos-ejecucion/).

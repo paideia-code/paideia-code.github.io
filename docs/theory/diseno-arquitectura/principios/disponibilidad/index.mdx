@@ -1,0 +1,23 @@
+---
+title: "Principios de disponibilidad"
+description: "Mantener operaciones utilizables y preparar su recuperación."
+sidebar_position: 8
+hide_title: true
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="DISEÑO Y ARQUITECTURA"
+  title="Principios de disponibilidad"
+  description="Mantener operaciones utilizables y preparar su recuperación."
+/>
+
+La [disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/) depende de que una operación pueda completarse cuando se necesita. Estos principios orientan tanto la continuidad ante fallos como el regreso al servicio.
+
+| Entrada | Aporte y relaciones |
+|---|---|
+| [Evitar puntos únicos de fallo](/theory/diseno-arquitectura/principios/disponibilidad/evitar-puntos-unicos-de-fallo/) | Preparar alternativas para continuar cuando se pierde una dependencia; se relaciona con resiliencia. |
+| [Preparar y comprobar la recuperación](/theory/diseno-arquitectura/principios/disponibilidad/preparar-recuperacion/) | Definir y comprobar el regreso al servicio, conservando los datos que requiere la confiabilidad. |
+
+Aplica estos criterios con las [técnicas y patrones de disponibilidad](/theory/diseno-arquitectura/resiliencia/).

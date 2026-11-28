@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  quality_attribute: confiabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox
+title: "Transactional Outbox"
+description: "Guardar el cambio y el mensaje a publicar en la misma transacción, y publicar después desde una tabla de salida."
+sidebar_position: 3
+learning_id: design-patrones-confiabilidad-consistencia-transactional-outbox
+learning_type: patrón
+---
+
+import {briefBank} from './transactional-outbox-questions';
+import {outboxExample} from '@site/src/data/examples/transversales';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Transactional Outbox en 30 segundos">
+
+- Problema: guardar en la base y publicar en el broker son dos operaciones; si una falla, quedan inconsistentes.
+- Solución: escribir el mensaje en una tabla **outbox** dentro de la **misma transacción** que el cambio.
+- Un **relé** lee la outbox y publica en el broker; puede publicar dos veces, así que los receptores deben ser idempotentes.
+
+</KnowledgeBlock>
+
+## El problema
+
+El servicio de notas guarda la nota final y luego publica `CursoAprobado`. Si el proceso se cae entre ambas acciones, la nota queda guardada pero nadie genera el certificado. Si se invierte el orden y la transacción falla después de publicar, se emite un certificado de un curso que no consta como aprobado.
+
+No se puede hacer una transacción que abarque la base de datos y el broker a la vez.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Transactional Outbox">
+**Transactional Outbox** guarda los mensajes salientes en una tabla de la misma base de datos, dentro de la misma transacción que el cambio de negocio. Un proceso aparte, el **relé**, lee esa tabla y publica los mensajes en el broker, marcándolos como enviados. Así, o se guardan ambos o ninguno.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  S[Servicio de notas] -->|"1 transacción"| DB[("notas + outbox")]
+  R[Relé] -->|lee pendientes| DB
+  R -->|publica| B[(Broker)]
+  R -->|marca enviados| DB
+  B --> C[Certificados]
+```
+
+Hay dos formas de implementar el relé:
+
+- **Sondeo (*polling*):** un proceso consulta cada pocos segundos las filas pendientes, las publica y las marca. Simple y suficiente en la mayoría de los casos.
+- **Captura de cambios (CDC):** una herramienta como Debezium lee el registro de transacciones de la base y publica cada fila nueva de la outbox. Menos latencia y sin consultas periódicas, pero otra pieza que operar.
+
+En ambos casos el relé puede publicar un mensaje y caerse antes de marcarlo: lo publicará de nuevo. Por eso cada mensaje lleva un **id único** y los consumidores son [idempotentes](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+
+
+
+## En código
+
+
+
+<CodeLanguages
+  title="Escribir en la outbox y publicar con un relé"
+  java={outboxExample.java}
+  typescript={outboxExample.typescript}
+/>
+
+`FOR UPDATE SKIP LOCKED` permite tener varias instancias del relé sin que publiquen la misma fila a la vez. Conviene además borrar o archivar periódicamente las filas ya enviadas, para que la tabla no crezca sin límite.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Un cambio en la base debe ir acompañado de un mensaje, sin perder ninguno de los dos. | No hay base de datos transaccional en el servicio que publica. |
+| Los consumidores pueden tolerar duplicados (o ya son idempotentes). | El mensaje no es importante y perderlo ocasionalmente es aceptable. |
+| Se usa Event Sourcing, CQRS o sagas con eventos. | El broker y la base soportan una transacción común (raro) y ya la usas. |
+
+## Errores comunes
+
+- **Publicar directamente desde el código de negocio** «después del commit», con una ventana de pérdida.
+- **Relé sin confirmación del broker**, que marca como enviado lo que no llegó.
+- **Consumidores no idempotentes**, que duplican efectos cuando el relé reintenta.
+- **Outbox que crece para siempre** sin limpieza.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Transactional Outbox">
+Ganamos **atomicidad entre el cambio y el mensaje** sin transacciones distribuidas. Pagamos con una tabla y un proceso más, algo de latencia en la publicación y la necesidad de receptores idempotentes.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Resuelve un caso de:** [fallos parciales](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/consistencia-fallos-parciales/).
+- **Se complementa con:** [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+- **Base de:** [sagas](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/) y [CQRS](/theory/diseno-arquitectura/patrones/escalabilidad/cqrs/) con eventos.
+- **Garantía resultante:** [al menos una vez](/theory/diseno-arquitectura/tecnicas-patrones/confiabilidad/garantias-entrega/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- [Chris Richardson — Pattern: Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html).
+- [Debezium — Outbox Event Router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html).
+- [PostgreSQL — SELECT … FOR UPDATE SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE).

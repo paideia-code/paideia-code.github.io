@@ -1,0 +1,60 @@
+---
+title: Compatibilidad de esquemas
+description: Criterios para cambiar esquemas sin romper consumidores.
+sidebar_position: 7
+slug: /datos-comunicacion/representacion-datos/compatibilidad-esquemas
+---
+
+<ContentMeta area="Datos y persistencia" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Compatibilidad de esquemas en 30 segundos">
+
+- Un cambio de esquema es **compatible hacia atrás** si los lectores nuevos entienden datos viejos, y **hacia delante** si los lectores viejos entienden datos nuevos.
+- Añadir un campo **opcional** suele ser compatible; quitar o renombrar un campo, o cambiar su tipo, no.
+- Como productores y consumidores no se despliegan a la vez, hace falta compatibilidad en las dos direcciones durante la transición.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Compatibilidad de esquemas">
+
+La **compatibilidad de esquemas** es la propiedad de que versiones distintas de un esquema puedan convivir: datos escritos con una versión pueden leerse con otra sin errores ni pérdida de significado.
+
+</KnowledgeBlock>
+
+## Qué cambios son seguros
+
+| Cambio | Atrás (lector nuevo, dato viejo) | Adelante (lector viejo, dato nuevo) |
+|---|---|---|
+| Añadir campo opcional con valor por defecto | sí | sí, si el lector ignora lo desconocido |
+| Añadir campo obligatorio | no | sí |
+| Eliminar campo opcional | sí | sí, si el lector no lo exige |
+| Renombrar campo | no | no |
+| Cambiar tipo (`number` a `string`) | no | no |
+| Añadir valor a un enum | sí | depende de cómo trate el lector los valores desconocidos |
+
+Los registros de esquemas (por ejemplo, para Avro y Protobuf) permiten configurar el modo exigido (`BACKWARD`, `FORWARD`, `FULL`) y rechazar versiones incompatibles automáticamente.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Cambiar el tipo de la nota">
+
+Se quiere pasar `nota` de número a objeto (`{ valor, escala }`). En lugar de cambiar el campo, se añade `notaDetallada` opcional, los productores escriben ambos, los consumidores migran a `notaDetallada` y, cuando ninguno lee `nota`, se marca como obsoleta y se elimina.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Renombrar campos «porque el nombre era feo».
+- Consumidores que fallan ante campos o valores de enum desconocidos.
+
+## Relaciones
+
+- **Proceso:** [Evolución de formatos](/theory/datos-comunicacion/representacion-datos/evolucion-formatos/).
+- **En diseño:** [Evolución compatible](/theory/diseno-arquitectura/principios/interoperabilidad/evolucion-compatible/) y [Contratos y evolución](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/contratos-evolucion/).
+
+## Fuentes
+
+- [Confluent — Schema Evolution and Compatibility](https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html).
+- [Protocol Buffers — Updating a Message Type](https://protobuf.dev/programming-guides/proto3/#updating).

@@ -1,0 +1,56 @@
+---
+title: Grafos
+description: Estructuras que representan entidades y sus relaciones.
+sidebar_position: 9
+slug: /fundamentos/estructuras-datos/grafos
+---
+
+<ContentMeta area="Algoritmos y estructuras de datos" level="intermedio" type="concepto" />
+
+<KnowledgeBlock kind="summary" title="Grafos en 30 segundos">
+
+- Un **grafo** son **nodos** (vértices) conectados por **aristas**; las aristas pueden tener dirección y peso.
+- Se representa con **lista de adyacencia** (cada nodo con sus vecinos, ideal para grafos dispersos) o **matriz de adyacencia** (ideal para grafos densos).
+- Modela redes, dependencias, rutas, relaciones sociales y flujos de estados.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Grafos">
+
+Un **grafo** `G = (V, E)` es un conjunto de vértices `V` y un conjunto de aristas `E` que relacionan pares de vértices. Es la estructura más general para representar relaciones.
+
+</KnowledgeBlock>
+
+## Representaciones
+
+| Representación | Memoria | ¿Existe arista u→v? | Recorrer vecinos de u |
+|---|---|---|---|
+| Lista de adyacencia | `O(V + E)` | `O(grado(u))` | `O(grado(u))` |
+| Matriz de adyacencia | `O(V²)` | `O(1)` | `O(V)` |
+
+Clasificación útil: **dirigido** o no, **ponderado** o no, **cíclico** o acíclico (un grafo dirigido acíclico, o DAG, modela dependencias), **conexo** o con varias componentes. Un árbol es un grafo conexo y acíclico.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Representar los prerrequisitos de un plan de estudios">
+
+Un plan con 60 asignaturas y unas 90 relaciones de prerrequisito es un DAG disperso. Una lista de adyacencia ocupa del orden de 150 entradas; una matriz necesitaría 3 600 celdas, casi todas vacías. Con la lista podemos calcular el orden topológico o qué asignaturas desbloquea aprobar una.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Usar matriz de adyacencia en grafos grandes y dispersos.
+- Olvidar si el grafo es dirigido al añadir aristas (añadir solo u→v cuando la relación es simétrica).
+
+## Relaciones
+
+- **Algoritmos:** [Algoritmos sobre grafos](/theory/fundamentos/algoritmos/grafos/).
+- **Casos especiales:** [Árboles](/theory/fundamentos/estructuras-datos/arboles/).
+
+## Fuentes
+
+- [Sedgewick y Wayne — Undirected Graphs](https://algs4.cs.princeton.edu/41graph/).
+- Cormen et al., *Introduction to Algorithms*, 4.ª ed., capítulo 20.

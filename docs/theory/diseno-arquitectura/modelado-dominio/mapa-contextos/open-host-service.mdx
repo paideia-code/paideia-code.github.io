@@ -1,0 +1,123 @@
+---
+title: Open Host Service
+description: "Ofrecer a varios consumidores un protocolo público y estable para acceder a un contexto, en lugar de integraciones a la medida de cada uno."
+sidebar_position: 2
+learning_id: design-tecnicas-patrones-interoperabilidad-open-host-service
+learning_type: patrón
+sidebar_custom_props:
+  quality_attribute: interoperabilidad
+  design_kind: patron
+slug: /diseno-arquitectura/tecnicas-patrones/interoperabilidad/open-host-service
+---
+
+import {briefBank} from './open-host-service-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="intermedio" type="patrón" />
+
+<KnowledgeBlock kind="summary" title="Open Host Service en 30 segundos">
+
+- Cuando muchos consumidores necesitan un contexto, hacer una integración **a medida para cada uno** no escala.
+- Un **Open Host Service** define un **protocolo abierto** (API, eventos) pensado para ser usado por todos.
+- Suele ir con un [Published Language]: un modelo de intercambio documentado, distinto del modelo interno.
+
+</KnowledgeBlock>
+
+## El problema
+
+El contexto académico recibe pedidos de integración de contenidos, finanzas, la app móvil, el sistema de bibliotecas y dos universidades socias. Cada uno pide un endpoint distinto, con campos distintos, y el equipo académico mantiene nueve integraciones. Cualquier cambio interno exige revisar las nueve.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Open Host Service">
+El **Open Host Service** (Evans) es una relación del mapa de contextos en la que un contexto define un protocolo de acceso como un conjunto de servicios públicos, documentados y estables, que cualquier consumidor puede usar. En lugar de adaptarse a cada consumidor, el proveedor ofrece una interfaz común y la hace evolucionar con cuidado.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  subgraph AC["Contexto académico"]
+    M["Modelo interno"] --> OHS["Open Host Service<br/>API pública + eventos<br/>(Published Language)"]
+  end
+  OHS --> CO[Contenidos]
+  OHS --> FI[Finanzas]
+  OHS --> APP[App móvil]
+  OHS --> BI[Bibliotecas]
+  OHS --> US[Universidades socias]
+```
+
+Características de un buen Open Host Service:
+
+- **Diseñado para consumidores**, no un reflejo del modelo interno: expone conceptos estables y oculta los detalles que cambian.
+- **Contrato explícito y documentado** ([contratos explícitos](/theory/diseno-arquitectura/principios/interoperabilidad/contratos-explicitos/)): OpenAPI para la API, AsyncAPI para los eventos.
+- **Evolución compatible** ([evolución compatible](/theory/diseno-arquitectura/principios/interoperabilidad/evolucion-compatible/)): cambios aditivos, versionado y retiro con aviso.
+- **Autoservicio**: documentación, ejemplos y entorno de pruebas para que un consumidor nuevo se integre sin reuniones.
+- **Un modelo de intercambio** ([Published Language](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language/)) separado del interno, para que el contexto pueda refactorizar su modelo sin romper a nadie.
+
+Si un consumidor necesita algo muy específico, se evalúa si es útil para otros (y se agrega al protocolo) o si conviene que lo resuelva con su propia [capa anticorrupción](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/) o un [BFF](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/).
+
+
+
+## Lo que publica el contexto académico
+
+| Tipo | Recurso o evento | Consumidores |
+|---|---|---|
+| API | `GET /academico/v1/secciones/{id}` | App, contenidos, bibliotecas. |
+| API | `GET /academico/v1/estudiantes/{id}/matricula` | Finanzas, universidades socias. |
+| Evento | `academico.seccion.abierta.v1` | Finanzas (crear cobro), contenidos (preparar aula). |
+| Evento | `academico.notas.publicadas.v1` | Certificados, app (notificar). |
+
+```yaml
+# asyncapi.yaml (fragmento)
+channels:
+  academico.seccion.abierta.v1:
+    messages:
+      SeccionAbierta:
+        payload:
+          type: object
+          required: [seccionId, cursoCodigo, periodo, cupo]
+          properties:
+            seccionId: { type: string }
+            cursoCodigo: { type: string, example: INF-101 }
+            periodo: { type: string, example: 2026-2 }
+            cupo: { type: integer }
+```
+
+Las nueve integraciones a medida se reducen a dos recursos y dos eventos documentados.
+
+## ¿Open Host o integración a medida?
+
+| Open Host Service si… | A medida si… |
+|---|---|
+| Hay varios consumidores con necesidades parecidas. | Hay un solo consumidor y seguirá siéndolo. |
+| El contexto quiere evolucionar sin coordinar con cada uno. | La relación es tan estrecha que conviene un modelo compartido. |
+| Hay consumidores externos a la organización. | — |
+
+## Errores comunes
+
+- **Exponer el modelo interno** como API pública.
+- **Agregar campos a pedido** de cada consumidor sin criterio.
+- **Sin versionado** ni política de retiro.
+- **Documentación desactualizada.**
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Open Host Service">
+Ganamos **una integración para muchos**, y libertad para cambiar el modelo interno. Pagamos con diseñar y mantener un protocolo público, y con decir «no» a peticiones muy específicas.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Va con:** [Published Language](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/published-language/).
+- **Relación del:** [mapa de contextos](/theory/diseno-arquitectura/modelado-dominio/mapa-contextos/relaciones-contextos/).
+- **Consumidores con modelos distintos usan:** [capas anticorrupción](/theory/diseno-arquitectura/tecnicas-patrones/interoperabilidad/anti-corruption-layer/).
+- **Principios:** [contratos explícitos](/theory/diseno-arquitectura/principios/interoperabilidad/contratos-explicitos/) y [evolución compatible](/theory/diseno-arquitectura/principios/interoperabilidad/evolucion-compatible/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Eric Evans, *Domain-Driven Design: Tackling Complexity in the Heart of Software*, Addison-Wesley, 2003, capítulo 14.
+- Vlad Khononov, *Learning Domain-Driven Design*, O'Reilly, 2021, capítulo 4.

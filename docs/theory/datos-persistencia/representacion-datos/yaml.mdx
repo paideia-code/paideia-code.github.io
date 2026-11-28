@@ -1,0 +1,72 @@
+---
+title: YAML
+description: Formato legible para configuración y datos estructurados.
+sidebar_position: 3
+slug: /datos-comunicacion/representacion-datos/yaml
+---
+
+<ContentMeta area="Datos y persistencia" level="básico" type="formato" />
+
+<KnowledgeBlock kind="summary" title="YAML en 30 segundos">
+
+- **YAML** es un formato legible basado en **indentación**, muy usado en configuración: Kubernetes, CI/CD, Docker Compose, OpenAPI.
+- Es un superconjunto de JSON y admite comentarios, anclas y documentos múltiples.
+- Su flexibilidad tiene trampas: tipos inferidos de forma inesperada y errores de indentación silenciosos.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="YAML">
+
+**YAML** («YAML Ain't Markup Language») es un lenguaje de serialización pensado para ser leído y escrito por personas. Representa mapas, listas y escalares mediante sangría y guiones.
+
+</KnowledgeBlock>
+
+## Sintaxis básica
+
+```yaml
+# configuración del servicio de inscripciones
+servicio: inscripciones
+replicas: 3
+puertos:
+  - 8080
+  - 9090
+base_datos:
+  host: db.interna
+  pool: 20
+pais: "NO"      # entre comillas: sin ellas, YAML 1.1 lo lee como false
+version: "1.10" # entre comillas: sin ellas, sería el número 1.1
+```
+
+| Trampa | Ejemplo | Solución |
+|---|---|---|
+| Booleanos implícitos (YAML 1.1) | `NO`, `yes`, `on` | comillas |
+| Números que no lo son | `1.10`, `0755`, códigos postales | comillas |
+| Tabuladores | prohibidos para sangrar | espacios |
+| Indentación incorrecta | un campo queda en otro nivel | validar con esquema o linter |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Una réplica que desaparece">
+
+En un manifiesto, `resources:` queda con un espacio menos de sangría y pasa a ser hijo de otro bloque. El archivo es YAML válido, pero el contenedor arranca sin límites de memoria. Validar los manifiestos contra su esquema en la integración continua detecta el error antes del despliegue.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Valores sin comillas que YAML interpreta como otro tipo.
+- Cargar YAML no confiable con cargadores que instancian objetos arbitrarios (`yaml.load` sin `SafeLoader` en Python).
+- Configuraciones enormes sin validación de esquema.
+
+## Relaciones
+
+- **Relación:** superconjunto de [JSON](/theory/datos-comunicacion/representacion-datos/json/).
+- **Validación:** [Esquemas](/theory/datos-comunicacion/representacion-datos/esquemas/).
+- **Uso típico:** [Configuración](/theory/despliegue/runtime/configuracion/).
+
+## Fuentes
+
+- [YAML 1.2.2 Specification](https://yaml.org/spec/1.2.2/).
+- [PyYAML — Loading YAML (yaml.safe_load)](https://pyyaml.org/wiki/PyYAMLDocumentation).

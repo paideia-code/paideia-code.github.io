@@ -1,0 +1,73 @@
+---
+title: Docker
+description: Plataforma y herramientas para construir y ejecutar contenedores.
+sidebar_position: 5
+slug: /tecnologias/herramientas-infraestructura/docker
+---
+
+<ContentMeta area="Despliegue y operación" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Docker en 30 segundos">
+
+- **Docker** es la herramienta más extendida para **construir**, **ejecutar** y **distribuir** imágenes de contenedor.
+- Un **Dockerfile** describe cómo construir la imagen paso a paso; cada instrucción crea una **capa** que se cachea.
+- **Docker Compose** levanta varios contenedores relacionados (aplicación, base de datos, caché) para desarrollo local.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Docker">
+
+**Docker** es una plataforma que incluye un motor de contenedores, una CLI y formatos para empaquetar aplicaciones en imágenes OCI y ejecutarlas de forma aislada.
+
+</KnowledgeBlock>
+
+## Dockerfile en varias etapas
+
+```dockerfile
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /src
+COPY . .
+RUN ./gradlew bootJar --no-daemon
+
+FROM eclipse-temurin:21-jre
+RUN useradd --system paideia
+USER paideia
+COPY --from=build /src/build/libs/app.jar /app/app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+```
+
+La primera etapa compila; la segunda solo contiene el runtime y el `.jar`, sin el JDK ni el código fuente.
+
+| Comando | Para qué |
+|---|---|
+| `docker build -t api:1.4.0 .` | construir |
+| `docker run -p 8080:8080 api:1.4.0` | ejecutar |
+| `docker compose up` | levantar el entorno local |
+| `docker scout cves api:1.4.0` | revisar vulnerabilidades |
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Construcciones que tardan 8 minutos">
+
+Cada cambio de código reinstala todas las dependencias porque `COPY . .` va antes de descargarlas e invalida la caché. Copiar primero solo los archivos de dependencias, descargarlas y después copiar el código reduce la construcción a menos de 1 minuto.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Copiar secretos en la imagen.
+- Ejecutar como `root`.
+- Orden de instrucciones que invalida la caché en cada cambio.
+
+## Relaciones
+
+- **Concepto:** [Contenedores](/theory/despliegue/runtime/contenedores/).
+- **En AWS:** [ECS, Fargate y ECR](/theory/nube/aws/06-aplicaciones/03-contenedores/).
+
+## Fuentes
+
+- [Docker — Documentation](https://docs.docker.com/).
+- [Docker — Best practices for writing Dockerfiles](https://docs.docker.com/build/building/best-practices/).

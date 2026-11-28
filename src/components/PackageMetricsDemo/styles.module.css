@@ -1,0 +1,116 @@
+.demo {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.5rem;
+  background: var(--pc-surface);
+  color: var(--pc-text);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 0.75rem 1rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.controls {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.slider {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.slider input {
+  width: 100%;
+  accent-color: var(--pc-primary);
+}
+
+.hint {
+  font-size: 0.85rem;
+  color: var(--pc-text-muted);
+}
+
+.chart {
+  width: 100%;
+  max-width: 300px;
+  justify-self: center;
+}
+
+.frame {
+  fill: none;
+  stroke: var(--pc-border);
+}
+
+.pain {
+  fill: rgba(200, 60, 60, 0.15);
+}
+
+.useless {
+  fill: rgba(200, 160, 40, 0.18);
+}
+
+.main {
+  stroke: var(--pc-primary);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.label,
+.axis {
+  fill: var(--pc-text-muted);
+  font-size: 11px;
+}
+
+.point {
+  fill: var(--pc-accent);
+  stroke: var(--pc-surface);
+  stroke-width: 2;
+  transition: cx 0.2s, cy 0.2s;
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin-block: 1rem;
+}
+
+.values dt {
+  font-size: 0.85rem;
+}
+
+.values dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.result {
+  padding: 0.85rem;
+  border-inline-start: 3px solid var(--pc-accent);
+  background: var(--pc-background, transparent);
+}
+
+.result p {
+  margin: 0.5rem 0 0;
+}
+
+.assumptions {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+}
+
+.assumptions summary {
+  cursor: pointer;
+}

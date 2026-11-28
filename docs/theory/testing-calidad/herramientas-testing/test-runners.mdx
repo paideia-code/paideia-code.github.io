@@ -1,0 +1,64 @@
+---
+title: "Ejecutores de pruebas"
+description: Ejecutores que descubren, coordinan y reportan pruebas automatizadas.
+sidebar_position: 2
+slug: /tecnologias/herramientas-testing/test-runners
+---
+
+<ContentMeta area="Testing y calidad" level="básico" type="tecnología" />
+
+<KnowledgeBlock kind="summary" title="Ejecutores de pruebas en 30 segundos">
+
+- Un **ejecutor de pruebas** (*test runner*) descubre las pruebas, las ejecuta (en serie o en paralelo), aísla sus fallos y reporta resultados.
+- Ofrece filtros (ejecutar una prueba o un grupo), modo observación, informes en formatos estándar (JUnit XML) y reintentos controlados.
+- Ejemplos: JUnit Platform, Vitest, Jest, pytest, Go test.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Ejecutores de pruebas">
+
+Un **test runner** es la herramienta que convierte un conjunto de archivos de prueba en una ejecución controlada con resultado agregado, integrándose con el editor y con la integración continua.
+
+</KnowledgeBlock>
+
+## Funciones clave
+
+| Función | Para qué |
+|---|---|
+| Descubrimiento | encontrar pruebas por convención (`*Test.java`, `*.test.ts`, `test_*.py`) |
+| Filtrado | ejecutar solo lo relevante (`-k`, `--testNamePattern`, etiquetas) |
+| Paralelismo | reducir el tiempo total |
+| Ciclo de vida | `beforeEach`, `afterAll`, fixtures |
+| Informes | JUnit XML para el pipeline, HTML para personas |
+| Modo observación | re-ejecutar al guardar |
+
+```bash
+pytest -k inscripcion -n auto --junitxml=reports/junit.xml
+npx vitest run --reporter=junit --outputFile=reports/junit.xml
+./gradlew test --tests '*Inscripcion*'
+```
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="Informes que el pipeline entiende">
+
+El pipeline solo mostraba «falló el paso de pruebas». Configurando el ejecutor para producir JUnit XML, la plataforma de CI muestra qué pruebas fallaron, su historial y cuáles son inestables, sin abrir los logs.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Pruebas que dependen del orden en que el ejecutor las lanza.
+- Reintentos automáticos ilimitados que esconden inestabilidad.
+
+## Relaciones
+
+- **Catálogo:** [Catálogo de herramientas](/theory/tecnologias/herramientas-testing/catalogo-herramientas-testing/).
+- **Velocidad:** [Pruebas lentas](/theory/testing-calidad/problemas/pruebas-lentas/).
+
+## Fuentes
+
+- [JUnit Platform — Running Tests](https://junit.org/junit5/docs/current/user-guide/#running-tests).
+- [pytest — Documentation](https://docs.pytest.org/) y [Vitest — Guide](https://vitest.dev/guide/).

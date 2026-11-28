@@ -1,0 +1,105 @@
+---
+sidebar_custom_props:
+  quality_attribute: escalabilidad
+  design_kind: tecnica
+slug: /diseno-arquitectura/tecnicas/escalabilidad/escalado-vertical
+title: "Escalado vertical"
+description: "Dar más capacidad a una máquina (CPU, memoria, disco) para que atienda más carga sin cambiar la arquitectura."
+sidebar_position: 2
+learning_id: design-tecnicas-escalabilidad-escalado-vertical
+learning_type: técnica
+---
+
+import {briefBank} from './escalado-vertical-questions';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="técnica" />
+
+<KnowledgeBlock kind="summary" title="Escalado vertical en 30 segundos">
+
+- **Escalar verticalmente** es usar una máquina más grande.
+- Es la opción **más simple**: no cambia el código ni la arquitectura.
+- Tiene un **techo** (la máquina más grande disponible), su costo crece más que su capacidad y no aporta redundancia.
+
+</KnowledgeBlock>
+
+## El problema
+
+La base de datos de la plataforma está al 90 % de CPU en las semanas de inscripción. El equipo discute particionar los datos en varias bases, un proyecto de meses. Mientras tanto, pasar de 8 a 16 núcleos toma diez minutos de mantenimiento y resuelve el problema para los próximos dos años.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Escalado vertical">
+El **escalado vertical** (*scale up*) aumenta la capacidad de un único nodo: más CPU, más memoria, discos más rápidos. Se opone al [escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/) (*scale out*), que agrega más nodos.
+</KnowledgeBlock>
+
+```mermaid
+flowchart LR
+  A["BD · 8 vCPU · 32 GB"] -->|escalar| B["BD · 16 vCPU · 128 GB"]
+```
+
+Cuándo es la mejor opción:
+
+- **Componentes difíciles de distribuir**, como una base relacional con escrituras. Escalar verticalmente evita los problemas de [consistencia distribuida](/theory/diseno-arquitectura/datos-consistencia/consistencia-distribuida/cap-pacelc/).
+- **Como primera respuesta**: es rápido y reversible en la nube. Compra tiempo para decidir con calma.
+- **Cuando la carga cabe holgadamente** en una máquina grande; las máquinas actuales son enormes (cientos de núcleos, terabytes de memoria).
+
+Sus límites:
+
+- **Techo**: llega un punto en que no hay máquina más grande.
+- **Costo no lineal**: las máquinas más grandes suelen costar más por unidad de capacidad.
+- **Sin redundancia**: una máquina grande sigue siendo un punto único de fallo; se combina con [activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/).
+- **Interrupción**: cambiar de tamaño suele exigir un reinicio.
+- **No siempre escala**: si el cuello es un bloqueo o un único hilo, más núcleos no ayudan.
+
+
+
+## Antes de escalar
+
+Escalar verticalmente es barato de probar, pero conviene confirmar que el recurso que se agranda es el que limita:
+
+| Si el límite es… | Escalar verticalmente… |
+|---|---|
+| CPU sostenida alta en todos los núcleos | Ayuda. |
+| Memoria (la base lee de disco porque los datos no caben en caché) | Ayuda mucho. |
+| Un solo núcleo al 100 % y el resto ociosos | No ayuda: es un cuello de un hilo. |
+| Bloqueos entre transacciones | No ayuda. |
+| Una consulta sin índice | Ayuda poco y caro: mejor [el índice](/theory/diseno-arquitectura/tecnicas/rendimiento/optimizacion-consultas-indices/). |
+
+## ¿Vertical u horizontal?
+
+| Vertical si… | Horizontal si… |
+|---|---|
+| El componente tiene estado difícil de repartir. | El componente es sin estado. |
+| Necesitas una solución rápida. | Necesitas redundancia además de capacidad. |
+| La carga cabe en una máquina con margen. | La carga crecerá más allá de cualquier máquina. |
+
+## Errores comunes
+
+- **Descartarlo por «no ser escalable»** cuando resolvería el problema por años.
+- **Escalar sin saber qué recurso limita.**
+- **Olvidar la redundancia**: una máquina grande y única.
+- **Usarlo para tapar ineficiencias** que un índice resolvería.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Escalado vertical">
+Ganamos **capacidad sin complejidad** arquitectónica. Pagamos con un techo, costo creciente y la ausencia de redundancia.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Alternativa:** [escalado horizontal](/theory/diseno-arquitectura/tecnicas/escalabilidad/escalado-horizontal/).
+- **Se decide con:** [planificación de capacidad](/theory/diseno-arquitectura/tecnicas/escalabilidad/planificacion-capacidad/).
+- **Combinar con:** [activo/pasivo](/theory/diseno-arquitectura/patrones/disponibilidad/activo-pasivo/).
+- **Atributo:** [escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, capítulo 1.
+- [AWS — Performance Efficiency Pillar](https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/welcome.html).

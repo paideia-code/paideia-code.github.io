@@ -1,0 +1,106 @@
+---
+sidebar_custom_props:
+  design_kind: patron
+  quality_attribute: mantenibilidad
+title: "Iterator"
+description: "Recorrer los elementos de una colección sin conocer cómo está guardada por dentro."
+sidebar_position: 7
+slug: /diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/iterator
+learning_id: design-patrones-mantenibilidad-iterator
+learning_type: patrón
+---
+
+import {briefBank} from './iterator-questions';
+import {iteratorExample} from '@site/src/data/examples/gof';
+
+<ContentMeta area="Diseño y arquitectura" level="básico" type="patrón" topics={['De comportamiento']} />
+
+<KnowledgeBlock kind="summary" title="Iterator en 30 segundos">
+
+- El cliente necesita recorrer elementos sin saber si están en una lista, un árbol o páginas de una API.
+- Un iterador ofrece «dame el siguiente» y oculta la estructura interna.
+- Los lenguajes modernos lo traen incorporado: `for…of`, `Iterable`, generadores.
+
+</KnowledgeBlock>
+
+## El problema
+
+El informe de progreso recorre todas las lecciones de un curso. Pero el curso es un árbol de módulos y submódulos, y la lista de estudiantes viene paginada desde la base de datos en bloques de 100.
+
+Si cada informe conoce la forma interna de los datos (recursión sobre módulos, bucle de páginas con `offset`), cambiar esa forma rompe todos los informes.
+
+## La idea
+
+<KnowledgeBlock kind="concept" title="Iterator">
+**Iterator** proporciona una forma de acceder secuencialmente a los elementos de un agregado sin exponer su representación interna. El recorrido vive en un objeto separado que sabe avanzar y detectar el final.
+</KnowledgeBlock>
+
+```mermaid
+classDiagram
+  class Iterable~T~ {
+    <<interface>>
+    +iterator() Iterator~T~
+  }
+  class Iterator~T~ {
+    <<interface>>
+    +hasNext() boolean
+    +next() T
+  }
+  class Curso
+  class IteradorLecciones
+  Iterable <|.. Curso
+  Iterator <|.. IteradorLecciones
+  Curso ..> IteradorLecciones : crea
+```
+
+El curso decide cómo recorrerse (en profundidad, en el orden de la tabla de contenidos) y entrega lecciones de una en una. El informe solo escribe un bucle. Los generadores (`function*` en TypeScript) y los iteradores de Java permiten escribir ese recorrido de forma natural y perezosa: los elementos se producen a medida que se piden.
+
+## En código
+
+
+
+<CodeLanguages
+  title="Recorrer un árbol o una API paginada como si fuera una lista"
+  java={iteratorExample.java}
+  typescript={iteratorExample.typescript}
+/>
+
+La versión en Java construye una lista completa para simplificar. Para cursos muy grandes conviene un iterador perezoso que mantenga una pila de módulos pendientes. El generador asíncrono de TypeScript muestra el beneficio principal: el bucle no sabe que hay páginas ni cuántas.
+
+## Cuándo usarlo y cuándo no
+
+| Úsalo cuando… | Evítalo cuando… |
+|---|---|
+| Quieres ocultar cómo está guardada o de dónde viene una colección. | Recorres una lista simple y el lenguaje ya te da `for…of`: no inventes un iterador. |
+| Necesitas varios recorridos distintos sobre la misma estructura. | Necesitas acceso aleatorio por índice, no secuencial. |
+| Los datos son grandes o remotos y deben producirse bajo demanda. | El recorrido debe reaccionar a cambios mientras ocurre (eso requiere otras garantías). |
+
+## Errores comunes
+
+- **Modificar la colección mientras se recorre**, lo que en Java lanza `ConcurrentModificationException` o produce resultados inconsistentes.
+- **Iteradores que cargan todo en memoria** cuando la idea era producir bajo demanda.
+- **Exponer la estructura interna** junto al iterador, de modo que los clientes la usen igual.
+
+## Qué ganas y qué pagas
+
+<KnowledgeBlock kind="decision" title="Compromisos de Iterator">
+Ganamos **encapsulamiento** de la estructura y recorridos uniformes. Pagamos poco hoy, porque los lenguajes lo soportan de forma nativa; el coste aparece en iteradores con estado complejo o perezosos, que son más difíciles de depurar.
+</KnowledgeBlock>
+
+## Relaciones {#atributos-relacionados}
+
+- **Se usa con:** [Composite](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/estructurales/composite/) para recorrer árboles.
+- **Alternativa:** [Visitor](/theory/diseno-arquitectura/patrones/mantenibilidad/gof/comportamiento/visitor/), cuando además de recorrer hay que aplicar operaciones distintas según el tipo de elemento.
+- **Principio que aplica:** [Encapsulamiento](/theory/diseno-arquitectura/principios/mantenibilidad/encapsulamiento/).
+
+## Practica
+
+<div id="practica-y-quizzes">
+  <QuizWorkbench bank={briefBank} />
+</div>
+
+## Fuentes
+
+- Gamma, Helm, Johnson y Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*, Addison-Wesley, 1994. [Ficha de la obra](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610).
+- [MDN — Iteradores y generadores](https://developer.mozilla.org/es/docs/Web/JavaScript/Guide/Iterators_and_generators).
+- [Java — Iterable](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Iterable.html).

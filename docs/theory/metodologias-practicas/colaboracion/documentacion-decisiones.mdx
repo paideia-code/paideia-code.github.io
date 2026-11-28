@@ -1,11 +1,71 @@
 ---
-title: Documentación de decisiones
+title: "Documentación de decisiones"
 description: Registro del contexto, decisión y consecuencias de una elección.
 sidebar_position: 4
 ---
-<UnderConstruction />
 
-# Documentación de decisiones
+<ContentMeta area="Metodologías y prácticas" level="básico" type="concepto" />
 
-Registrar decisiones preserva contexto y permite revisar sus consecuencias sin reconstruir la historia.
+<KnowledgeBlock kind="summary" title="Documentación de decisiones en 30 segundos">
 
+- Documentar una decisión es registrar su **contexto**, la **decisión** tomada, las **alternativas** consideradas y sus **consecuencias**.
+- Evita repetir discusiones y explica a quien llega después **por qué** el sistema es como es.
+- El formato más extendido para decisiones técnicas es el **ADR** (Architecture Decision Record): breve, inmutable y versionado junto al código.
+
+</KnowledgeBlock>
+
+## Qué es
+
+<KnowledgeBlock kind="concept" title="Documentación de decisiones">
+
+La **documentación de decisiones** es la práctica de dejar constancia escrita y localizable de las elecciones relevantes de un equipo, con la información necesaria para entenderlas y revisarlas en el futuro.
+
+</KnowledgeBlock>
+
+## Plantilla breve
+
+```markdown
+# 0012. Usar PostgreSQL para el servicio de inscripciones
+
+Estado: aceptada (2026-02-10)
+
+## Contexto
+Necesitamos transacciones sobre cupos e inscripciones y consultas por rango de fechas.
+
+## Decisión
+Usaremos PostgreSQL gestionado con réplica de lectura.
+
+## Alternativas
+- DynamoDB: escala mejor, pero exige rediseñar los accesos y complica las transacciones.
+- MongoDB: esquema flexible que no necesitamos.
+
+## Consecuencias
++ Restricciones de integridad en la base de datos.
+- Escalar escrituras más allá de un nodo requerirá particionado.
+```
+
+Una decisión no se edita al cambiar: se escribe un ADR nuevo que la **sustituye** y se enlazan.
+
+## Ejemplo
+
+<KnowledgeBlock kind="example" title="«¿Por qué usamos esto?»">
+
+Un año después, una persona nueva propone cambiar a DynamoDB «porque escala más». El ADR muestra que se consideró, por qué se descartó y qué condición haría cambiar la decisión (más de 5 000 escrituras por segundo). La conversación dura 10 minutos en lugar de una semana.
+
+</KnowledgeBlock>
+
+## Errores comunes
+
+- Documentar solo la decisión, sin contexto ni alternativas.
+- Documentos largos que nadie actualiza ni lee.
+- Guardar las decisiones fuera del repositorio, donde nadie las encuentra.
+
+## Relaciones
+
+- **En profundidad:** [ADR](/theory/diseno-arquitectura/arquitectura/decisiones/adr/).
+- **Vistas de arquitectura:** [Vistas y documentación](/theory/diseno-arquitectura/arquitectura/decisiones/vistas-documentacion/).
+
+## Fuentes
+
+- Michael Nygard, [«Documenting Architecture Decisions»](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions), 2011.
+- [ADR GitHub organization](https://adr.github.io/).
