@@ -1,17 +1,21 @@
 ---
 title: Observabilidad
-description: Visión general de la observabilidad.
-sidebar_position: 1
+description: "Métricas, trazas y logs con OpenTelemetry y el stack LGTM: flujo de telemetría, dashboards provisionados y alerta del circuit breaker."
+sidebar_position: 5
 ---
 
 # Observabilidad
 
-<UnderConstruction />
+<ContentMeta area="POCs" type="referencia" topics={['OpenTelemetry', 'Prometheus', 'Tempo', 'Loki', 'Grafana']} />
 
-Este documento describe la observabilidad que está implementada actualmente en el
-POC `paideia-poc-microservices-spring`. La configuración está repartida entre
-`docker/compose.yml`, `docker/prometheus/prometheus.yml`, el repositorio de
-configuración de Spring Cloud y los `pom.xml` de los servicios.
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- **Métricas:** Micrometer las expone en `/actuator/prometheus` y Prometheus las recoge cada 5 s.
+- **Trazas y logs:** salen por OTLP/HTTP hacia el OpenTelemetry Collector, que los entrega a Tempo y Loki.
+- **Correlación:** cada log lleva `traceId` y `spanId`, y el gateway devuelve `X-Trace-Id` en la respuesta.
+- Todo se consulta en **Grafana**, con tres dashboards y una alerta provisionados desde el repositorio.
+
+</KnowledgeBlock>
 
 ## Diagrama
 
@@ -21,44 +25,41 @@ configuración de Spring Cloud y los `pom.xml` de los servicios.
   src="https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&highlight=0000ff&layers=1&nav=1&title=paideia-poc-microservices-spring%20-%20Observabilidad&dark=auto#Uhttps%3A%2F%2Fdrive.google.com%2Fuc%3Fid%3D1UN0_h1osU4rXEKXGXWQylgQhK6rcrOvh%26export%3Ddownload"
 ></iframe>
 
-## Arquitectura y flujo de telemetría
+## Flujo de telemetría
 
-El POC concentra el stack en un único contenedor:
+```mermaid
+flowchart LR
+    subgraph apps["Gateway y servicios Spring Boot"]
+        M["Micrometer<br/>/actuator/prometheus"]
+        T["OpenTelemetry<br/>trazas"]
+        L["OpenTelemetryAppender<br/>logs"]
+    end
 
-```text
-Servicios Spring Boot
-  ├─ métricas Micrometer/Prometheus ──(scrape cada 5 s)──> Prometheus
-  ├─ trazas OTLP/HTTP :4318/v1/traces ───────────────────> OpenTelemetry Collector
-  └─ logs OTLP/HTTP :4318/v1/logs ───────────────────────> OpenTelemetry Collector
+    subgraph lgtm["Contenedor otel-lgtm"]
+        COL["OTel Collector<br/>:4318 HTTP · :4317 gRPC"]
+        PROM[("Prometheus :9090")]
+        TEMPO[("Tempo")]
+        LOKI[("Loki")]
+        GRAF["Grafana :3000"]
+    end
 
-OpenTelemetry Collector ──> Tempo (trazas)
-                         ──> Loki (logs)
-Prometheus, Tempo y Loki ──> Grafana
+    PROM -->|"scrape cada 5 s"| M
+    T -->|"OTLP/HTTP /v1/traces"| COL
+    L -->|"OTLP/HTTP /v1/logs"| COL
+    COL --> TEMPO
+    COL --> LOKI
+    PROM --> GRAF
+    TEMPO --> GRAF
+    LOKI --> GRAF
 ```
 
-La imagen configurada es `grafana/otel-lgtm:0.33.0`. Esta imagen reúne el
-OpenTelemetry Collector, Prometheus, Tempo, Loki y Grafana en un solo
-contenedor; no hay servicios Docker separados para cada backend. En el POC,
-Grafana tiene configuradas las fuentes de datos `prometheus` y `loki` que usan
-los dashboards provisionados. El flujo de trazas llega al backend Tempo
-incluido en la imagen.
-
-Aunque la imagen también puede incluir componentes adicionales del stack LGTM,
-el POC no configura perfiles ni los documenta como una señal activa: el alcance
-actual es métricas, trazas y logs.
+La imagen `grafana/otel-lgtm:0.33.0` reúne el Collector, Prometheus, Tempo, Loki y Grafana en **un único contenedor**. Es ideal para un laboratorio: un solo servicio que levantar y fuentes de datos ya conectadas. No es un despliegue de producción (ver [límites](#límites-y-alcance-actual)).
 
 ## Métricas
 
-El gateway y los seis servicios de negocio incluyen:
+El gateway y los seis servicios de negocio incluyen `spring-boot-starter-actuator` y `micrometer-registry-prometheus`. La configuración compartida expone `health`, `info`, `metrics` y `prometheus`, y desactiva explícitamente la exportación de métricas por OTLP: las métricas se recogen por *pull*, no se empujan.
 
-- `spring-boot-starter-actuator`.
-- `micrometer-registry-prometheus`.
-- Exposición de los endpoints `health`, `info`, `metrics` y `prometheus`,
-  mediante la configuración central de `platform/config-repo/application.yml`.
-
-Prometheus usa el archivo montado desde
-`docker/prometheus/prometheus.yml`, con `scrape_interval: 5s`. Cada job hace
-scrape de `/actuator/prometheus` contra el puerto publicado del proceso:
+`docker/prometheus/prometheus.yml` declara un job por aplicación con `scrape_interval: 5s`:
 
 | Job | Objetivo |
 | --- | --- |
@@ -70,54 +71,68 @@ scrape de `/actuator/prometheus` contra el puerto publicado del proceso:
 | `content-service` | `host.docker.internal:8085` |
 | `notification-service` | `host.docker.internal:8086` |
 
-Por tanto, las métricas no se exportan por OTLP: `management.otlp.metrics.export`
-está deshabilitado y Prometheus las recoge mediante pull. Las métricas HTTP
-que utilizan los dashboards son las series Micrometer
-`http_server_requests_seconds_count` y `http_server_requests_seconds_sum`.
+Los objetivos apuntan a los puertos publicados en el host, por lo que funcionan igual en el modo híbrido (aplicaciones con Maven) y en el completo (aplicaciones en contenedores).
+
+Series principales que usan los dashboards:
+
+| Serie | Origen | Uso |
+| --- | --- | --- |
+| `up` | Prometheus | Disponibilidad de cada job. |
+| `http_server_requests_seconds_count` / `_sum` | Micrometer | Tráfico, errores y latencia media del gateway. |
+| `resilience4j_circuitbreaker_state` | Resilience4j | Estado del circuito `courses` (una serie por estado). |
+| `resilience4j_circuitbreaker_buffered_calls` | Resilience4j | Llamadas exitosas y fallidas en la ventana. |
+| `resilience4j_circuitbreaker_failure_rate` | Resilience4j | Porcentaje de fallos de la ventana. |
+| `resilience4j_circuitbreaker_not_permitted_calls_total` | Resilience4j | Llamadas rechazadas con el circuito abierto. |
 
 ## Trazas
 
-Los módulos incluyen `spring-boot-starter-opentelemetry`. La configuración
-central establece:
+Todos los módulos incluyen `spring-boot-starter-opentelemetry`. La configuración compartida establece:
 
-- endpoint OTLP/HTTP: `${OTEL_TRACES_ENDPOINT}`;
-- valor usado en Docker: `http://otel-lgtm:4318/v1/traces`;
-- probabilidad de muestreo: `1.0`.
+- endpoint OTLP/HTTP `${OTEL_TRACES_ENDPOINT}` (en Docker, `http://otel-lgtm:4318/v1/traces`);
+- probabilidad de muestreo `1.0`: se registran **todas** las peticiones, algo razonable en local y caro en producción.
 
-El contenedor `otel-lgtm` publica también `4317` (OTLP/gRPC), pero los servicios
-del compose están configurados explícitamente para enviar trazas por HTTP en
-`4318`. La imagen recibe las trazas mediante el Collector y las almacena en
-Tempo para su consulta desde Grafana.
+El contexto de traza se propaga en las llamadas HTTP entre servicios y también a través de Kafka (`observation-enabled: true` en el `KafkaTemplate` y en el listener). Así, una inscripción puede seguirse desde el gateway hasta el envío del correo, incluidos los reintentos hacia Course.
+
+`TraceIdResponseFilter` añade la cabecera `X-Trace-Id` a cada respuesta del gateway. Con ese valor se busca la traza directamente en Grafana → *Explore* → Tempo.
 
 ## Logs y correlación
 
-La configuración central declara exportación OTLP/HTTP de logs hacia
-`${OTEL_LOGS_ENDPOINT}`, con el valor Docker
-`http://otel-lgtm:4318/v1/logs` y un `schedule-delay` de `1s`.
+Los servicios de negocio tienen un `logback-spring.xml` que mantiene la salida por consola y añade `OpenTelemetryAppender`. La configuración compartida exporta los logs por OTLP/HTTP hacia `${OTEL_LOGS_ENDPOINT}` con un `schedule-delay` de 1 s, y el patrón incorpora `[traceId=…,spanId=…]` en cada línea.
 
-Los seis servicios de negocio (`course`, `enrollment`, `payment`, `user`,
-`content` y `notification`) tienen además un `logback-spring.xml` que conserva
-la salida a consola y añade `OpenTelemetryAppender`. En `user-service` se ve
-explícitamente la instalación del appender con el bean `OpenTelemetry` durante
-el arranque. El patrón de logging añade `traceId` y `spanId` a los mensajes.
+El gateway incluye el starter de OpenTelemetry y recibe la configuración común, pero no tiene ese `logback-spring.xml`: no debe suponerse que su exportación de logs es idéntica a la de los servicios.
 
-El `api-gateway` sí incluye el starter de OpenTelemetry y recibe la
-configuración central, pero no tiene el `logback-spring.xml` de los servicios
-de negocio. No se debe asumir una configuración de appender idéntica para el
-gateway.
+Los mensajes de negocio usan un formato `clave=valor` con un campo `event=` estable, lo que permite filtrarlos en Loki sin depender del texto libre:
 
-Los logs exportados llegan al Collector y de ahí a Loki. El dashboard
-**Flujo de inscripciones** consulta la fuente `loki`, filtra por
-`service_name`, correlaciona por `trace_id` y muestra eventos que contienen
-`event=`. La consulta incluida actualmente cubre `api-gateway`,
-`course-service`, `enrollment-service`, `payment-service` y
-`notification-service`; `user-service` y `content-service` no aparecen en esa
-consulta concreta.
+```text
+event=enrollment.persisted enrollmentId=… courseId=… studentId=… status=ENROLLED paymentId=…
+event=outbox.published eventId=… enrollmentId=…
+event=notification.duplicate eventId=… enrollmentId=…
+event=cache.get.failed cache=course-by-id key=… cause=…
+```
+
+## Dashboards provisionados
+
+El compose monta `docker/grafana/dashboards` y su archivo de provisioning. El proveedor **Paideia Dashboards** carga los JSON en la carpeta **Paideia** y comprueba cambios cada 30 s.
+
+| Dashboard | Fuente | Contenido |
+| --- | --- | --- |
+| **Disponibilidad de servicios** | Prometheus | `up` de cada job. |
+| **Flujo de inscripciones** | Prometheus y Loki | Peticiones por segundo, errores HTTP y latencia promedio del gateway, y logs con `event=` correlacionados por `trace_id`. |
+| **Circuit Breaker · Courses** | Prometheus | Estado actual, llamadas y porcentaje de fallos de la ventana, rechazos acumulados, resultados de la ventana y línea de tiempo de los cambios de estado. |
+
+El panel de logs del flujo consulta `api-gateway`, `course-service`, `enrollment-service`, `payment-service` y `notification-service`; `user-service` y `content-service` no aparecen en esa consulta.
+
+## Alertas
+
+`docker/grafana/alerting/circuit-breaker.yml` provisiona el grupo **Circuit breakers** en la carpeta Paideia:
+
+| Regla | Condición | Evaluación | Etiquetas |
+| --- | --- | --- | --- |
+| **Circuito Courses abierto** | `max(resilience4j_circuitbreaker_state{job="enrollment-service", name="courses", state="open"}) > 0` | Cada 10 s, sin periodo de espera (`for: 0s`) | `severity=warning`, `service=enrollment-service`, `circuit=courses` |
+
+La alerta está enlazada al primer panel del dashboard del circuit breaker. No hay puntos de contacto configurados: la alerta se ve en Grafana, pero no se envía a ningún canal externo.
 
 ## Puertos y URLs útiles
-
-Con `docker/compose.yml` levantado, las URLs publicadas por el stack de
-observabilidad son:
 
 | Uso | URL |
 | --- | --- |
@@ -125,69 +140,22 @@ observabilidad son:
 | Prometheus | `http://localhost:9090` |
 | OTLP/gRPC | `localhost:4317` |
 | OTLP/HTTP | `localhost:4318` |
+| Métricas de una aplicación | `http://localhost:<8080–8086>/actuator/prometheus` |
 
-Tempo y Loki forman parte del contenedor `otel-lgtm`, pero el compose no
-publica sus puertos de consulta (`3200` y `3100`). Se consultan a través de
-Grafana y sus fuentes de datos provisionadas, no como URLs independientes del
-host.
-
-Los endpoints de métricas de cada aplicación están disponibles, cuando el
-servicio correspondiente está arrancado, en:
-
-```text
-http://localhost:<puerto>/actuator/prometheus
-```
-
-con `<puerto>` entre `8080` y `8086` según la tabla de jobs anterior.
-
-## Dashboards provisionados
-
-El compose monta `docker/grafana/dashboards` en el directorio de provisioning
-del contenedor y monta `dashboards-provisioning.yml`. Ese provider se llama
-**Paideia Dashboards**, usa la carpeta **Paideia**, comprueba cambios cada 30
-segundos y carga los JSON desde el volumen montado.
-
-Actualmente se provisionan:
-
-- **Disponibilidad de servicios**: consulta Prometheus con `up`.
-- **Flujo de inscripciones**: usa Prometheus para peticiones por segundo,
-  errores HTTP y latencia media del `api-gateway`, y Loki para logs
-  correlacionados por `trace_id`.
-
-Los dashboards dependen de los nombres de jobs y de las fuentes de datos
-presentes en los JSON (`prometheus` y `loki`); no constituyen una cobertura
-automática de todos los endpoints de negocio.
-
-## Cómo levantarlo
-
-Desde la raíz del POC:
-
-```powershell
-# Solo infraestructura, incluyendo observabilidad (modo Docker + Maven)
-docker compose -f docker/compose.yml up -d postgres mongo otel-lgtm keycloak
-
-# O todo el sistema en contenedores
-docker compose -f docker/compose.yml --profile platform --profile apps up -d
-```
-
-En el modo Docker + Maven, los servicios deben iniciarse después en terminales
-separadas con los comandos `spring-boot:run` indicados en el README del POC.
-Cuando estén disponibles, abrir `http://localhost:3000` para consultar
-Grafana y los dashboards de la carpeta **Paideia**.
+Tempo y Loki forman parte del contenedor, pero el compose no publica sus puertos de consulta: se acceden a través de Grafana.
 
 ## Límites y alcance actual
 
-- Es un stack local de desarrollo/demostración: toda la observabilidad vive en
-  un único contenedor con un volumen `otel_lgtm_data`.
-- Solo Prometheus hace scraping explícito, y solo contra los siete targets
-  definidos en `prometheus.yml`; no hay discovery dinámico de targets.
-- La configuración central exporta trazas y logs por OTLP/HTTP, pero el compose
-  no declara autenticación, TLS, retención ni alta disponibilidad.
-- Los dashboards existentes son parciales: están centrados en disponibilidad,
-  tráfico/errores/latencia del gateway y logs del flujo de inscripciones.
-- No hay en esta configuración alertas, reglas de recording, SLOs, perfiles,
-  métricas de infraestructura de Docker ni instrumentación de bases de datos
-  como señales independientes.
-- Los nombres de servicios, jobs y datasources están acoplados a los archivos
-  actuales de provisioning; cambiar esos nombres requiere actualizar los
-  dashboards.
+- Toda la observabilidad vive en un único contenedor con un volumen `otel_lgtm_data`, sin alta disponibilidad, autenticación, TLS ni políticas de retención.
+- Prometheus solo conoce los siete objetivos estáticos de `prometheus.yml`; no usa el registro de Eureka para descubrirlos.
+- Solo existe una alerta y no tiene destinos de notificación. Tampoco hay SLO, reglas de *recording* ni métricas de infraestructura (contenedores, bases de datos, Kafka).
+- Los dashboards dependen de los nombres actuales de jobs y fuentes de datos; renombrarlos exige actualizar los JSON.
+
+La ampliación (seguimiento del estado de cada inscripción, reintentos y DLT visibles en Grafana) forma parte de la [hoja de ruta](./limites-y-evolucion).
+
+## Contenido relacionado
+
+- [Observabilidad como atributo de calidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/)
+- [Correlación de operaciones](/theory/diseno-arquitectura/tecnicas/observabilidad/correlacion/)
+- [Instrumentación](/theory/diseno-arquitectura/tecnicas/observabilidad/instrumentacion/)
+- [Señales accionables](/theory/diseno-arquitectura/tecnicas/observabilidad/senales-accionables/)

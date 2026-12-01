@@ -1,0 +1,89 @@
+---
+title: Límites y hoja de ruta
+description: "Qué deja fuera el POC, qué riesgos acepta conscientemente y las etapas planificadas para seguir evolucionándolo."
+sidebar_position: 7
+---
+
+# Límites y hoja de ruta
+
+<ContentMeta area="POCs" type="decisiones" topics={['Consistencia', 'Saga', 'Pruebas', 'Seguridad']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- El POC resuelve bien los **reintentos del cliente** y la **entrega de eventos**, pero no la consistencia entre el pago y la inscripción cuando falla algo en medio.
+- Varias decisiones son deliberadamente simples para un laboratorio local: un solo broker, un solo contenedor de observabilidad, secretos en variables de entorno.
+- La hoja de ruta avanza hacia un **pago asíncrono coordinado por una saga**, más observabilidad del flujo y pruebas de integración.
+
+</KnowledgeBlock>
+
+## Riesgos aceptados
+
+| Área | Situación actual | Riesgo |
+| --- | --- | --- |
+| Consistencia del pago | El pago se hace por HTTP y la inscripción se guarda después, en otra base. | Si Enrollment falla entre ambos pasos queda un pago aprobado sin inscripción. La clave de idempotencia evita el doble cobro, pero no repara el estado. |
+| Idempotencia de Payments | Payments no recibe una clave propia. | Un reintento interno o manual hacia Payments podría duplicar el cobro. |
+| Contenido de la clave de idempotencia | El filtro guarda la respuesta por usuario y clave, sin comparar el cuerpo. | Reutilizar una clave con otro curso devuelve la respuesta original en lugar de un error. El README del repositorio describe esa comprobación como esperada; aún no está en el código. |
+| Respuestas `4xx` guardadas | Un `422` o `409` queda asociado a la clave durante 24 h. | Si la causa se corrige (por ejemplo, el curso se publica), el cliente necesita una clave nueva. |
+| Reprocesamiento del DLT | Los mensajes fallidos se apartan en `enrollment.events.notification.dlt`. | No existe una herramienta para revisarlos y volver a publicarlos. |
+| Outbox | El publicador no limita reintentos por evento y se detiene ante el primer fallo. | Un evento que siempre falla bloquearía a los posteriores. La propiedad `outbox.max-attempts` está declarada pero aún no se usa. |
+| Kafka | Un broker, una partición, factor de replicación 1. | Sin tolerancia a fallos del broker; el orden se garantiza solo por tener una partición. |
+| Descubrimiento | Las llamadas internas usan URL fijas en lugar de Eureka. | No se balancea entre réplicas de Course, Payment o Enrollment. |
+| Seguridad | Token de usuario propagado, sin TLS, credenciales por defecto. | Ver [limitaciones de seguridad](./seguridad#limitaciones-conocidas). |
+| Observabilidad | Un solo contenedor, una alerta sin destinos. | Ver [límites de observabilidad](./observabilidad#límites-y-alcance-actual). |
+
+## Hoja de ruta
+
+El repositorio contiene un plan en siete guías (`docs/plan`). Cada una describe trabajo **futuro**, con sus objetivos de aprendizaje y criterios de verificación:
+
+<LearningPath stages={[
+  {
+    id: 'formato',
+    title: 'Formato y convenciones',
+    description: 'Aplicar el estilo compartido de Paideia (Spotless con Eclipse JDT, EditorConfig y ajustes de VS Code) para que las revisiones muestren solo cambios funcionales.',
+    topics: ['Mantenibilidad'],
+  },
+  {
+    id: 'dlt',
+    title: 'Kafka: reintentos, DLT y reprocesamiento',
+    description: 'Completar la recuperación del flujo actual de notificaciones: reintentos del publicador, inspección del DLT y reprocesamiento seguro.',
+    topics: ['Confiabilidad', 'Observabilidad'],
+  },
+  {
+    id: 'pagos',
+    title: 'Payments asíncrono y contratos',
+    description: 'La inscripción nace PAYMENT_PENDING, el pago se solicita por Kafka y el resultado la completa. Contratos de mensajes versionados.',
+    topics: ['Consistencia eventual', 'Contratos'],
+  },
+  {
+    id: 'saga',
+    title: 'Saga, orquestación y fan-out',
+    description: 'Enrollment orquesta inscripción, pago y devolución como una saga, con compensaciones y tolerancia a resultados tardíos o duplicados.',
+    topics: ['Saga', 'Compensación'],
+  },
+  {
+    id: 'observabilidad',
+    title: 'Observabilidad del flujo y alertas',
+    description: 'Responder desde Grafana qué pasó con una inscripción, dónde está esperando y qué requiere intervención.',
+    topics: ['Observabilidad', 'Alertas'],
+  },
+  {
+    id: 'cache',
+    title: 'Caché del catálogo',
+    description: 'Evolucionar la caché cache-aside de Course con políticas de invalidación y métricas de aciertos.',
+    topics: ['Rendimiento'],
+  },
+  {
+    id: 'pruebas',
+    title: 'Pruebas de integración, Cucumber y cierre',
+    description: 'Escenarios BDD ejecutables y pruebas con PostgreSQL, Redis y Kafka reales que demuestren que no hay pagos duplicados y que el sistema se recupera de los fallos simulados.',
+    topics: ['Mantenibilidad', 'Confiabilidad'],
+  },
+]} overview />
+
+En paralelo existe un diseño de seguridad basado en [Phantom Token](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/), documentado pero sin implementar.
+
+## Qué llevarse del POC
+
+<KnowledgeBlock kind="decision" title="Cada patrón resuelve una parte del problema">
+Ningún mecanismo del POC es suficiente por sí solo. El timeout hace que el fallo sea visible; el retry lo absorbe si es pasajero; el circuit breaker evita insistir si no lo es; la idempotencia hace seguros los reintentos del cliente; el outbox garantiza que el evento exista; y el consumidor idempotente tolera que llegue dos veces. Lo que todavía falta, coordinar transacciones de varios servicios, es justamente el siguiente paso de la hoja de ruta.
+</KnowledgeBlock>

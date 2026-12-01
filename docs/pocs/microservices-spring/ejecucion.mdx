@@ -1,0 +1,182 @@
+---
+title: Ejecución local
+description: "Prerrequisitos, modos de ejecución full e híbrido, verificación del entorno, colección de Postman y pruebas automatizadas."
+sidebar_position: 6
+---
+
+# Ejecución local
+
+<ContentMeta area="POCs" type="guía" topics={['Docker Compose', 'Maven', 'Postman']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- Dos modos: **full** (todo en Docker) para usar el sistema, e **hybrid** (dependencias en Docker y aplicaciones con Maven) para desarrollarlo y depurarlo.
+- La configuración local vive en `docker/.env`, copiado desde `.env.example`.
+- La colección de Postman cubre todos los endpoints, incluidos los tokens de Keycloak.
+
+</KnowledgeBlock>
+
+## Prerrequisitos
+
+| Requisito | Para qué |
+| --- | --- |
+| Docker con Compose v2 (motor Linux) | Todos los modos. |
+| Bash y `curl` | Scripts y tareas. En Windows, Git Bash instalado en `%ProgramFiles%\Git`. |
+| Java 21 | Solo el modo híbrido. Maven llega con el wrapper `mvnw`. |
+| VS Code | Opcional, para usar las tareas del proyecto. |
+| Postman | Opcional, para recorrer las APIs. |
+
+Puertos que deben estar libres: `3000`, `4317`, `4318`, `6379`, `8080`–`8087`, `8090`, `8761`, `8888`, `9090`, `9092`, `15432` y `27017`.
+
+## Preparar el entorno
+
+Desde la raíz del repositorio:
+
+```bash
+cp docker/.env.example docker/.env
+```
+
+`docker/.env` define puertos, credenciales locales de cada base y el TTL de idempotencia. Compose lo carga automáticamente por estar junto a `compose.yml`; **las terminales de Maven no lo cargan**.
+
+### Correo de notificaciones
+
+`notification-service` envía correos por SMTP de Gmail. Para que funcione:
+
+- `MAIL_USERNAME`: cuenta remitente.
+- `MAIL_PASSWORD`: una [contraseña de aplicación de Google](https://support.google.com/mail/answer/185833?hl=es), que requiere verificación en dos pasos.
+
+En modo full se definen en `docker/.env`; en modo híbrido, en el entorno de la terminal que arranca `notification-service`. Sin estas variables, las inscripciones funcionan pero los eventos terminan en el DLT después de los reintentos.
+
+El **destinatario** es el correo con el que el usuario se registró en Keycloak.
+
+## Elegir un modo
+
+| Perfil | En Docker Compose | Con Maven |
+| --- | --- | --- |
+| `hybrid` | PostgreSQL, MongoDB, Redis, observabilidad, Keycloak, Kafka y Kafka UI | Plataforma y los seis servicios |
+| `full` | Todo el sistema | — |
+
+Sin perfil, `docker compose up` no levanta nada: hay que activar exactamente uno.
+
+### Opción 1: todo en Docker
+
+```bash
+# Construir y levantar
+docker compose -f docker/compose.yml --profile full up -d --build
+
+# Estado y logs
+docker compose -f docker/compose.yml --profile full ps
+docker compose -f docker/compose.yml --profile full logs -f
+
+# Detener conservando los datos
+docker compose -f docker/compose.yml --profile full down
+```
+
+Las imágenes se construyen con un `Dockerfile` multietapa compartido: compila el módulo indicado por `MODULE` con Maven (con una caché de dependencias reutilizable entre imágenes) y lo ejecuta sobre un JRE 21. Si una descarga de Maven falla, basta con repetir el comando.
+
+### Opción 2: Docker + Maven
+
+```bash
+docker compose -f docker/compose.yml --profile hybrid up -d
+```
+
+Luego, cada aplicación en su propia terminal y en este orden. Hay que esperar a que Config Server y Eureka estén listos antes de seguir:
+
+```bash
+bash ./mvnw spring-boot:run -pl platform/config-server
+bash ./mvnw spring-boot:run -pl platform/discovery
+bash ./mvnw spring-boot:run -pl platform/api-gateway
+bash ./mvnw spring-boot:run -pl services/course-service
+bash ./mvnw spring-boot:run -pl services/payment-service
+bash ./mvnw spring-boot:run -pl services/user-service
+bash ./mvnw spring-boot:run -pl services/notification-service
+bash ./mvnw spring-boot:run -pl services/enrollment-service
+bash ./mvnw spring-boot:run -pl services/content-service
+```
+
+El orden refleja las dependencias: todos necesitan la configuración y el registro; Enrollment llama a Course y Payment; Content llama a Enrollment.
+
+### Opción 3: tareas de VS Code
+
+Abre la raíz del POC, pulsa **Ctrl+P**, escribe `task ` (con espacio) y elige:
+
+| Tarea | Acción |
+| --- | --- |
+| `Entorno: up full (todo en docker)` | Levanta todo en Docker. |
+| `Entorno: up hybrid (docker + maven)` | Levanta las dependencias y arranca las aplicaciones con Maven. |
+| `Entorno: down full (todo en docker)` | Baja los contenedores del modo full. |
+| `Entorno: down hybrid (docker + maven)` | Detiene las aplicaciones Java y baja sus dependencias. |
+
+## Verificar que todo funciona
+
+| Recurso | Dirección | Qué comprobar |
+| --- | --- | --- |
+| API Gateway | `http://localhost:8080/actuator/health` | `UP` |
+| Catálogo público | `http://localhost:8080/courses` | Los cinco cursos de ejemplo |
+| Eureka | `http://localhost:8761` | Gateway y seis servicios registrados |
+| Keycloak | `http://localhost:8090` | Realm `paideia` |
+| Configuración OIDC | `http://localhost:8090/realms/paideia/.well-known/openid-configuration` | Documento JSON del realm |
+| Grafana | `http://localhost:3000` | Carpeta **Paideia** con tres dashboards |
+| Prometheus | `http://localhost:9090/targets` | Siete objetivos en `UP` |
+| Kafka UI | `http://localhost:8087` | Tópico `enrollment.events` |
+
+Para validar el compose sin iniciar contenedores:
+
+```bash
+docker compose -f docker/compose.yml --profile hybrid config --quiet
+docker compose -f docker/compose.yml --profile full config --quiet
+```
+
+## Recorrer las APIs con Postman
+
+Importa `postman/paideia-poc-microservices-spring.postman_collection.json` y el entorno de `postman/globals`. La colección está organizada por servicio:
+
+| Carpeta | Contenido |
+| --- | --- |
+| **Auth** | Tokens de estudiantes y administradores, refresh token, alta de usuarios y cambio de contraseña mediante la API de administración de Keycloak. |
+| **API Gateway** · **Health Checks** | Salud, métricas y rutas registradas. |
+| **Course Service** | Catálogo, detalle y alta de cursos. |
+| **Enrollment Service** | Inscripción (con `Idempotency-Key` y `X-Payment-Simulation`), detalle, inscripciones propias y verificación de acceso. |
+| **Payment**, **User**, **Content**, **Notification** | El resto de los endpoints de cada servicio. |
+
+Para `POST /enrollments`, define la variable `enrollment_idempotency_key` con un UUID. Mantenla al **reintentar** la misma operación y cámbiala para una inscripción **nueva**.
+
+Si prefieres la terminal, un token se obtiene con el flujo de contraseña del cliente público `paideia-api`:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8090/realms/paideia/protocol/openid-connect/token \
+  -d grant_type=password -d client_id=paideia-api \
+  -d username=<usuario> -d password=<contraseña> | jq -r .access_token)
+```
+
+<KnowledgeBlock kind="caution" title="Solo para el laboratorio">
+El flujo de contraseña (*direct access grants*) simplifica las pruebas, pero no es el recomendado para aplicaciones reales; allí se usa *authorization code* con PKCE. Las credenciales por defecto de `.env.example` (`admin/admin`, `postgres/postgres`, …) tampoco deben usarse fuera de una máquina local.
+</KnowledgeBlock>
+
+## Pruebas automatizadas
+
+```bash
+bash ./mvnw test
+```
+
+| Servicio | Pruebas |
+| --- | --- |
+| course-service | Unitarias de `CourseService` y steps de Cucumber para crear y consultar cursos. |
+| enrollment-service | Unitarias de `EnrollmentService`. |
+| payment-service | Unitarias de `PaymentService`. |
+| content-service | Unitarias de `ContentService` y steps de Cucumber para crear contenidos y acceder a contenido comprado. |
+| notification-service | Unitarias de `NotificationService` y de `EnrollmentEventConsumer` (duplicados y contratos inválidos). |
+
+Las pruebas usan repositorios y clientes simulados; no levantan PostgreSQL, Redis ni Kafka. Los *runners* de Cucumber apuntan a una carpeta `features` que todavía no existe en el repositorio, por lo que esos escenarios no se ejecutan aún. Consolidar pruebas de integración y escenarios BDD es la última etapa de la [hoja de ruta](./limites-y-evolucion).
+
+## Problemas frecuentes
+
+| Síntoma | Causa probable | Solución |
+| --- | --- | --- |
+| Un servicio no arranca: *Could not locate PropertySource* | Config Server aún no está listo | Esperar a Config Server y reiniciar el servicio. |
+| `503` en el gateway justo después de arrancar | El servicio todavía no aparece en Eureka | Esperar unos segundos a que se registre. |
+| `401` con un token recién emitido | Token expirado (1 h) o emitido por otra URL de Keycloak | Pedir un token nuevo a `localhost:8090`. |
+| `429` en `/enrollments` | Más de 5 inscripciones en 10 s | Esperar a que se rellene el bucket. |
+| `409` al reintentar una inscripción | La clave de idempotencia sigue en curso o con resultado incierto | Consultar `GET /enrollments/me` antes de usar una clave nueva. |
+| No llega el correo | Faltan `MAIL_USERNAME`/`MAIL_PASSWORD` o el usuario no tiene correo | Revisar el DLT en Kafka UI y los logs `event=notification.email.failed`. |
+| En modo híbrido no conecta a Redis o PostgreSQL | La terminal de Maven no carga `docker/.env` | Exportar las variables (`REDIS_PORT`, credenciales) en esa terminal. |

@@ -1,8 +1,9 @@
 ---
 title: Microservices Spring
+sidebar_label: Visión general
 sidebar_position: 0
 hide_title: true
-description: "Prueba de concepto de un sistema de microservicios con Spring."
+description: "Laboratorio local de microservicios con Spring Boot y Spring Cloud para estudiar atributos de calidad sobre una plataforma de cursos online."
 ---
 
 import SectionHero from '@site/src/components/SectionHero';
@@ -10,15 +11,182 @@ import SectionHero from '@site/src/components/SectionHero';
 <SectionHero
   eyebrow="POCS / PAIDEIA CODE"
   title="Microservices Spring"
-  description="Prueba de concepto de un sistema de microservicios con Spring."
+  description="Laboratorio local de microservicios con Spring Boot y Spring Cloud para estudiar atributos de calidad sobre una plataforma de cursos online."
 />
 
-<UnderConstruction />
+<ContentMeta area="POCs" level="intermedio" type="prueba de concepto" topics={['Microservicios', 'Spring Cloud', 'Resiliencia', 'Mensajería']} />
 
 <RepositoryLink href="https://github.com/paideia-code/paideia-poc-microservices-spring" />
 
-`paideia-poc-microservices-spring` es una prueba de concepto sobre microservicios con Spring.
+<KnowledgeBlock kind="summary" title="El POC en 30 segundos">
 
-Consulta el repositorio para ver el código:
+- Una **plataforma de cursos online** dividida en **seis servicios de negocio** (cursos, inscripciones, pagos, usuarios, contenidos y notificaciones) y **tres servicios de plataforma** (API Gateway, Eureka y Config Server).
+- Cada servicio es **dueño de sus datos**: cinco bases PostgreSQL independientes y una base MongoDB. Redis se usa para idempotencia, rate limiting y caché.
+- La inscripción combina **llamadas síncronas protegidas** (timeouts, retry, circuit breaker y bulkhead) con **eventos asíncronos** publicados en Kafka mediante un *transactional outbox*.
+- La identidad la emite **Keycloak**; cada servicio valida el JWT y autoriza por rol. La telemetría (métricas, trazas y logs) llega a Grafana a través de OpenTelemetry.
 
-## Contenido
+</KnowledgeBlock>
+
+## Qué busca demostrar
+
+El POC no pretende ser un producto. Es un **laboratorio reproducible** donde cada decisión técnica se puede observar, romper a propósito y medir. El dominio de cursos es intencionalmente pequeño para que la atención esté en los atributos de calidad:
+
+| Atributo de calidad | Cómo se trabaja en el POC |
+| --- | --- |
+| [Resiliencia](/theory/diseno-arquitectura/atributos-calidad/resiliencia/) | Timeouts, reintentos, circuit breaker y bulkhead en la llamada a Courses; reintentos y DLT en el consumidor de Kafka. |
+| [Confiabilidad](/theory/diseno-arquitectura/atributos-calidad/confiabilidad/) | `Idempotency-Key` en `POST /enrollments`, *transactional outbox* y consumidor idempotente. |
+| [Seguridad](/theory/diseno-arquitectura/atributos-calidad/seguridad/) | OAuth2/OIDC con Keycloak, validación de JWT en cada servicio, control de acceso por rol y por compra. |
+| [Rendimiento](/theory/diseno-arquitectura/atributos-calidad/rendimiento/) | Caché *cache-aside* en Redis, simulación de latencia y presupuestos de espera explícitos. |
+| [Disponibilidad](/theory/diseno-arquitectura/atributos-calidad/disponibilidad/) | Rate limiting distribuido en el gateway y degradación controlada cuando Redis o una dependencia fallan. |
+| [Observabilidad](/theory/diseno-arquitectura/atributos-calidad/observabilidad/) | Métricas en Prometheus, trazas en Tempo, logs correlacionados en Loki, dashboards y una alerta en Grafana. |
+
+## Arquitectura de un vistazo
+
+```mermaid
+flowchart TB
+    Client(["Cliente · Postman"])
+    KC["Keycloak<br/>identidad"]
+
+    subgraph plat["Plataforma Spring Cloud"]
+        direction LR
+        GW["API Gateway :8080"]
+        EUR["Eureka :8761"]
+        CFG["Config Server :8888"]
+    end
+
+    subgraph svc["Servicios de negocio"]
+        direction LR
+        Course["course"]
+        Enrollment["enrollment"]
+        Payment["payment"]
+        User["user"]
+        Content["content"]
+        Notification["notification"]
+    end
+
+    subgraph data["Datos, mensajería y telemetría"]
+        direction LR
+        PG[("PostgreSQL<br/>una base por servicio")]
+        MDB[("MongoDB")]
+        REDIS[("Redis")]
+        KF[["Kafka"]]
+        GRF["Grafana · LGTM"]
+    end
+
+    Client -->|login| KC
+    Client -->|Bearer JWT| GW
+    GW --> svc
+    svc --> data
+
+    classDef platform fill:#e8f1ff,stroke:#356ae6,color:#1e3a8a
+    classDef business fill:#e8f8ed,stroke:#2f855a,color:#14532d
+    classDef infra fill:#fff4d6,stroke:#b7791f,color:#78350f
+    classDef security fill:#f5e8ff,stroke:#805ad5,color:#4c1d95
+    class GW,EUR,CFG platform
+    class Course,Enrollment,Payment,User,Content,Notification business
+    class PG,MDB,REDIS,KF,GRF infra
+    class KC security
+```
+
+Las colaboraciones concretas entre servicios (HTTP entre Enrollment, Course, Payment y Content; eventos de Enrollment a Notification por Kafka) se describen en [Comunicación entre servicios](./arquitectura#comunicación-entre-servicios).
+
+## Recorrido por la documentación
+
+<ContentCards items={[
+  {
+    title: 'Arquitectura y servicios',
+    description: 'Plataforma Spring Cloud, responsabilidades de cada servicio, propiedad de los datos, puertos y estilos de comunicación.',
+    href: '/pocs/microservices-spring/arquitectura',
+    type: 'referencia',
+    tags: ['Gateway', 'Eureka', 'Config Server'],
+  },
+  {
+    title: 'Flujo de inscripción',
+    description: 'El caso central de punta a punta: idempotencia, validación del curso, pago, outbox, Kafka y notificación por correo.',
+    href: '/pocs/microservices-spring/flujo-inscripcion',
+    type: 'recorrido',
+    tags: ['Idempotencia', 'Outbox', 'Kafka'],
+  },
+  {
+    title: 'Resiliencia y latencia',
+    description: 'Timeouts, retry, circuit breaker, bulkhead, rate limiting y caché, con los experimentos para provocar cada fallo.',
+    href: '/pocs/microservices-spring/resiliencia',
+    type: 'patrones',
+    tags: ['Resilience4j', 'Bucket4j', 'Redis'],
+  },
+  {
+    title: 'Seguridad y control de acceso',
+    description: 'Keycloak, validación de JWT por servicio, matriz de autorización y acceso a contenidos solo para cursos comprados.',
+    href: '/pocs/microservices-spring/seguridad',
+    type: 'referencia',
+    tags: ['OAuth2', 'JWT', 'Roles'],
+  },
+  {
+    title: 'Observabilidad',
+    description: 'Métricas, trazas y logs con OpenTelemetry y el stack LGTM, dashboards provisionados y alerta del circuit breaker.',
+    href: '/pocs/microservices-spring/observabilidad',
+    type: 'referencia',
+    tags: ['Prometheus', 'Tempo', 'Loki'],
+  },
+  {
+    title: 'Ejecución local',
+    description: 'Prerrequisitos, modos full e híbrido, verificación del entorno, colección de Postman y pruebas.',
+    href: '/pocs/microservices-spring/ejecucion',
+    type: 'guía',
+    tags: ['Docker Compose', 'Maven', 'Postman'],
+  },
+  {
+    title: 'Límites y hoja de ruta',
+    description: 'Qué no resuelve todavía el POC, por qué, y las siguientes etapas planificadas.',
+    href: '/pocs/microservices-spring/limites-y-evolucion',
+    type: 'decisiones',
+    tags: ['Saga', 'Phantom Token', 'Pruebas'],
+  },
+]} />
+
+## Stack
+
+| Componente | Versión o imagen | Uso en el POC |
+| --- | --- | --- |
+| Java | 21 | Lenguaje de todos los módulos. |
+| Spring Boot | 4.0.6 | Base de cada servicio (Web MVC, Data JPA, Security, Actuator). |
+| Spring Cloud | 2025.1.2 | Gateway (Server WebMVC), Eureka, Config Server y LoadBalancer. |
+| Resilience4j | vía Spring Cloud | Retry, circuit breaker y bulkhead en `enrollment-service`. |
+| Bucket4j | vía Spring Cloud Gateway | Rate limiting distribuido sobre Redis. |
+| PostgreSQL | `postgres:17-alpine` | Una base por servicio con migraciones Flyway. |
+| MongoDB | `mongo:8` | Documentos y archivos de `content-service`. |
+| Redis | `redis:7.4-alpine` | Idempotencia, rate limiting y caché del catálogo. |
+| Apache Kafka | `apache/kafka:4.3.1` (KRaft) | Eventos de inscripción y dead letter topic. |
+| Keycloak | `quay.io/keycloak/keycloak:26.7` | Proveedor de identidad (realm `paideia`). |
+| Observabilidad | `grafana/otel-lgtm:0.33.0` | Collector OTel, Prometheus, Tempo, Loki y Grafana. |
+| Cucumber | 7.34.3 | Escenarios BDD en Course y Content. |
+
+## Estructura del repositorio
+
+```text
+paideia-poc-microservices-spring/
+├── platform/
+│   ├── api-gateway/      # Spring Cloud Gateway: rutas, JWT y rate limiting
+│   ├── discovery/        # Eureka Server
+│   ├── config-server/    # Spring Cloud Config (perfil native)
+│   └── config-repo/      # Configuración compartida y por servicio (*.yml)
+├── services/
+│   ├── course-service/        # Catálogo · PostgreSQL + caché Redis
+│   ├── enrollment-service/    # Inscripciones · PostgreSQL + Redis + Kafka
+│   ├── payment-service/       # Pagos simulados · PostgreSQL
+│   ├── user-service/          # Perfiles · PostgreSQL
+│   ├── content-service/       # Material de los cursos · MongoDB
+│   └── notification-service/  # Correos · PostgreSQL + Kafka
+├── docker/               # compose.yml, Dockerfile, Keycloak, Grafana, Prometheus
+├── postman/              # Colección para recorrer las APIs
+└── pom.xml               # Maven multimódulo
+```
+
+Todos los servicios de negocio siguen la misma organización interna por capas: `controller` (y sus DTO), `service`, `model` (entidades y repositorios), `client` para llamadas a otros servicios, `config` y `exception`. Es deliberadamente simple: el foco del POC está en la colaboración entre servicios, no en su arquitectura interna. Para ese otro tema, revisa el POC [Hexagonal Nest](/pocs/hexagonal-nest).
+
+## Contenido relacionado
+
+- [Microservicios](/theory/diseno-arquitectura/arquitectura/arquitectura-sistema/microservicios/): la teoría detrás del estilo y cuándo conviene.
+- [API Gateway y Backend for Frontend](/theory/diseno-arquitectura/arquitectura/api-gateway-bff/): el punto de entrada único.
+- [Event-driven architecture](/theory/diseno-arquitectura/arquitectura/comunicacion-integracion/event-driven/): la base del flujo de notificaciones.
+- [Fallos y resiliencia](/theory/diseno-arquitectura/resiliencia/): los patrones aplicados en la llamada a Courses.

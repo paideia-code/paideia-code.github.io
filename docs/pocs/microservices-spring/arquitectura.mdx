@@ -1,0 +1,185 @@
+---
+title: Arquitectura y servicios
+description: "Piezas del POC, responsabilidades de cada servicio, propiedad de los datos y estilos de comunicación."
+sidebar_position: 1
+---
+
+# Arquitectura y servicios
+
+<ContentMeta area="POCs" type="referencia" topics={['Spring Cloud', 'Database per service', 'Comunicación']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- La **plataforma** (Config Server, Eureka y API Gateway) resuelve configuración, descubrimiento y entrada; no contiene lógica de negocio.
+- Los **seis servicios de negocio** se despliegan por separado y cada uno es el único que escribe en su base de datos.
+- La comunicación es **síncrona (HTTP)** cuando el llamador necesita la respuesta para continuar, y **asíncrona (Kafka)** cuando basta con avisar que algo ocurrió.
+
+</KnowledgeBlock>
+
+## Capas del sistema
+
+El `compose.yml` organiza los contenedores en seis capas. Entender ese orden ayuda a razonar sobre el arranque y sobre qué falla cuando falta una pieza.
+
+| Capa | Componentes | Responsabilidad |
+| --- | --- | --- |
+| 1. Persistencia | PostgreSQL, MongoDB, Redis | Datos de cada servicio y estado efímero compartido. |
+| 2. Observabilidad | `otel-lgtm` | Recibir y consultar métricas, trazas y logs. |
+| 3. Seguridad | Keycloak | Autenticar usuarios y emitir tokens. |
+| 4. Mensajería | Kafka, Kafka UI | Transportar eventos entre servicios. |
+| 5. Plataforma | Config Server, Eureka, API Gateway | Configurar, registrar y exponer los servicios. |
+| 6. Negocio | Course, Enrollment, Payment, User, Content, Notification | Implementar los casos de uso. |
+
+## Servicios de plataforma
+
+### Config Server
+
+`config-server` (puerto `8888`) sirve la configuración desde la carpeta `platform/config-repo` con el perfil `native`, sin un repositorio Git externo. Cada servicio solo declara su nombre y `spring.config.import: configserver:...`; todo lo demás llega desde el servidor:
+
+- `application.yml` contiene lo **compartido**: URL de Eureka, emisor y JWKS de Keycloak, endpoints de Actuator, exportación OpenTelemetry y patrón de logs con `traceId` y `spanId`.
+- `<servicio>.yml` contiene lo **específico**: datasource, puerto, Kafka, timeouts, Resilience4j, caché, etc.
+
+Esta es la técnica de [configuración externa](/theory/diseno-arquitectura/tecnicas/portabilidad/configuracion-externa/): el mismo artefacto se ejecuta en Docker o con Maven cambiando solo variables de entorno como `CONFIG_SERVER_URL`, `EUREKA_URL` o `KEYCLOAK_ISSUER`.
+
+### Eureka
+
+`discovery` (puerto `8761`) es el registro de servicios. Cada aplicación se registra con su IP (`prefer-ip-address: true`) y el gateway resuelve los destinos `lb://<servicio>` mediante Spring Cloud LoadBalancer. Así, el gateway no conoce direcciones fijas y admitiría varias instancias de un mismo servicio.
+
+### API Gateway
+
+`api-gateway` (puerto `8080`) es el único punto de entrada para el cliente. Usa **Spring Cloud Gateway Server WebMVC** (modelo servlet, no reactivo):
+
+| Ruta | Destino | Particularidades |
+| --- | --- | --- |
+| `/courses/**` | `lb://course-service` | Pública para lectura. |
+| `/enrollments/**` | `lb://enrollment-service` | Exige JWT y aplica rate limiting por usuario. |
+| `/payments/**` | `lb://payment-service` | — |
+| `/users/**` | `lb://user-service` | — |
+| `/contents/**` | `lb://content-service` | — |
+| `/notifications/**` | `lb://notification-service` | — |
+
+Además, el gateway añade la cabecera `X-Trace-Id` a cada respuesta, lo que permite buscar la traza completa de una petición en Grafana. Las rutas generales se declaran en `config-repo/api-gateway.yml`; la de inscripciones se define en código (`RateLimitConfig`) porque necesita filtros de rate limiting y balanceo.
+
+<KnowledgeBlock kind="caution" title="El gateway no es la única barrera">
+El gateway solo exige autenticación en `/enrollments/**`. El resto de las reglas de acceso viven en cada servicio, que valida el JWT por su cuenta. Es una decisión consciente del POC: un servicio no debe confiar en que la petición pasó por el gateway. Ver [Seguridad y control de acceso](./seguridad).
+</KnowledgeBlock>
+
+## Servicios de negocio
+
+| Servicio | Puerto | Datos | Responsabilidad |
+| --- | --- | --- | --- |
+| `course-service` | 8081 | PostgreSQL `course` + caché Redis | Catálogo de cursos: listado paginado, detalle y alta (solo administradores). Estados `DRAFT`, `PUBLISHED` y `ARCHIVED`. |
+| `enrollment-service` | 8082 | PostgreSQL `enrollment` + Redis | Inscripciones: valida el curso, solicita el pago, persiste el resultado y publica el evento. También responde si un estudiante tiene acceso a un curso. |
+| `payment-service` | 8083 | PostgreSQL `payment` | Pagos **simulados**: aprueba por defecto o aplica el resultado indicado en `X-Payment-Simulation`. |
+| `user-service` | 8084 | PostgreSQL `users` | Perfil interno del usuario, creado de forma perezosa en el primer `GET /users/me` a partir del `sub` de Keycloak. |
+| `content-service` | 8085 | MongoDB `content` | Material de los cursos (archivos de hasta 5 MB). Solo lo entrega a estudiantes inscritos. |
+| `notification-service` | 8086 | PostgreSQL `notification` | Consume eventos de inscripción y envía correos por SMTP (Gmail). |
+
+### Propiedad de los datos
+
+Cada servicio PostgreSQL tiene **su propia base y su propio usuario** (`course/course_pass`, `enrollment/enrollment_pass`, ...), creados por `docker/postgres/init/01-create-databases.sql`. Un servicio no puede leer las tablas de otro: si necesita un dato ajeno, lo pide por API o lo recibe en un evento. El esquema se versiona con **Flyway** (`db/migration/V*.sql`) y Hibernate solo valida (`ddl-auto: validate`).
+
+`content-service` usa MongoDB porque sus documentos combinan metadatos libres (`metadata` como JSON arbitrario) con el binario del archivo.
+
+```mermaid
+flowchart LR
+    subgraph pg["PostgreSQL :15432"]
+        dbc[(course)]
+        dbe[(enrollment)]
+        dbp[(payment)]
+        dbu[(users)]
+        dbn[(notification)]
+    end
+    subgraph mongo["MongoDB :27017"]
+        dbct[(content)]
+    end
+    subgraph redis["Redis :6379"]
+        r1["idempotency:enrollments:*"]
+        r2["rate-limit:enrollments:*"]
+        r3["paideia:course:cache:v1:*"]
+    end
+
+    Course --> dbc
+    Course -.-> r3
+    Enrollment --> dbe
+    Enrollment -.-> r1
+    Payment --> dbp
+    User --> dbu
+    Notification --> dbn
+    Content --> dbct
+    Gateway -.-> r2
+```
+
+Redis es compartido, pero cada uso tiene un **prefijo de clave propio** y una función distinta: la caché es descartable; las claves de idempotencia y de rate limiting no. Por eso Redis se ejecuta con AOF (`appendfsync always`) y la política `noeviction`.
+
+## Comunicación entre servicios
+
+```mermaid
+flowchart LR
+    Content -->|"GET /enrollments/access<br/>JWT propagado"| Enrollment
+    Enrollment -->|"GET /courses/{id}<br/>timeout · retry · CB · bulkhead"| Course
+    Enrollment -->|"POST /payments<br/>JWT propagado"| Payment
+    Enrollment -->|"outbox → enrollment.events"| Kafka[[Kafka]]
+    Kafka -->|"consumidor idempotente<br/>reintentos + DLT"| Notification
+```
+
+| Interacción | Estilo | Por qué |
+| --- | --- | --- |
+| Enrollment → Course | HTTP síncrono | La inscripción necesita saber si el curso existe, está publicado y cuánto cuesta antes de cobrar. |
+| Enrollment → Payment | HTTP síncrono | Hoy la respuesta al cliente incluye el resultado del pago. La [hoja de ruta](./limites-y-evolucion) propone volverlo asíncrono. |
+| Content → Enrollment | HTTP síncrono | Autorizar la descarga depende de una inscripción confirmada, dato que pertenece a Enrollment. |
+| Enrollment → Notification | Evento en Kafka | Enviar un correo no debe bloquear ni hacer fallar una inscripción ya pagada. |
+
+Las llamadas internas usan los **clientes HTTP declarativos** de Spring (`@HttpExchange` + `@ImportHttpServices`) o `RestClient`, con URL base configurada (`COURSE_SERVICE_URL`, `PAYMENT_SERVICE_URL`, `ENROLLMENT_SERVICE_URL`). Es decir, la comunicación servicio a servicio **no pasa por el gateway ni por Eureka**: va directa al servicio destino.
+
+Cuando la llamada necesita la identidad del usuario (pagos y verificación de acceso), un interceptor copia el `Authorization: Bearer` de la petición entrante. El servicio destino valida ese mismo token y aplica sus propias reglas.
+
+## Flujos de negocio
+
+| # | Flujo | Actor | Servicios |
+| --- | --- | --- | --- |
+| 1 | Consultar el catálogo | Visitante | Course |
+| 2 | Registrarse e iniciar sesión | Visitante | Keycloak |
+| 3 | Inscribirse, pagar y recibir confirmación | Estudiante | Enrollment, Course, Payment, Notification |
+| 4 | Consultar perfil, inscripciones y contenido comprado | Estudiante | User, Enrollment, Content |
+| 5 | Gestionar cursos y contenidos | Administrador | Course, Content |
+
+El flujo 3 concentra casi todos los patrones del POC y tiene su propia página: [Flujo de inscripción](./flujo-inscripcion).
+
+## Catálogo de endpoints
+
+Todas las rutas se consumen a través del gateway en `http://localhost:8080`.
+
+| Método y ruta | Rol | Descripción |
+| --- | --- | --- |
+| `GET /courses?page&size` | Público | Catálogo paginado. |
+| `GET /courses/{id}` | Público | Detalle de un curso (con caché). Acepta `X-Course-Simulation`. |
+| `POST /courses` | `ADMIN` | Crea un curso; `409` si el título ya existe. |
+| `POST /enrollments` | `STUDENT` | Inscribe al usuario del token. Requiere `Idempotency-Key`; acepta `X-Payment-Simulation`. |
+| `GET /enrollments/{id}` | Autenticado | Detalle de una inscripción. |
+| `GET /enrollments/me` | Autenticado | Inscripciones confirmadas del usuario. |
+| `GET /enrollments/access?courseId` | Autenticado | Indica si el usuario puede acceder al curso. |
+| `POST /payments` | `STUDENT` | Procesa un pago simulado. |
+| `GET /payments/{id}` | `ADMIN` | Consulta un pago. |
+| `GET /users/me` · `PATCH /users/me` | Autenticado | Obtiene (o crea) y actualiza el perfil propio. |
+| `GET /users/{id}` | `ADMIN` | Perfil de otro usuario. |
+| `POST /contents` | `ADMIN` | Sube material (`multipart/form-data`). |
+| `GET /contents?courseId` | `STUDENT` o `ADMIN` inscrito | Lista el material de un curso comprado. |
+| `GET /contents/{id}/file` | `STUDENT` o `ADMIN` inscrito | Descarga el archivo. |
+| `POST /notifications` | `STUDENT` | Envía una notificación al usuario del token. |
+| `GET /notifications/{id}` | `ADMIN` | Consulta una notificación. |
+
+Los errores siguen un formato común por servicio (`ErrorResponseDTO`): `timestamp`, `status`, `error`, `message`, `path` y, en validaciones, `fieldErrors`.
+
+## Datos de ejemplo
+
+La migración `V2__seed_courses.sql` de Course carga cinco cursos con identificadores fáciles de recordar. Los tres primeros están publicados y sirven para inscribirse; los otros dos permiten probar el rechazo `422`.
+
+| ID | Título | Precio | Estado |
+| --- | --- | --- | --- |
+| `11111111-0000-0000-0000-000000000001` | Introducción a Java | 50 | `PUBLISHED` |
+| `11111111-0000-0000-0000-000000000002` | Spring Boot desde cero | 80 | `PUBLISHED` |
+| `11111111-0000-0000-0000-000000000003` | Microservicios con Spring | 100 | `PUBLISHED` |
+| `11111111-0000-0000-0000-000000000004` | Docker y contenedores | 60 | `DRAFT` |
+| `11111111-0000-0000-0000-000000000005` | Kubernetes avanzado | 130 | `ARCHIVED` |
+
+`content-service` también siembra material de ejemplo al arrancar mientras `CONTENT_SEED_ENABLED` sea `true`.

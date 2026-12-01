@@ -1,0 +1,166 @@
+---
+title: Seguridad y control de acceso
+description: "Autenticación con Keycloak, validación de JWT en cada servicio, autorización por rol y acceso a contenidos solo para cursos comprados."
+sidebar_position: 4
+---
+
+# Seguridad y control de acceso
+
+<ContentMeta area="POCs" type="referencia" topics={['OAuth2', 'OIDC', 'JWT', 'Keycloak', 'Control de acceso']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- **Keycloak** autentica y emite un JWT firmado con el `sub` del usuario, su correo y sus roles (`STUDENT`, `ADMIN`).
+- **Cada servicio es un *resource server***: valida la firma del token contra el JWKS de Keycloak y decide por sí mismo qué permite. Nadie confía en que la petición pasó por el gateway.
+- El control de acceso tiene dos niveles: **por rol** (quién puede usar un endpoint) y **por propiedad** (si este estudiante compró este curso).
+
+</KnowledgeBlock>
+
+## Modelo general
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant KC as Keycloak
+    participant GW as API Gateway
+    participant S as Servicio
+    U->>KC: credenciales (realm paideia, cliente paideia-api)
+    KC-->>U: access token JWT (1 h)
+    U->>GW: Authorization: Bearer <JWT>
+    GW->>GW: valida JWT solo en /enrollments/**
+    GW->>S: reenvía la petición con el mismo token
+    S->>KC: obtiene JWKS (en caché)
+    S->>S: valida firma, emisor y expiración
+    S->>S: extrae roles de realm_access.roles
+    S->>S: autoriza el endpoint y aplica reglas de negocio
+```
+
+### Keycloak
+
+El realm se importa al arrancar desde `docker/keycloak/paideia-realm.json`:
+
+| Elemento | Valor |
+| --- | --- |
+| Realm | `paideia` |
+| Roles de realm | `STUDENT`, `ADMIN` |
+| Cliente | `paideia-api`: público, con *direct access grants* habilitado para pedir tokens desde Postman |
+| Registro de usuarios | Habilitado |
+| Duración del access token | 3600 s |
+| Usuario de ejemplo | `student01` con rol `STUDENT` |
+
+La colección de Postman incluye peticiones para obtener tokens de estudiantes y administradores, refrescar un token y crear usuarios mediante la API de administración. El correo con el que se registra un usuario es el que recibirá las notificaciones.
+
+### Validación del token
+
+La configuración compartida (`config-repo/application.yml`) declara el emisor y la URL de las claves públicas:
+
+```yaml
+spring.security.oauth2.resourceserver.jwt:
+  issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8090/realms/paideia}
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8090/realms/paideia/protocol/openid-connect/certs}
+```
+
+Se configuran por separado porque, en Docker, el **emisor** del token es la URL que ve el cliente (`localhost:8090`), mientras que el servicio descarga las claves por la red interna (`keycloak:8080` o `host.docker.internal:8090`). Si se usara solo `issuer-uri`, la validación del claim `iss` fallaría dentro de los contenedores.
+
+### De claims a roles
+
+Keycloak publica los roles en `realm_access.roles`, un formato que Spring Security no interpreta por defecto. Cada servicio registra un convertidor que los transforma en autoridades con prefijo `ROLE_`:
+
+```java
+private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {
+    List<GrantedAuthority> authorities = new ArrayList<>();
+    if (jwt.getClaim("realm_access") instanceof Map<?, ?> realmAccess
+            && realmAccess.get("roles") instanceof List<?> roles) {
+        roles.forEach(r -> authorities.add(new SimpleGrantedAuthority("ROLE_" + r)));
+    }
+    return authorities;
+}
+```
+
+La identidad del usuario es siempre el `sub` del token. Los controladores lo reciben con `@AuthenticationPrincipal Jwt` y **nunca aceptan el identificador del estudiante en el cuerpo de la petición**. Así se evita que un estudiante se inscriba, pague o consulte en nombre de otro.
+
+## Matriz de autorización
+
+| Servicio | Regla | Política |
+| --- | --- | --- |
+| Todos | `/actuator/health`, `/actuator/metrics`, `/actuator/prometheus` | Público (para Prometheus y comprobaciones) |
+| API Gateway | `/enrollments/**` | Autenticado |
+| API Gateway | Resto | Se delega en el servicio |
+| course-service | `GET /courses/**` | Público |
+| course-service | `POST /courses/**` | `ADMIN` |
+| enrollment-service | `POST /enrollments/**` | `STUDENT` |
+| enrollment-service | Resto | Autenticado |
+| payment-service | `GET /payments/**` | `ADMIN` |
+| payment-service | `POST /payments` | `STUDENT` |
+| user-service | `GET`/`PATCH /users/me` | Autenticado |
+| user-service | `GET /users/{id}` | `ADMIN` |
+| content-service | `GET /contents/**` | `STUDENT` o `ADMIN`, **y** inscrito en el curso |
+| content-service | `POST /contents` | `ADMIN` |
+| notification-service | `GET /notifications/**` | `ADMIN` |
+| notification-service | `POST /notifications` | `STUDENT` |
+
+Cualquier otra ruta exige, como mínimo, un token válido. Sin token se responde `401`; con un rol insuficiente, `403`. Es la técnica de [control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/) aplicada con el principio de denegar por defecto.
+
+## Acceso a contenidos comprados
+
+El rol no basta para descargar el material de un curso: además hay que **haberlo comprado**. Esa información pertenece a Enrollment, así que Content la consulta en cada acceso:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Estudiante
+    participant CT as content-service
+    participant E as enrollment-service
+    participant DB as PostgreSQL enrollment
+    S->>CT: GET /contents?courseId=… (JWT)
+    CT->>CT: valida JWT y rol STUDENT/ADMIN
+    CT->>E: GET /enrollments/access?courseId=… (mismo JWT)
+    E->>DB: ¿existe inscripción ENROLLED de este sub en el curso?
+    DB-->>E: sí / no
+    E-->>CT: { accessAllowed }
+    alt acceso permitido
+        CT-->>S: 200 + lista de contenidos
+    else sin inscripción confirmada
+        CT-->>S: 403 Forbidden
+    end
+```
+
+- `EnrollmentAccessClient` propaga el `Authorization: Bearer` de la petición original, de modo que Enrollment evalúa la **identidad del estudiante**, no la de Content.
+- La misma comprobación protege la lista (`GET /contents?courseId`) y la descarga de cada archivo (`GET /contents/{id}/file`). Para la descarga, el curso se obtiene del propio documento, así que conocer el identificador de un archivo no es suficiente para descargarlo.
+- Una inscripción `REJECTED` no concede acceso.
+
+## Propagación del token entre servicios
+
+| Llamada | ¿Propaga el JWT? | Motivo |
+| --- | --- | --- |
+| Enrollment → Payment | Sí | Payment exige rol `STUDENT` en `POST /payments`. |
+| Content → Enrollment | Sí | Enrollment necesita el `sub` del estudiante para responder. |
+| Enrollment → Course | No | `GET /courses/{id}` es público. |
+| Enrollment → Notification | No aplica | Es asíncrono: el evento lleva el `studentId` y el correo. |
+
+## Otras medidas
+
+- **Sesiones sin estado.** Ningún servicio crea sesión HTTP; cada petición se autentica con su token.
+- **Validación en el límite.** Los DTO de entrada usan Bean Validation (`@Valid`) y los errores se devuelven como `422` con el detalle por campo. Content limita el tamaño de los archivos a 5 MB (`multipart.max-file-size`) y valida que los metadatos sean un objeto JSON.
+- **Simulación de pagos desactivable.** `PAYMENT_SIMULATION_HEADER_ENABLED=false` hace que Payments rechace la cabecera `X-Payment-Simulation`, para que no pueda forzarse un resultado fuera del laboratorio.
+- **Redis solo en local.** El puerto de Redis se publica en `127.0.0.1`, no en todas las interfaces.
+
+## Limitaciones conocidas
+
+| Limitación | Consecuencia | Dirección propuesta |
+| --- | --- | --- |
+| `extractAuthorities` duplicado en cada servicio | Riesgo de que las reglas diverjan | Un módulo compartido de seguridad |
+| Los servicios usan el `sub` de Keycloak como identificador | Cambiar de proveedor de identidad afecta a todos los datos | Identificador interno resuelto en el borde |
+| El token del usuario se reutiliza servicio a servicio | Cada servicio interno ve todos los roles y claims del usuario | [Phantom Token](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/): token interno de vida corta emitido por el gateway |
+| `GET /enrollments/{id}` solo exige autenticación | Un usuario autenticado podría consultar una inscripción ajena si conoce su UUID | Comprobar que la inscripción pertenece al `sub` |
+| Sin TLS, secretos por variables de entorno y credenciales por defecto | Adecuado solo para un entorno local | TLS y [gestión de secretos](/theory/diseno-arquitectura/tecnicas/seguridad/gestion-secretos/) |
+
+El diseño con Phantom Token está documentado en el repositorio pero **no implementado**: la decisión fue mantener el modelo actual mientras se avanzan las demás etapas del laboratorio.
+
+## Contenido relacionado
+
+- [Control de acceso](/theory/diseno-arquitectura/tecnicas/seguridad/control-acceso/)
+- [Validación en los límites](/theory/diseno-arquitectura/tecnicas/seguridad/validacion-en-limites/)
+- [Phantom Token](/theory/diseno-arquitectura/patrones/seguridad/phantom-token/)
+- [Seguridad como atributo de calidad](/theory/diseno-arquitectura/atributos-calidad/seguridad/)
