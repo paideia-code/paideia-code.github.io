@@ -1,0 +1,252 @@
+---
+title: Flujo de inscripción
+description: "El caso de uso central de punta a punta: idempotencia, validación del curso, pago, transactional outbox, Kafka y notificación."
+sidebar_position: 2
+---
+
+# Flujo de inscripción
+
+<ContentMeta area="POCs" type="recorrido" topics={['Idempotency-Key', 'Transactional outbox', 'Kafka', 'DLT']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- `POST /enrollments` es la operación más delicada del sistema: **cobra dinero** y cruza cuatro servicios.
+- Una `Idempotency-Key` evita que un reintento del cliente genere un segundo pago.
+- La inscripción y su evento se guardan en **la misma transacción** (outbox); un publicador los lleva a Kafka después.
+- Notification procesa cada evento **una sola vez**, reintenta los fallos transitorios y aparta los irrecuperables en un **dead letter topic**.
+
+</KnowledgeBlock>
+
+## Recorrido completo
+
+El flujo tiene dos mitades. La **parte síncrona** responde al estudiante en cuanto la inscripción queda guardada:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Estudiante
+    participant GW as Gateway
+    participant E as Enrollment
+    participant C as Course
+    participant P as Payment
+    participant DB as BD Enrollment
+
+    S->>GW: POST /enrollments<br/>JWT + Idempotency-Key
+    GW->>GW: valida JWT y rate limit
+    GW->>E: reenvía la petición
+    E->>E: rol STUDENT y reserva<br/>de la clave en Redis
+    E->>C: GET /courses/{id}
+    C-->>E: curso PUBLISHED + precio
+    E->>DB: ¿ya inscrito?
+    E->>P: POST /payments (JWT)
+    P-->>E: APPROVED o REJECTED
+    rect rgba(47, 133, 90, 0.15)
+        E->>DB: INSERT enrollments<br/>+ INSERT outbox_events
+    end
+    E-->>S: 201 Created + Location
+```
+
+La **parte asíncrona** lleva el evento hasta el correo, sin que el estudiante espere por ella:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant DB as BD Enrollment
+    participant O as OutboxPublisher
+    participant K as Kafka
+    participant N as Notification
+    participant M as SMTP
+
+    loop cada 2 s
+        O->>DB: hasta 10 eventos pendientes
+        O->>K: enrollment.events (acks=all)
+        O->>DB: marca published_at
+    end
+    K->>N: entrega el evento
+    N->>N: registra eventId<br/>(descarta duplicados)
+    N->>M: envía el correo
+    N->>N: notificación SENT
+```
+
+## 1. Entrada por el gateway
+
+El gateway exige un JWT válido en `/enrollments/**` y aplica **rate limiting por usuario**: un bucket de 5 peticiones cada 10 segundos guardado en Redis con Bucket4j, cuya clave es `rate-limit:enrollments:<usuario>`. Al superarse el límite, el gateway responde `429 Too Many Requests` sin llegar a Enrollment. Ver [Resiliencia y latencia](./resiliencia#rate-limiting-en-el-gateway).
+
+## 2. Clave de idempotencia
+
+Un cliente que no recibe respuesta (timeout, red caída) no sabe si la inscripción se cobró. La solución es que el cliente genere un **UUID por operación** y lo reenvíe idéntico en cada reintento, en la cabecera `Idempotency-Key`. Es la técnica de [claves de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/).
+
+`IdempotencyFilter` se ejecuta después de la autorización de Spring Security y funciona así:
+
+1. Construye la clave `idempotency:enrollments:<sub del JWT>:<Idempotency-Key>`. Incluir el usuario impide que dos estudiantes colisionen con la misma clave.
+2. Intenta reservarla con `SET NX` y valor `processing`, con TTL de 24 h (`ENROLLMENT_IDEMPOTENCY_TTL`).
+3. Si la reserva **funciona**, ejecuta la inscripción y guarda la respuesta (estado, `Content-Type`, `Location` y cuerpo).
+4. Si la clave **ya existía**, no ejecuta nada: repite la respuesta guardada o devuelve `409` si la primera petición sigue en curso.
+
+| Situación | Respuesta |
+| --- | --- |
+| Primera petición con una clave nueva | Se procesa normalmente (`201`, `409`, `422`...). |
+| Reintento con la misma clave y la primera ya terminó | Misma respuesta que la primera, **sin volver a cobrar ni publicar**. |
+| Reintento mientras la primera sigue en curso | `409` «Petición en procesamiento o con resultado pendiente de verificar». |
+| Redis no disponible al reservar | `503`, sin iniciar la inscripción. |
+| Clave vacía o de más de 200 caracteres | `400`. |
+| Sin cabecera `Idempotency-Key` | La petición se procesa **sin protección**. |
+
+¿Qué pasa con la clave cuando la inscripción falla?
+
+- **Respuestas menores a 500** (incluidos `409` y `422`): se guardan y se repiten mientras dure el TTL.
+- **`503` porque Courses no respondió**, el circuito estaba abierto o el bulkhead estaba lleno: la clave **se libera**, porque está garantizado que no se llegó a cobrar. El cliente puede reintentar con la misma clave.
+- **Cualquier otro `5xx`** (por ejemplo, Payments caído a mitad del proceso): la clave queda en `processing`. El resultado es incierto y el POC prefiere responder `409` antes que arriesgar un doble cobro. Hay que verificar el estado antes de crear una petición nueva.
+
+<KnowledgeBlock kind="caution" title="La idempotencia no hace atómico el sistema">
+Redis, PostgreSQL, Kafka y el pago HTTP no comparten una transacción. La clave evita duplicados en los reintentos del cliente, pero un fallo entre el pago y la escritura en PostgreSQL deja un pago sin inscripción. Recuperar esos casos es trabajo de la [saga planificada](./limites-y-evolucion).
+</KnowledgeBlock>
+
+## 3. Precondiciones de negocio
+
+Antes de cobrar, `EnrollmentService.enroll` comprueba:
+
+| Comprobación | Si falla |
+| --- | --- |
+| El curso existe en Course | `422` «Course not found». |
+| Course respondió a tiempo | `503` (tras los reintentos o con el circuito abierto). |
+| El curso está en estado `PUBLISHED` | `422` con el estado actual. |
+| El estudiante no tiene ya una inscripción `ENROLLED` en el curso | `409`. |
+
+La última regla también está protegida en la base de datos por un índice único parcial: `UNIQUE (student_id, course_id) WHERE status = 'ENROLLED'`. Aunque dos peticiones concurrentes pasen la comprobación en memoria, solo una puede confirmar.
+
+## 4. Pago simulado
+
+Enrollment llama a `POST /payments` con el precio del curso y **propaga el JWT del estudiante**. `payment-service` decide el resultado:
+
+- Sin cabecera: `APPROVED`.
+- Con `X-Payment-Simulation: REJECTED` (o cualquier valor de `PaymentStatus`): ese resultado, con motivo `PAYMENT_SIMULATION_REJECTED`.
+- Con un valor desconocido, o con la simulación deshabilitada (`PAYMENT_SIMULATION_HEADER_ENABLED=false`): error de validación.
+
+Un pago rechazado **no es un error HTTP**: la inscripción se guarda con estado `REJECTED`, se responde `201` y el estudiante recibe un correo de rechazo.
+
+## 5. Transactional outbox
+
+Publicar en Kafka dentro del mismo método que guarda en PostgreSQL tiene dos fallos posibles: guardar sin publicar (se pierde la notificación) o publicar sin guardar (se notifica algo que no existe). El [transactional outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/) lo resuelve escribiendo el evento como una fila más:
+
+```sql
+CREATE TABLE outbox_events (
+    id UUID PRIMARY KEY,           -- eventId
+    enrollment_id UUID NOT NULL,
+    payload TEXT NOT NULL,         -- EnrollmentCreatedEvent en JSON
+    created_at TIMESTAMPTZ NOT NULL,
+    published_at TIMESTAMPTZ       -- NULL mientras esté pendiente
+);
+```
+
+`EnrollmentOutboxWriter.save` usa `Propagation.MANDATORY`: **falla si no hay una transacción activa**, lo que garantiza en tiempo de ejecución que el evento nunca se escriba fuera de la transacción de la inscripción.
+
+`OutboxPublisher` se ejecuta cada 2 segundos:
+
+1. Lee los 10 eventos pendientes más antiguos (índice parcial `WHERE published_at IS NULL`).
+2. Envía cada uno a `enrollment.events` con clave `enrollmentId` y espera la confirmación (`acks=all`).
+3. Marca `published_at`.
+4. Ante el primer error **se detiene** para no desordenar los eventos; el siguiente ciclo vuelve a intentarlo.
+
+El resultado es una entrega **al menos una vez**: si el proceso cae entre el envío a Kafka y la actualización de `published_at`, el evento se publicará de nuevo. El consumidor debe tolerarlo.
+
+## 6. El evento
+
+```json
+{
+  "eventId": "0b8e…",
+  "occurredAt": "2026-11-28T20:15:03Z",
+  "enrollmentId": "5a1c…",
+  "studentId": "9122…",
+  "courseId": "11111111-0000-0000-0000-000000000002",
+  "courseTitle": "Spring Boot desde cero",
+  "enrollmentStatus": "ENROLLED",
+  "notificationType": "ENROLLMENT_CONFIRMED",
+  "subject": "Inscripcion confirmada",
+  "body": "Tu inscripción en el curso Spring Boot desde cero fue procesada.",
+  "recipientEmail": "estudiante@example.com"
+}
+```
+
+El evento es **autocontenido**: lleva el correo del destinatario (tomado del claim `email` del JWT) y el texto del mensaje. Notification no necesita llamar a ningún servicio para enviarlo, a costa de acoplarse a un contrato más rico.
+
+## 7. Consumo idempotente, reintentos y DLT
+
+`EnrollmentEventConsumer` escucha `enrollment.events` con commit manual por registro (`ack-mode: record`, `enable-auto-commit: false`). Dentro de una transacción:
+
+1. Valida el contrato: sin `eventId`, `enrollmentId` o `studentId`, o con JSON inválido, lanza `InvalidEnrollmentEventException`.
+2. Registra el `eventId` en `processed_enrollment_events`. Si ya existía, **descarta el duplicado** y termina. Es el patrón [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/).
+3. Guarda la notificación y envía el correo por SMTP.
+
+Como el registro del `eventId` y la notificación están en la misma transacción, si el correo falla todo se revierte y el evento puede reprocesarse sin quedar marcado como hecho.
+
+```mermaid
+flowchart LR
+    T[["enrollment.events"]] --> C{Consumidor}
+    C -->|ok| OK[Notificación SENT]
+    C -->|duplicado| SKIP[Descartado]
+    C -->|error transitorio<br/>SMTP caído| RETRY["Reintento<br/>2 s × 2"]
+    RETRY --> C
+    RETRY -->|agotado| DLT[["enrollment.events.notification.dlt"]]
+    C -->|contrato inválido<br/>o sin email| DLT
+```
+
+`KafkaErrorHandlingConfig` define la política con un `DefaultErrorHandler`:
+
+- **Reintentos:** `FixedBackOff(2000 ms, 2)`, es decir, tres intentos en total.
+- **No reintentables:** `InvalidEnrollmentEventException` e `InvalidNotificationException` (por ejemplo, un evento sin correo) van directo al DLT, porque repetirlos no cambiaría el resultado.
+- **[Dead letter topic](/theory/diseno-arquitectura/tecnicas-patrones/resiliencia/dead-letter-queue/):** `enrollment.events.notification.dlt`, en la misma partición que el original. Kafka UI (`localhost:8087`) permite inspeccionarlo.
+
+Un mensaje en el DLT **no está resuelto**, solo apartado. El reprocesamiento es parte de la [hoja de ruta](./limites-y-evolucion).
+
+## Estados de una inscripción
+
+El enum `EnrollmentStatus` declara `REQUESTED`, `COURSE_VALIDATED`, `PAYMENT_PENDING`, `ENROLLED`, `REJECTED` y `PAYMENT_REVIEW`, pero hoy el flujo síncrono solo persiste dos:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> ENROLLED: pago APPROVED
+    [*] --> REJECTED: pago REJECTED
+```
+
+Los estados intermedios anticipan el paso a un pago asíncrono, donde la inscripción nacerá `PAYMENT_PENDING` y se resolverá al llegar el resultado.
+
+## Cómo probarlo
+
+Con el entorno levantado y un token de estudiante (ver [Ejecución local](./ejecucion)):
+
+```bash
+KEY=$(uuidgen)
+
+# Inscripción aprobada
+curl -i -X POST http://localhost:8080/enrollments \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Idempotency-Key: $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"courseId":"11111111-0000-0000-0000-000000000002"}'
+
+# Repetir exactamente la misma petición: misma respuesta, sin segundo pago
+curl -i -X POST http://localhost:8080/enrollments \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Idempotency-Key: $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"courseId":"11111111-0000-0000-0000-000000000002"}'
+
+# Pago rechazado (nueva clave, otro curso)
+curl -i -X POST http://localhost:8080/enrollments \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "X-Payment-Simulation: REJECTED" \
+  -H "Content-Type: application/json" \
+  -d '{"courseId":"11111111-0000-0000-0000-000000000003"}'
+```
+
+Luego revisa el correo del usuario, el tópico en Kafka UI y la traza completa en Grafana usando el `X-Trace-Id` de la respuesta.
+
+## Contenido relacionado
+
+- [Claves de idempotencia](/theory/diseno-arquitectura/tecnicas/confiabilidad/idempotency-key/)
+- [Transactional outbox](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/transactional-outbox/)
+- [Idempotent Receiver](/theory/diseno-arquitectura/patrones/integracion-mensajeria/idempotent-receiver/)
+- [Saga](/theory/diseno-arquitectura/patrones/confiabilidad-consistencia/saga/): el siguiente paso para coordinar pago e inscripción.

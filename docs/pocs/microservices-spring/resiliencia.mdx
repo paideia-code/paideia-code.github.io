@@ -1,0 +1,278 @@
+---
+title: Resiliencia y latencia
+description: "Timeouts, retry, circuit breaker, bulkhead, rate limiting y caché en el POC, con experimentos para provocar cada fallo y medir su latencia."
+sidebar_position: 3
+---
+
+import CircuitBreakerDemo from '@site/src/components/CircuitBreakerDemo';
+import TokenBucketDemo from '@site/src/components/TokenBucketDemo';
+
+# Resiliencia y latencia
+
+<ContentMeta area="POCs" type="patrones" topics={['Resilience4j', 'Circuit Breaker', 'Bulkhead', 'Rate limiting', 'Caché']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- La llamada **Enrollment → Course** es la dependencia crítica de la inscripción y la que concentra los patrones: **timeout → retry → circuit breaker → bulkhead**.
+- El **gateway** limita la frecuencia de inscripciones por usuario con un *token bucket* en Redis.
+- El **catálogo** usa una caché *cache-aside* que, si Redis falla, degrada a PostgreSQL en lugar de fallar.
+- Course acepta la cabecera `X-Course-Simulation` para **provocar errores y latencia a voluntad** y observar cada patrón en Grafana.
+
+</KnowledgeBlock>
+
+## Mapa de protecciones
+
+```mermaid
+flowchart TB
+    Client([Cliente]) --> RL
+    subgraph GW["API Gateway"]
+        RL["Rate limiting<br/>5 peticiones / 10 s por usuario"]
+    end
+    RL --> RT
+    subgraph E["enrollment-service"]
+        direction LR
+        RT["Retry<br/>3 intentos · 500 ms"] --> CB["Circuit breaker<br/>50 % de 20 llamadas"] --> BH["Bulkhead<br/>2 concurrentes"] --> TO["Timeouts<br/>1 s · 3 s"]
+    end
+    TO --> CA
+    E -. outbox .-> K[["Kafka<br/>timeouts del productor"]]
+    subgraph C["course-service"]
+        direction LR
+        CA["Caché Redis<br/>TTL 2 min"] --> DB[(PostgreSQL)]
+    end
+```
+
+| Mecanismo | Dónde | Protege contra | Configuración |
+| --- | --- | --- | --- |
+| [Timeouts explícitos](/theory/diseno-arquitectura/tecnicas/resiliencia/timeouts-explicitos/) | Clientes HTTP de Enrollment | Una dependencia lenta que retiene hilos indefinidamente | `connect-timeout: 1s`, `read-timeout: 3s` |
+| [Retry](/theory/diseno-arquitectura/patrones/resiliencia/retry/) | `CourseClient` | Fallos pasajeros de red o `5xx` | 3 intentos, 500 ms entre ellos |
+| [Circuit breaker](/theory/diseno-arquitectura/patrones/resiliencia/circuit-breaker/) | `CourseClient` | Insistir sobre una dependencia caída | Ventana de 20 llamadas, umbral 50 %, 20 s abierto |
+| [Bulkhead](/theory/diseno-arquitectura/patrones/resiliencia/bulkhead/) | `CourseClient` | Que Course acapare todos los hilos de Enrollment | 2 llamadas simultáneas, sin cola |
+| [Rate limiting](/theory/diseno-arquitectura/resiliencia/sobrecarga/rate-limiting/) | API Gateway | Abuso o ráfagas de un mismo usuario | 5 fichas cada 10 s |
+| [Cache-aside](/theory/diseno-arquitectura/patrones/escalabilidad/cache-aside/) | `course-service` | Lecturas repetidas sobre PostgreSQL | TTL 2 min, errores tolerados |
+
+## La llamada a Course
+
+`CourseClient` es una interfaz declarativa. Las anotaciones de Resilience4j se aplican sobre el método:
+
+```java
+@HttpExchange("/courses")
+public interface CourseClient {
+
+    @Retry(name = "courses")
+    @CircuitBreaker(name = "courses")
+    @Bulkhead(name = "courses", type = Bulkhead.Type.SEMAPHORE)
+    @GetExchange("/{id}")
+    CourseClientDTO findById(@PathVariable("id") UUID courseId);
+}
+```
+
+El orden en que se ejecutan **no depende del orden de las anotaciones**, sino del orden de aspectos de Resilience4j: `Retry` envuelve a `CircuitBreaker`, que envuelve a `Bulkhead`, que envuelve la llamada HTTP con sus timeouts.
+
+```mermaid
+flowchart LR
+    A[EnrollmentService] --> R
+    subgraph R["Retry (exterior)"]
+        subgraph CB["Circuit breaker"]
+            subgraph B["Bulkhead"]
+                H["HTTP GET /courses/{id}<br/>timeouts 1 s / 3 s"]
+            end
+        end
+    end
+```
+
+Esto tiene consecuencias concretas:
+
+- **Cada intento cuenta para el circuito.** Una petición que agota sus tres intentos registra tres fallos en la ventana del circuit breaker.
+- **Un circuito abierto no se reintenta.** `CallNotPermittedException` no está en `retry-exceptions`, así que el fallo es inmediato.
+- **Un bulkhead lleno no abre el circuito.** `BulkheadFullException` está en `ignore-exceptions`: que Enrollment esté ocupado no significa que Course esté enfermo.
+- **Los `4xx` no se reintentan ni cuentan como fallo.** Un curso inexistente (`404`) es una respuesta válida, no un síntoma de caída.
+
+Además, `spring.cloud.circuitbreaker.http-services.enabled: false` desactiva el circuit breaker automático que Spring Cloud podría añadir a los grupos de clientes HTTP. Así, las anotaciones son la **única** fuente de verdad de la política.
+
+### Timeouts
+
+Configurados por grupo de cliente en `config-repo/enrollment-service.yml`:
+
+```yaml
+spring:
+  http:
+    serviceclient:
+      courses:
+        connect-timeout: 1s
+        read-timeout: 3s
+      payments:
+        connect-timeout: 1s
+        read-timeout: 3s
+```
+
+Sin ellos, una dependencia que acepta la conexión pero nunca responde mantendría ocupado un hilo de Tomcat por cada inscripción. El timeout convierte la espera en un error (`ResourceAccessException`) que el retry y el circuit breaker sí saben manejar.
+
+### Retry
+
+```yaml
+resilience4j.retry.instances.courses:
+  max-attempts: 3
+  wait-duration: 500ms
+  retry-exceptions:
+    - org.springframework.web.client.ResourceAccessException   # timeout o conexión rechazada
+    - org.springframework.web.client.HttpServerErrorException  # 5xx
+```
+
+Reintentar es seguro aquí porque `GET /courses/{id}` es una lectura sin efectos. El pago, en cambio, **no se reintenta**: repetir un `POST /payments` podría cobrar dos veces mientras Payments no sea idempotente.
+
+### Circuit breaker
+
+```yaml
+resilience4j.circuitbreaker.instances.courses:
+  sliding-window-type: COUNT_BASED
+  sliding-window-size: 20
+  minimum-number-of-calls: 10
+  failure-rate-threshold: 50
+  wait-duration-in-open-state: 20s
+  permitted-number-of-calls-in-half-open-state: 3
+  automatic-transition-from-open-to-half-open-enabled: true
+```
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    CLOSED --> OPEN: ≥ 50 % de fallos<br/>(mínimo 10 llamadas)
+    OPEN --> HALF_OPEN: pasan 20 s
+    HALF_OPEN --> CLOSED: las 3 llamadas de prueba van bien
+    HALF_OPEN --> OPEN: las llamadas de prueba fallan
+```
+
+Mientras el circuito está abierto, Enrollment responde `503` en milisegundos con el mensaje *«El circuito de Courses está abierto…»*, sin tocar la red. Se **degrada la funcionalidad** (no hay inscripciones) pero se **protege el resto**: los hilos quedan libres y Course no recibe tráfico mientras se recupera.
+
+El siguiente simulador es genérico y simplificado (abre tras pocos fallos y prueba una sola llamada), pero permite recorrer los mismos tres estados:
+
+<CircuitBreakerDemo />
+
+### Bulkhead
+
+```yaml
+resilience4j.bulkhead.instances.courses:
+  max-concurrent-calls: 2
+  max-wait-duration: 0ms
+```
+
+Es un bulkhead de **semáforo**: como máximo dos hilos pueden estar llamando a Course al mismo tiempo. La tercera petición concurrente no espera (`max-wait-duration: 0ms`) y recibe `503` *«Se alcanzó el límite de llamadas simultáneas a Courses»*. El valor es deliberadamente bajo para poder provocarlo a mano; en un sistema real se calcula a partir del caudal esperado y la latencia de la dependencia.
+
+### Errores y la clave de idempotencia
+
+Los tres `503` anteriores (Course inaccesible, circuito abierto y bulkhead lleno) marcan la petición con `idempotency.retryAllowed`. Así, el filtro de idempotencia **libera la clave**: se sabe con certeza que no se llegó a cobrar y el cliente puede reintentar con la misma `Idempotency-Key`. Ver [Flujo de inscripción](./flujo-inscripcion#2-clave-de-idempotencia).
+
+## Laboratorio de latencia y fallos
+
+`GET /courses/{id}` acepta la cabecera `X-Course-Simulation`, que actúa **antes** de la caché, por lo que también afecta a cursos ya cacheados:
+
+| Valor | Comportamiento en Course |
+| --- | --- |
+| `NORMAL` (por defecto) | Responde normalmente. |
+| `DELAY` | Espera 2 s y responde. Está por debajo del timeout de lectura. |
+| `SLOW` | Espera 5 s. Supera el timeout de lectura de 3 s. |
+| `ERROR` | Responde `503`. |
+
+Al enviar la cabecera en `POST /enrollments`, un interceptor de Enrollment la **reenvía a Course, consumiendo un valor por intento**. Con `ERROR,ERROR,NORMAL`, los dos primeros intentos fallan y el tercero funciona; si la lista se agota, se repite el último valor.
+
+### Cuánto tarda cada escenario
+
+Esta es la parte más instructiva del laboratorio: los patrones de resiliencia **también cambian la latencia**, a veces para peor.
+
+| Simulación | Qué ocurre | Latencia aproximada de la inscripción | Resultado |
+| --- | --- | --- | --- |
+| `NORMAL` | 1 intento correcto | milisegundos | `201` |
+| `DELAY` | 1 intento lento pero dentro del timeout | ≈ 2 s | `201` |
+| `ERROR,NORMAL` | Falla, espera 500 ms y vuelve a intentar | ≈ 0,5 s | `201` |
+| `ERROR` | 3 intentos rápidos y 2 esperas | ≈ 1 s | `503` |
+| `SLOW` | 3 timeouts de 3 s y 2 esperas de 500 ms | **≈ 10 s** | `503` |
+| Cualquiera con el circuito abierto | Rechazo inmediato | milisegundos | `503` |
+
+<KnowledgeBlock kind="decision" title="El retry multiplica la peor latencia">
+Con `SLOW`, el cliente espera unos 10 segundos para recibir un error, más del triple del timeout configurado. La latencia máxima de una llamada protegida es aproximadamente `intentos × timeout + (intentos − 1) × espera`. Por eso el timeout de cada intento debe calcularse a partir del **presupuesto total** que tolera el llamador, y no al revés. El circuit breaker corrige el problema en régimen: tras unas pocas peticiones lentas se abre y las siguientes fallan en milisegundos.
+</KnowledgeBlock>
+
+### Experimentos sugeridos
+
+1. **Reintento exitoso.** Envía una inscripción con `X-Course-Simulation: ERROR,ERROR,NORMAL`. La respuesta es `201`; en Tempo verás tres spans hacia Course dentro de la misma traza.
+2. **Abrir el circuito.** Envía cuatro inscripciones seguidas con `ERROR` (cada una aporta tres fallos, así que al décimo se alcanza el mínimo de la ventana). La siguiente responde `503` de inmediato y salta la alerta *Circuito Courses abierto* en Grafana.
+3. **Recuperación.** Espera 20 s y envía tres inscripciones con `NORMAL`: el circuito pasa a semiabierto y luego se cierra.
+4. **Saturar el bulkhead.** Lanza tres inscripciones en paralelo con `DELAY` (por ejemplo, con el *Runner* de Postman o tres `curl &`). Una recibe `503` por bulkhead y el circuito **no** se abre.
+5. **Coste de la latencia.** Compara el tiempo de respuesta de `DELAY` y `SLOW` en el panel de latencia del dashboard *Flujo de inscripciones*.
+
+Recuerda usar una `Idempotency-Key` nueva por experimento, y tener en cuenta el rate limiting del gateway: más de cinco inscripciones en diez segundos devuelven `429`.
+
+## Rate limiting en el gateway
+
+La ruta `/enrollments/**` del gateway aplica el filtro Bucket4j de Spring Cloud Gateway:
+
+```java
+route("enrollment-service")
+    .route(path("/enrollments/**"), http())
+    .filter(rateLimit(config -> config
+        .setCapacity(capacity)        // 5
+        .setPeriod(period)            // 10 s
+        .setTimeout(Duration.ofSeconds(2))
+        .setKeyResolver(request -> "rate-limit:enrollments:" + request.servletRequest().getUserPrincipal().getName())))
+    .filter(lb("enrollment-service"))
+    .build();
+```
+
+- **Algoritmo:** *token bucket* con capacidad 5 que se rellena en 10 s.
+- **Clave:** el usuario autenticado. El límite es por estudiante, no por IP, así que varios usuarios detrás de la misma red no se perjudican entre sí.
+- **Estado distribuido:** los buckets viven en Redis (Lettuce, operaciones *compare-and-swap*), por lo que el límite se respetaría con varias réplicas del gateway. Expiran solos cuando el bucket vuelve a estar lleno.
+- **Respuesta al exceder:** `429 Too Many Requests`, sin que la petición llegue a Enrollment.
+
+Los valores se ajustan en `config-repo/api-gateway.yml` (`gateway.rate-limit.capacity` y `gateway.rate-limit.period`).
+
+<TokenBucketDemo />
+
+## Caché del catálogo
+
+`CourseService.findById` usa Spring Cache sobre Redis con el patrón *cache-aside*: busca en la caché, consulta PostgreSQL si no está y guarda el resultado.
+
+```java
+@Cacheable(cacheNames = "course-by-id", key = "#id")
+public CourseResponseDTO findById(UUID id) { ... }
+```
+
+| Decisión | Valor | Motivo |
+| --- | --- | --- |
+| Prefijo de clave | `paideia:course:cache:v1:` | Separar la caché de las claves de idempotencia y rate limiting, y versionar el formato. |
+| TTL | 2 minutos | No hay endpoint de actualización de cursos; el TTL acota cuánto puede durar un dato obsoleto. |
+| Valores nulos | No se cachean | Un curso inexistente no debe «recordarse» como inexistente. |
+| Serialización | JSON (Jackson) | Legible desde `redis-cli` y estable entre versiones de la clase. |
+| Timeouts de Redis | 1 s | Una caché lenta no debe ser más lenta que la base. |
+
+El punto clave es el `CacheErrorHandler` personalizado: si Redis falla al leer o escribir, **registra un `warn` y continúa contra PostgreSQL**. La caché es una optimización, no una dependencia: su caída aumenta la latencia pero no rompe el catálogo. Es un ejemplo de [degradación controlada](/theory/diseno-arquitectura/tecnicas/resiliencia/degradacion-controlada/).
+
+El listado paginado (`GET /courses`) no se cachea.
+
+## Kafka sin bloqueos
+
+El productor de Enrollment tiene sus propios límites de espera, para que un Kafka caído no congele el publicador del outbox:
+
+```yaml
+spring.kafka.producer:
+  acks: all
+  properties:
+    max.block.ms: 3000
+    request.timeout.ms: 3000
+    delivery.timeout.ms: 5000
+```
+
+Si Kafka no está disponible, la inscripción **igual se confirma** (el evento queda en `outbox_events`) y el publicador lo reintenta cada 2 s hasta que el broker vuelva. Es la ventaja principal del outbox: la disponibilidad de la inscripción no depende de la del broker.
+
+## Observar los patrones
+
+- Dashboard **Circuit Breaker · Courses**: estado actual, llamadas y porcentaje de fallos en la ventana, rechazos acumulados y línea de tiempo de los cambios de estado.
+- Alerta **Circuito Courses abierto**: se evalúa cada 10 s sobre `resilience4j_circuitbreaker_state{state="open"}`.
+- Logs estructurados con `event=`: `enrollment.course.unavailable`, `cache.get.failed`, `outbox.pending`, entre otros.
+
+Los detalles están en [Observabilidad](./observabilidad).
+
+## Contenido relacionado
+
+- [Fallos y resiliencia](/theory/diseno-arquitectura/resiliencia/): la sección teórica completa.
+- [Medición de latencia](/theory/diseno-arquitectura/tecnicas/rendimiento/medicion-latencia/): percentiles y presupuestos de espera.
+- [Aislamiento de fallos](/theory/diseno-arquitectura/tecnicas/resiliencia/aislamiento-fallos/).
