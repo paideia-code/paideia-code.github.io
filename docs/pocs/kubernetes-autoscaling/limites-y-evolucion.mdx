@@ -1,0 +1,67 @@
+---
+title: Límites y evolución
+description: "Qué deja fuera el laboratorio, qué simplificaciones acepta y las prácticas siguientes: varios nodos, falta de capacidad y escalamiento de nodos con Karpenter en EKS."
+sidebar_position: 4
+---
+
+# Límites y evolución
+
+<ContentMeta area="POCs" type="decisiones" topics={['Capacidad', 'Nodos', 'Karpenter', 'EKS']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- El POC demuestra el escalamiento de **pods** con HPA. No escala **nodos**: kind solo tiene los nodos declarados al crear el clúster.
+- Varias decisiones son deliberadamente simples para un laboratorio desechable: credenciales públicas, TLS del kubelet sin verificar, una sola métrica y una carga artificial.
+- Las prácticas pendientes avanzan de la distribución entre nodos a la falta de capacidad y, finalmente, al escalamiento automático de máquinas en AWS.
+
+</KnowledgeBlock>
+
+## Simplificaciones aceptadas
+
+| Área | Situación actual | Implicación |
+| --- | --- | --- |
+| Nodos | Un único nodo `control-plane` en kind, que comparte los recursos del equipo. | Todos los pods compiten por la misma CPU; no se observa cómo se reparten entre máquinas. |
+| Métrica | Solo CPU, con objetivo del 50 % sobre `requests.cpu: 100m`. | No se prueba memoria ni métricas de negocio (peticiones por segundo, mensajes en cola). |
+| Carga | Ocho bucles de `wget` contra `/health`. | Es una carga sintética; no representa el perfil real de una API ni mide latencia. |
+| Comportamiento | Sin sección `behavior`: valores por defecto del HPA. | No se experimenta con políticas de escalado propias ni con ventanas distintas. |
+| Credenciales | Usuario `admin` / `admin` en Argo CD, con su hash en Git. | Aceptable solo porque el clúster es local y efímero. |
+| TLS | Metrics Server con `--kubelet-insecure-tls`. | Necesario en kind; en un clúster real se usan certificados verificables. |
+| Sincronización | `prune: false` y `selfHeal: false`. | El clúster puede divergir de Git; lo borrado en Git no desaparece solo. |
+| Fuente de Git | Las Applications apuntan a `main` del repositorio original. | Probar cambios propios requiere un fork y actualizar `repoURL`. |
+
+## Prácticas futuras
+
+El repositorio planifica tres etapas **opcionales y pendientes**, que extienden el experimento desde los pods hacia la capacidad del clúster:
+
+<LearningPath stages={[
+  {
+    id: 'nodos',
+    title: 'Distribución entre nodos',
+    description: 'Declarar varios nodos en bootstrap/kind.yaml, recrear el clúster y observar en qué nodo coloca Kubernetes cada réplica.',
+    topics: ['Scheduling'],
+  },
+  {
+    id: 'capacidad',
+    title: 'Falta de capacidad',
+    description: 'Provocar pods Pending cuando sus requests no caben en los nodos existentes. El HPA puede pedir más pods, pero kind no añade nodos automáticamente.',
+    topics: ['Requests', 'Capacidad'],
+  },
+  {
+    id: 'karpenter',
+    title: 'Escalamiento de nodos en AWS',
+    description: 'Añadir una configuración EKS con Karpenter: el HPA ajusta los pods y Karpenter crea o retira instancias EC2 según la capacidad que falta.',
+    topics: ['EKS', 'Karpenter', 'Elasticidad'],
+  },
+]} overview />
+
+<KnowledgeBlock kind="caution" title="Más nodos en kind no es más capacidad">
+Los nodos de kind son contenedores en tu equipo. Declarar más nodos permite **observar** el scheduling y la distribución de pods, pero no añade CPU ni memoria reales. Para practicar la creación y retirada de máquinas hace falta un proveedor de nube, con la configuración, los permisos y los costos que eso implica.
+</KnowledgeBlock>
+
+La tercera etapa conecta con el entorno [Sandbox AWS de Infra Config](/pocs/infra-config/sandbox-aws), que ya levanta un clúster EKS con Argo CD, aunque hoy con un solo nodo fijo y sin escalamiento automático.
+
+## Qué llevarse del POC
+
+<KnowledgeBlock kind="decision" title="El autoscaling empieza en los requests">
+El HPA es simple: divide, multiplica y redondea hacia arriba. Lo que determina si escala bien es todo lo que lo rodea: un `request` de CPU que refleje el consumo real, una *readiness probe* que evite enviar tráfico a pods que aún no están listos, una aplicación sin estado que se pueda replicar y, más adelante, capacidad de nodos para alojar los pods nuevos. Escalar pods sin capacidad debajo solo produce pods `Pending`.
+</KnowledgeBlock>

@@ -1,0 +1,156 @@
+---
+title: Kubernetes Autoscaling
+sidebar_label: Visión general
+sidebar_position: 0
+hide_title: true
+description: "Laboratorio local con kind, Argo CD y Metrics Server para observar cómo un HPA escala una aplicación Nest de 1 a 3 pods según el consumo de CPU."
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="POCS / PAIDEIA CODE"
+  title="Kubernetes Autoscaling"
+  description="Laboratorio local con kind, Argo CD y Metrics Server para observar cómo un HPA escala una aplicación Nest de 1 a 3 pods según el consumo de CPU."
+/>
+
+<ContentMeta area="POCs" level="intermedio" type="prueba de concepto" topics={['Kubernetes', 'HPA', 'GitOps', 'Escalabilidad']} />
+
+<RepositoryLink href="https://github.com/paideia-code/paideia-poc-kubernetes-autoscaling" />
+
+<KnowledgeBlock kind="summary" title="El POC en 30 segundos">
+
+- Un **clúster Kubernetes local** creado con **kind** (un solo nodo, que es un contenedor Docker).
+- **Argo CD** instala todo desde Git con el patrón *app of apps*: una aplicación raíz registra **Metrics Server** y la aplicación Nest.
+- La aplicación es la imagen publicada de `paideia-template-nest-layered`, con `requests.cpu: 100m` y un **HorizontalPodAutoscaler** que mantiene la CPU media cerca del **50 %**, entre **1 y 3 réplicas**.
+- Un pod `busybox` genera carga sobre `/health`; se observa cómo suben las réplicas y cómo vuelven a una tras unos cinco minutos de calma.
+
+</KnowledgeBlock>
+
+## Qué busca demostrar
+
+El repositorio es deliberadamente pequeño: tres manifiestos de aplicación, tres Applications de Argo CD y un script de arranque. La intención es aislar **una sola pregunta**: ¿cómo decide Kubernetes cuántos pods necesita una aplicación? Todo lo demás (clúster, instalación, despliegue) está automatizado para que el experimento sea reproducible en minutos.
+
+| Tema | Cómo se trabaja en el POC |
+| --- | --- |
+| [Escalado automático](/theory/despliegue/orquestacion/escalado) | Un HPA `autoscaling/v2` con métrica de recurso `cpu` y objetivo `averageUtilization: 50`. |
+| [Elasticidad](/theory/despliegue/cloud/elasticidad) | Las réplicas suben con la carga y bajan cuando desaparece, con una ventana de estabilización. |
+| [Escalabilidad](/theory/diseno-arquitectura/atributos-calidad/escalabilidad) | Escalado **horizontal** de una aplicación sin estado detrás de un Service. |
+| [Kubernetes](/theory/tecnologias/herramientas-infraestructura/kubernetes) | Deployment, Service, *requests* y *limits*, *readiness probe* y Metrics Server. |
+| Despliegue declarativo (GitOps) | Argo CD lee el estado deseado desde GitHub; el clúster solo recibe la aplicación raíz. |
+
+## Arquitectura de un vistazo
+
+```mermaid
+flowchart TB
+    Dev(["Tu equipo · up.sh"])
+    GH[("GitHub<br/>rama main")]
+
+    subgraph kind["Clúster kind · un nodo"]
+        direction TB
+        subgraph argocd["namespace argocd"]
+            Root["Application raíz<br/>autoscaling-applications"]
+            AppMS["Application<br/>metrics-server"]
+            AppNest["Application<br/>paideia-template-nest-layered"]
+        end
+        subgraph ks["namespace kube-system"]
+            MS["Metrics Server"]
+        end
+        subgraph auto["namespace autoscaling"]
+            HPA["HPA · 1–3 réplicas · CPU 50 %"]
+            Deploy["Deployment · Nest :3000"]
+            Svc["Service ClusterIP"]
+        end
+    end
+
+    Dev -->|Helm + kubectl apply| Root
+    GH -.->|argocd/applications| Root
+    Root --> AppMS
+    Root --> AppNest
+    AppMS --> MS
+    AppNest --> Deploy
+    AppNest --> Svc
+    AppNest --> HPA
+    MS -.->|métricas de CPU| HPA
+    HPA -->|ajusta réplicas| Deploy
+
+    classDef gitops fill:#e8f1ff,stroke:#356ae6,color:#1e3a8a
+    classDef app fill:#e8f8ed,stroke:#2f855a,color:#14532d
+    classDef infra fill:#fff4d6,stroke:#b7791f,color:#78350f
+    class Root,AppMS,AppNest gitops
+    class HPA,Deploy,Svc app
+    class MS,GH infra
+```
+
+El detalle del arranque y del patrón *app of apps* está en [Arquitectura GitOps](./arquitectura); el lazo de control del HPA, en [Cómo escala el HPA](./autoscaling).
+
+## Recorrido por la documentación
+
+<ContentCards items={[
+  {
+    title: 'Arquitectura GitOps',
+    description: 'Arranque con up.sh, instalación de Argo CD con Helm, aplicación raíz y Applications hijas, versiones fijadas y política de sincronización.',
+    href: '/pocs/kubernetes-autoscaling/arquitectura',
+    type: 'referencia',
+    tags: ['kind', 'Argo CD', 'App of apps'],
+  },
+  {
+    title: 'Cómo escala el HPA',
+    description: 'Metrics Server, requests de CPU, la fórmula de réplicas, la tolerancia y la ventana de estabilización, con un simulador interactivo.',
+    href: '/pocs/kubernetes-autoscaling/autoscaling',
+    type: 'concepto',
+    tags: ['HPA', 'Metrics Server', 'Requests'],
+  },
+  {
+    title: 'Ejecución y prueba de carga',
+    description: 'Requisitos, arranque del clúster, acceso a Argo CD y a la aplicación, experimento de escalamiento y limpieza.',
+    href: '/pocs/kubernetes-autoscaling/ejecucion',
+    type: 'guía',
+    tags: ['kubectl', 'Helm', 'busybox'],
+  },
+  {
+    title: 'Límites y evolución',
+    description: 'Lo que el laboratorio no cubre todavía y las prácticas siguientes: varios nodos, pods Pending y Karpenter en EKS.',
+    href: '/pocs/kubernetes-autoscaling/limites-y-evolucion',
+    type: 'decisiones',
+    tags: ['Nodos', 'Capacidad', 'Karpenter'],
+  },
+]} />
+
+## Stack
+
+| Componente | Versión | Uso en el POC |
+| --- | --- | --- |
+| kind | 0.33.0 | Crear el clúster local; nodo `kindest/node:v1.36.4` fijado por digest. |
+| Helm | 4.3.1 | Instalar Argo CD desde su chart oficial. |
+| Argo CD | chart `argo/argo-cd` 10.17.0 | Desplegar desde Git las aplicaciones del laboratorio. |
+| Metrics Server | chart 3.14.0, imagen `v0.9.1` | Exponer la API `metrics.k8s.io` que consulta el HPA. |
+| Aplicación | `ghcr.io/paideia-code/paideia-template-nest-layered:0.0.1` | API Nest con `GET /health`, usada como carga de trabajo. |
+| Generador de carga | `busybox:1.37.0` | Ocho bucles de `wget` en paralelo contra el Service. |
+
+## Estructura del repositorio
+
+```text
+paideia-poc-kubernetes-autoscaling/
+├── bootstrap/
+│   ├── kind.yaml           # Clúster de un nodo, imagen fijada
+│   ├── argocd-values.yaml  # Valores mínimos de Argo CD
+│   └── up.sh               # Crea o reutiliza el clúster, instala Argo CD y registra la raíz
+├── argocd/
+│   ├── root-application.yaml  # Raíz: observa argocd/applications
+│   └── applications/
+│       ├── metrics-server.yaml
+│       └── paideia-template-nest-layered.yaml
+└── manifests/
+    └── paideia-template-nest-layered/
+        ├── deployment.yaml  # Imagen, requests/limits y readiness probe
+        ├── service.yaml     # ClusterIP en el puerto 3000
+        └── hpa.yaml         # 1 a 3 réplicas, CPU media 50 %
+```
+
+## Contenido relacionado
+
+- [Escalado automático](/theory/despliegue/orquestacion/escalado): la teoría detrás del HPA y sus alternativas.
+- [Scheduling](/theory/despliegue/orquestacion/scheduling): cómo Kubernetes decide en qué nodo coloca cada pod, clave para las prácticas siguientes.
+- [Amazon EKS](/theory/nube/aws/06-aplicaciones/04-eks): el destino natural del escalamiento de nodos con Karpenter.
+- [Infra Config](/pocs/infra-config): el repositorio de despliegue de Paideia, que usa el mismo patrón *app of apps* en local y en AWS.

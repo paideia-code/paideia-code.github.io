@@ -1,0 +1,151 @@
+---
+title: Cómo escala el HPA
+description: "Lazo de control entre Metrics Server, el HorizontalPodAutoscaler y el Deployment: requests de CPU, fórmula de réplicas, tolerancia y ventana de estabilización."
+sidebar_position: 2
+---
+
+import HpaDemo from '@site/src/components/HpaDemo';
+
+# Cómo escala el HPA
+
+<ContentMeta area="POCs" type="concepto" topics={['HPA', 'Metrics Server', 'Requests y limits', 'Elasticidad']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- El HPA es un **lazo de control**: cada 15 segundos compara la CPU media de los pods con el objetivo y ajusta las réplicas del Deployment.
+- El porcentaje se calcula **sobre `requests.cpu`**, no sobre el límite ni sobre la CPU del nodo. Sin `requests` el HPA no puede funcionar.
+- Sube **rápido** y baja **despacio**: para reducir réplicas espera a que la recomendación más alta de los últimos **5 minutos** lo permita.
+
+</KnowledgeBlock>
+
+## Las piezas del lazo
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant KL as kubelet
+    participant MS as Metrics Server
+    participant HPA as HPA (controlador)
+    participant D as Deployment
+    participant P as Pods
+
+    loop cada pocos segundos
+        MS->>KL: consumo de CPU y memoria por pod
+    end
+    loop cada 15 s
+        HPA->>MS: metrics.k8s.io: CPU de los pods del Deployment
+        HPA->>HPA: utilización media / objetivo
+        HPA->>D: actualizar replicas si hace falta
+        D->>P: crear o eliminar pods
+    end
+```
+
+| Pieza | Manifiesto | Papel |
+| --- | --- | --- |
+| Metrics Server | Application `metrics-server` | Recoge el consumo real de cada pod desde los kubelets y lo expone en la API `metrics.k8s.io`. |
+| Deployment | `deployment.yaml` | Declara la imagen, el **request** de CPU que sirve de referencia y la *readiness probe*. |
+| HPA | `hpa.yaml` | Define el objetivo y los límites de réplicas; escribe en `spec.replicas` del Deployment. |
+| Service | `service.yaml` | Reparte las peticiones entre los pods **listos**, de modo que la carga se diluye al haber más réplicas. |
+
+## El Deployment: requests, limits y readiness
+
+```yaml
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 5
+```
+
+| Campo | Qué significa | Por qué importa para el HPA |
+| --- | --- | --- |
+| `requests.cpu: 100m` | Una décima de CPU **reservada** para el pod al planificarlo. | Es el 100 % del cálculo: un pod que consume `50m` está al **50 %**. |
+| `limits.cpu: 500m` | Máximo que puede consumir; por encima, el kernel lo limita (*throttling*). | Un pod puede llegar al **500 %** de su request, así que un solo pod saturado ya pide muchas réplicas. |
+| `readinessProbe` en `/health` | El pod recibe tráfico del Service solo cuando responde bien. | Los pods nuevos no reciben carga hasta estar listos; mientras tanto, los existentes siguen cargados. |
+
+<KnowledgeBlock kind="caution" title="Sin requests no hay autoscaling por CPU">
+Si el contenedor no declarara `requests.cpu`, el HPA no tendría respecto a qué calcular el porcentaje y mostraría `<unknown>` en `TARGETS`. Por eso un request realista es tan importante como el propio HPA: si es demasiado alto, la aplicación nunca parecerá ocupada; si es demasiado bajo, escalará con cualquier pico.
+</KnowledgeBlock>
+
+## El HPA del POC
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: paideia-template-nest-layered
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+```
+
+No declara la sección `behavior`, así que usa el comportamiento **por defecto** de Kubernetes, que es lo que se observa en la prueba de carga.
+
+### La fórmula
+
+```text
+réplicas deseadas = ceil( réplicas actuales × utilización actual / utilización objetivo )
+```
+
+El resultado se limita a `[minReplicas, maxReplicas]`. Además, si la proporción `actual / objetivo` está dentro de una **tolerancia del 10 %** (entre 0,9 y 1,1), el HPA no cambia nada, para no oscilar por variaciones mínimas.
+
+| Situación | Cálculo | Resultado |
+| --- | --- | --- |
+| Reposo: 1 pod a `1m` (1 %) | `ceil(1 × 1 / 50)` = 1 | Se mantiene en 1. |
+| Carga: 1 pod a `300m` (300 %) | `ceil(1 × 300 / 50)` = 6 | Limitado a **3** por `maxReplicas`. |
+| Carga repartida: 3 pods a `100m` (100 %) | `ceil(3 × 100 / 50)` = 6 | Sigue en 3; cada pod está al doble del objetivo. |
+| Carga moderada: 2 pods a `40m` (40 %) | `ceil(2 × 40 / 50)` = 2 | Se mantiene en 2. |
+| Fin de la carga: 3 pods a `1m` | `ceil(3 × 1 / 50)` = 1 | Recomienda 1, pero espera la ventana de estabilización. |
+
+<KnowledgeBlock kind="example" title="Cómo leer TARGETS">
+`kubectl get hpa` muestra algo como `TARGETS: 1%/50%`. El primer número es la utilización media actual y el segundo el objetivo, ambos respecto a `requests.cpu: 100m`. Es decir, `1%/50%` equivale a un consumo medio de unos `1m` frente a un objetivo de `50m` por pod.
+</KnowledgeBlock>
+
+### Subir rápido, bajar despacio
+
+El comportamiento por defecto es **asimétrico** a propósito:
+
+| Dirección | Ventana de estabilización | Ritmo máximo por defecto |
+| --- | --- | --- |
+| Subir | 0 s: reacciona en el siguiente ciclo. | El mayor entre duplicar las réplicas o sumar 4 pods cada 15 s. |
+| Bajar | **300 s**: usa la recomendación **más alta** de los últimos 5 minutos. | Hasta el 100 % de las réplicas sobrantes de una vez. |
+
+Subir tarde significa usuarios con peticiones lentas; bajar demasiado pronto significa volver a subir con el siguiente pico (*flapping*). Por eso, en la prueba, las réplicas vuelven a 1 **unos cinco minutos después** de detener la carga, aunque la CPU cae casi de inmediato.
+
+## Pruébalo sin clúster
+
+El simulador reproduce el HPA del POC con los mismos parámetros. Mueve la carga y observa cómo cambian la CPU por pod, `TARGETS` y las réplicas.
+
+<HpaDemo />
+
+El simulador simplifica dos cosas: reparte la carga de forma perfecta entre pods y considera que un pod nuevo está listo en el ciclo siguiente. En el clúster real, la imagen debe arrancar y la *readiness probe* debe pasar antes de que el Service le envíe tráfico.
+
+## Qué escala y qué no
+
+<KnowledgeBlock kind="decision" title="El HPA escala pods, no máquinas">
+El HPA solo cambia cuántos pods existen. Si el nodo no tiene CPU reservable para un pod nuevo (la suma de los `requests` supera su capacidad), ese pod queda en estado `Pending` y no aporta nada. En kind el nodo es tu propio equipo y no puede crecer; en la nube, añadir nodos es trabajo de otro componente, como Cluster Autoscaler o Karpenter. Ese es justamente el siguiente paso del POC: ver [Límites y evolución](./limites-y-evolucion).
+</KnowledgeBlock>
+
+## Contenido relacionado
+
+- [Escalado automático](/theory/despliegue/orquestacion/escalado): tipos de escalado (horizontal, vertical, por eventos) y errores comunes.
+- [Elasticidad](/theory/despliegue/cloud/elasticidad): ajustar capacidad a la demanda en ambos sentidos.
+- [Scheduling](/theory/despliegue/orquestacion/scheduling): cómo los `requests` determinan dónde cabe un pod.

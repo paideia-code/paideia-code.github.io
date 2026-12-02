@@ -1,0 +1,78 @@
+---
+title: Límites y evolución
+description: "Qué simplifica cada escenario de infra-config, qué riesgos acepta conscientemente y los pasos naturales para convertirlo en la plataforma de despliegue de Paideia."
+sidebar_position: 5
+---
+
+# Límites y evolución
+
+<ContentMeta area="POCs" type="decisiones" topics={['Seguridad', 'Costos', 'Autoscaling', 'GitOps']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- El POC prioriza **aprender y gastar poco**: un nodo fijo, subredes públicas, credenciales estáticas y pasos manuales donde automatizar todavía no compensa.
+- Los riesgos están acotados con salvaguardas (permisos condicionados por etiquetas, planes revisados por los workflows, acceso por IP), pero no sustituyen a las prácticas de un entorno productivo.
+- Para que infra-config sea la plataforma de despliegue de los demás proyectos faltan, sobre todo, **identidad federada (OIDC)**, **autoescalado** y **más aplicaciones** desplegadas.
+
+</KnowledgeBlock>
+
+## Simplificaciones aceptadas
+
+| Área | Situación actual | Implicación |
+| --- | --- | --- |
+| Credenciales de CI | Claves de acceso de usuarios IAM guardadas como secretos de GitHub (`force-skip-oidc: true`). | Son credenciales de larga duración: si se filtran, valen hasta que se roten. |
+| Capacidad | Un nodo `c7i-flex.large` con mínimo y máximo en 1, sin escalado automático. | Un pico que no quepa en el nodo deja pods `Pending`; ver el [POC de Kubernetes Autoscaling](/pocs/kubernetes-autoscaling/limites-y-evolucion). |
+| Red | Nodos en subredes públicas, sin NAT Gateway. | Más barato, pero los nodos tienen IP pública; su protección depende de los Security Groups. |
+| Endurecimiento de EKS | Sin cifrado de *secrets* con KMS propio, sin logs del plano de control, sin IRSA. | Menos costo y menos piezas; menos auditoría y sin permisos AWS por pod. |
+| Sincronización | `prune: false` y `selfHeal: false` en todos los entornos. | El clúster puede divergir de Git; lo eliminado de Git no se borra solo. |
+| Versión de automations | Los workflows del sandbox usan `aws-identity-check.yml@v0.9.0`, aunque ya existe `v1.0.0`. | Es estable, pero las mejoras de automations no llegan hasta actualizar la referencia. |
+| Imágenes de Floci | `floci/floci:latest` y `davireis/stackport:latest`. | El laboratorio puede cambiar de comportamiento entre una ejecución y otra. |
+| Secretos locales | Contraseña de PostgreSQL en `.env` y en el estado de Terraform de Floci; `admin` / `admin` en Argo CD local. | Aceptable solo porque todo vive en el equipo, fuera de Git y publicado en `127.0.0.1`. |
+| Fallos a mitad | Los workflows no revierten lo que ya crearon. | Puede quedar infraestructura facturando o una IP autorizada; hay que revisar y retirar a mano. |
+
+<KnowledgeBlock kind="caution" title="El costo vive en la capa temporal">
+El clúster EKS, su nodo y la red pública se facturan mientras existen. El diseño en capas permite retirarlos con un solo workflow cuando no se usan; olvidar ejecutar **Retirar sandbox** es la forma más probable de generar un gasto inesperado.
+</KnowledgeBlock>
+
+## Pasos naturales de evolución
+
+Estas etapas no están planificadas en el repositorio; son la continuación lógica de lo que ya existe y conectan con otros POCs de Paideia.
+
+<LearningPath stages={[
+  {
+    id: 'oidc',
+    title: 'Identidad federada con OIDC',
+    description: 'Sustituir las claves de los usuarios operador y publicador por roles que GitHub Actions asume mediante OIDC, con credenciales temporales por ejecución y condiciones sobre repositorio y rama.',
+    topics: ['Seguridad', 'IAM'],
+  },
+  {
+    id: 'autoscaling',
+    title: 'Autoescalado en el sandbox',
+    description: 'Llevar al sandbox lo practicado en el POC de Kubernetes Autoscaling: Metrics Server, HPA para los pods y Karpenter para crear y retirar nodos EC2.',
+    topics: ['Elasticidad', 'EKS', 'Karpenter'],
+  },
+  {
+    id: 'apps',
+    title: 'Más aplicaciones desplegadas',
+    description: 'Registrar en Argo CD otros proyectos de Paideia además del piloto, cada uno con su repositorio ECR declarado en la capa shared y su carpeta de manifiestos.',
+    topics: ['GitOps', 'Multiaplicación'],
+  },
+  {
+    id: 'promocion',
+    title: 'Promoción automatizada de versiones',
+    description: 'Que la publicación de una imagen proponga el cambio de etiqueta en los manifiestos (por ejemplo, con un pull request automático), manteniendo Git como registro de despliegues.',
+    topics: ['Entrega continua'],
+  },
+  {
+    id: 'hardening',
+    title: 'Endurecimiento para producción',
+    description: 'Subredes privadas con NAT, logs del plano de control, cifrado con KMS, secretos gestionados y selfHeal activado en los entornos desatendidos.',
+    topics: ['Seguridad', 'Observabilidad'],
+  },
+]} overview />
+
+## Qué llevarse del POC
+
+<KnowledgeBlock kind="decision" title="Separar lo que cambia a distinto ritmo">
+La idea que atraviesa todo el repositorio es **separar por ritmo de cambio y por responsable**: el código de la aplicación en su repositorio, las tareas reutilizables en automations, la infraestructura y las versiones desplegadas en infra-config; y dentro de infra-config, lo permanente de lo efímero. Cada separación reduce lo que puede romper un cambio y hace que cada paso (publicar, desplegar, crear, destruir) sea explícito y reversible.
+</KnowledgeBlock>

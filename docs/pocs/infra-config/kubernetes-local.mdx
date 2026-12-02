@@ -1,0 +1,99 @@
+---
+title: Kubernetes local con Argo CD
+description: "Argo CD sobre el Kubernetes de Docker Desktop con el patrón app of apps: instalación, aplicación raíz, sincronización manual de las hijas y cómo agregar una aplicación."
+sidebar_position: 1
+---
+
+# Kubernetes local con Argo CD
+
+<ContentMeta area="POCs" type="guía" topics={['Docker Desktop', 'Argo CD', 'App of apps', 'Helm']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- Usa el **Kubernetes integrado de Docker Desktop** (contexto `docker-desktop`), sin crear clústeres adicionales.
+- Helm instala Argo CD; una **aplicación raíz** (`local-applications`) registra automáticamente las Applications hijas que hay en Git.
+- Las hijas **no tienen sincronización automática**: se despliegan con **Sync** desde la interfaz de Argo CD, lo que deja controlar cuándo entra cada cambio.
+
+</KnowledgeBlock>
+
+## Piezas
+
+| Carpeta o archivo | Función |
+| --- | --- |
+| `argocd/install/values.yaml` | Valores del chart de Argo CD, incluido el usuario `admin` con contraseña `admin` del laboratorio. |
+| `argocd/root-application.yaml` | Raíz `local-applications`: observa `argocd/applications/` con búsqueda recursiva y sincronización automática. |
+| `argocd/applications/` | Una Application hija por aplicación; hoy, `paideia-template-nest-layered-local`. |
+| `manifests/<aplicación>/` | `namespace.yaml`, `deployment.yaml`, `service.yaml` y cualquier otro recurso que necesite. |
+
+```mermaid
+flowchart TB
+    Helm(["helm upgrade --install"]) --> ArgoCD["Argo CD · namespace argocd"]
+    Kubectl(["kubectl apply"]) --> Root["local-applications<br/>sync automático"]
+    Git[("GitHub · main<br/>paideia-infra-config")]
+    Git -.-> Root
+    Root --> Child["paideia-template-nest-layered-local<br/>sync manual"]
+    Git -.-> Child
+    Child -->|Sync desde la UI| Res["Namespace · Deployment · Service"]
+
+    classDef gitops fill:#e8f1ff,stroke:#356ae6,color:#1e3a8a
+    classDef res fill:#e8f8ed,stroke:#2f855a,color:#14532d
+    class ArgoCD,Root,Child gitops
+    class Res res
+```
+
+<KnowledgeBlock kind="decision" title="Raíz automática, hijas manuales">
+La raíz sincroniza sola porque su contenido son **definiciones de Applications**: agregar un archivo a `applications/` registra la aplicación sin más pasos. Las hijas, en cambio, crean los recursos reales; dejarlas en manual permite revisar el *diff* en Argo CD y decidir cuándo desplegar, algo útil en un equipo de desarrollo donde no siempre se quiere ejecutar todo.
+</KnowledgeBlock>
+
+## Puesta en marcha
+
+Requisitos: Docker Desktop con Kubernetes habilitado, `kubectl` y Helm. Los comandos se ejecutan desde la raíz de `paideia-infra-config`.
+
+| Paso | Acción | Detalle |
+| --- | --- | --- |
+| 1. Iniciar Kubernetes | `kubectl --context docker-desktop get nodes` | Esperar el nodo en `Ready`. |
+| 2. Preparar imágenes | Revisar `image` en cada Deployment. | El piloto usa `paideia-template-nest-layered:0.0.1` con `imagePullPolicy: IfNotPresent`: debe estar construida en el equipo o disponible en un registro. |
+| 3. Publicar cambios | `git push` de hijas o manifiestos modificados. | Argo CD lee la rama `main` en GitHub, no la copia local. |
+| 4. Instalar Argo CD | `helm upgrade --install argocd argo/argo-cd --version 10.17.0 ...` | Con `-f environments/local/kubernetes/argocd/install/values.yaml`. |
+| 5. Registrar la raíz | `kubectl apply -f .../argocd/root-application.yaml` | Repetirlo solo si cambia la definición de la raíz. |
+| 6. Desplegar | **Sync → Synchronize** en cada hija. | Esperar `Synced` y `Healthy` antes de abrir túneles. |
+
+<KnowledgeBlock kind="caution" title="Cambio de contraseña con Helm 4">
+Si se cambia la contraseña de una instalación existente, Helm 4 puede informar un conflicto en `admin.password` y `admin.passwordMtime` del secreto de `argocd-server`. Repetir el comando con `--force-conflicts` hace que Helm tome control de esos campos. En una instalación nueva no hace falta.
+</KnowledgeBlock>
+
+## Acceso
+
+```bash
+# Argo CD (mantener la terminal abierta)
+kubectl --context docker-desktop -n argocd port-forward svc/argocd-server 20443:443
+```
+
+```bash
+# Una aplicación desplegada
+APP_NAMESPACE="paideia-template-nest-layered"
+APP_SERVICE="paideia-template-nest-layered"
+APP_SERVICE_PORT=3000
+kubectl --context docker-desktop -n "$APP_NAMESPACE" port-forward "svc/$APP_SERVICE" "23000:$APP_SERVICE_PORT"
+```
+
+Argo CD queda en `https://localhost:20443` (certificado autofirmado, usuario `admin` y contraseña `admin`). Las aplicaciones usan un puerto local libre entre `20000` y `29999`, una convención compartida por los POCs de Paideia para no chocar con otros servicios del equipo.
+
+## Cómo aplicar cada tipo de cambio
+
+| Cambio | Cómo llega al clúster |
+| --- | --- |
+| Valores de instalación de Argo CD | Repetir el comando de Helm con el archivo actualizado. |
+| Definición de la raíz | Repetir `kubectl apply` del archivo raíz. |
+| Application hija nueva o modificada | Publicar en Git; la raíz la registra sola. |
+| Manifiestos de una aplicación | Publicar en Git y ejecutar **Sync** en su hija. |
+| Nueva versión de una imagen | Construirla con **una etiqueta nueva**, actualizar `image` en el Deployment, publicar y sincronizar. |
+
+## Agregar una aplicación
+
+1. Crear `manifests/<nombre>/` con al menos su `namespace.yaml`, `deployment.yaml` y `service.yaml`.
+2. Crear su Application en `argocd/applications/`, con `source.path` apuntando a esa carpeta y `destination.namespace` al namespace de la aplicación.
+3. Asegurar que el nodo pueda obtener la imagen declarada.
+4. Publicar en Git y sincronizar la nueva hija desde Argo CD.
+
+El [POC de Kubernetes Autoscaling](/pocs/kubernetes-autoscaling/arquitectura) parte de esta misma estructura, pero sobre kind, con todas las hijas en sincronización automática y un HPA añadido.
