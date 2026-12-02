@@ -1,0 +1,149 @@
+---
+title: Arquitectura GitOps
+description: "Arranque del clúster con up.sh, instalación de Argo CD con Helm y patrón app of apps para desplegar Metrics Server y la aplicación desde Git."
+sidebar_position: 1
+---
+
+# Arquitectura GitOps
+
+<ContentMeta area="POCs" type="referencia" topics={['kind', 'Argo CD', 'App of apps', 'Helm']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- `bootstrap/up.sh` hace **lo mínimo imperativo**: crear (o reutilizar) el clúster, instalar Argo CD con Helm y aplicar una sola Application, la raíz.
+- Desde ahí todo es **declarativo**: la raíz lee `argocd/applications/` en GitHub y crea las Applications hijas, que a su vez despliegan Metrics Server y la aplicación Nest.
+- Las versiones están **fijadas** (imagen del nodo, charts, imágenes) para que el laboratorio se reproduzca igual en cualquier equipo.
+
+</KnowledgeBlock>
+
+## Dos fases: arranque y reconciliación
+
+El POC separa con claridad lo que se hace **una vez desde el equipo** de lo que **Argo CD mantiene desde Git**:
+
+| Fase | Quién actúa | Qué hace | Fuente |
+| --- | --- | --- | --- |
+| Arranque | `up.sh` en tu terminal | Crea el clúster kind, instala Argo CD y registra la Application raíz. | Archivos locales de `bootstrap/` y `argocd/root-application.yaml`. |
+| Reconciliación | Argo CD dentro del clúster | Crea las Applications hijas y sincroniza sus recursos. | Rama `main` del repositorio en GitHub. |
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as up.sh
+    participant D as Docker
+    participant K as Clúster kind
+    participant A as Argo CD
+    participant G as GitHub (main)
+
+    U->>D: docker info (¿motor disponible?)
+    U->>K: kind create cluster (si no existe)
+    U->>K: esperar nodos Ready
+    U->>K: helm upgrade --install argocd
+    U->>K: kubectl apply root-application.yaml
+    A->>G: leer argocd/applications/
+    A->>K: crear metrics-server y paideia-template-nest-layered
+    A->>G: leer manifests/paideia-template-nest-layered
+    A->>K: crear Deployment, Service y HPA
+```
+
+<KnowledgeBlock kind="caution" title="Argo CD lee GitHub, no tu copia local">
+La raíz y la aplicación Nest apuntan a `https://github.com/paideia-code/paideia-poc-kubernetes-autoscaling.git`, rama `main`. Si modificas un manifiesto en tu equipo, el clúster no lo verá hasta que el cambio esté publicado en esa rama. Para experimentar con tus propios cambios, haz un fork y actualiza `repoURL` en las tres Applications.
+</KnowledgeBlock>
+
+## El script de arranque
+
+`bootstrap/up.sh` usa `set -euo pipefail` y se ejecuta desde cualquier carpeta (cambia primero a la raíz del repositorio). Sus pasos son **idempotentes**: volver a ejecutarlo no rompe nada.
+
+| Paso | Comando | Por qué así |
+| --- | --- | --- |
+| Comprobar Docker | `docker info` | Falla pronto y con un mensaje claro si Docker no está en ejecución. |
+| Crear el clúster | `kind create cluster --config bootstrap/kind.yaml --wait 180s` | Solo si `kind get clusters` no lo lista; si existe, se reutiliza. |
+| Esperar nodos | `kubectl wait --for=condition=Ready nodes --all` | Evita instalar Argo CD sobre un nodo que aún no acepta pods. |
+| Instalar Argo CD | `helm upgrade --install argocd argo/argo-cd --version 10.17.0 ... --wait` | `upgrade --install` sirve tanto para la primera instalación como para actualizar valores. |
+| Registrar la raíz | `kubectl apply -f argocd/root-application.yaml` | Es el único recurso de Argo CD que se crea a mano. |
+
+Todos los comandos usan explícitamente el contexto `kind-paideia-poc-kubernetes-autoscaling`, así que el script no afecta a otros clústeres configurados en tu `kubeconfig`.
+
+### El clúster kind
+
+`bootstrap/kind.yaml` declara un único nodo `control-plane` con la imagen `kindest/node:v1.36.4`, fijada además por **digest** `sha256`. Ese nodo es un contenedor Docker: comparte la CPU y la memoria de tu equipo, y en él se ejecutan tanto los componentes de Kubernetes como los pods de la aplicación.
+
+Como `up.sh` reutiliza el clúster existente, **un cambio en `kind.yaml` exige recrearlo** (`kind delete cluster` y volver a ejecutar el script).
+
+### Valores de Argo CD
+
+`bootstrap/argocd-values.yaml` reduce Argo CD a lo necesario para el laboratorio:
+
+| Valor | Efecto |
+| --- | --- |
+| `server.service.type: ClusterIP` | La interfaz web no se expone fuera del clúster; se accede con `port-forward`. |
+| `configs.secret.argocdServerAdminPassword` | Hash bcrypt de la contraseña **pública** `admin`, para no tener que leer el secreto inicial. |
+| `dex.enabled: false` | Sin SSO; basta el usuario local `admin`. |
+| `notifications.enabled: false` | Sin controlador de notificaciones. |
+| `applicationSet.replicas: 0` | El controlador de ApplicationSet no se ejecuta: el POC usa Applications simples. |
+
+## App of apps
+
+El patrón *app of apps* consiste en una Application cuya fuente es **una carpeta de otras Applications**. Así, agregar una aplicación al clúster es agregar un archivo YAML a Git, sin volver a tocar el clúster a mano.
+
+```mermaid
+flowchart TB
+    Root["autoscaling-applications<br/>path: argocd/applications<br/>recurse: true"]
+    MS["metrics-server<br/>chart Helm 3.14.0"]
+    Nest["paideia-template-nest-layered<br/>path: manifests/..."]
+    R1["Metrics Server<br/>kube-system"]
+    R2["Deployment · Service · HPA<br/>autoscaling"]
+
+    Root --> MS --> R1
+    Root --> Nest --> R2
+
+    classDef gitops fill:#e8f1ff,stroke:#356ae6,color:#1e3a8a
+    classDef res fill:#e8f8ed,stroke:#2f855a,color:#14532d
+    class Root,MS,Nest gitops
+    class R1,R2 res
+```
+
+| Application | Fuente | Destino | Detalle |
+| --- | --- | --- | --- |
+| `autoscaling-applications` (raíz) | Este repositorio, `argocd/applications`, con `directory.recurse: true` | `argocd` | Crea las Applications hijas en el namespace de Argo CD. |
+| `metrics-server` | Chart Helm `metrics-server` 3.14.0 de `kubernetes-sigs` | `kube-system` | Fija la imagen `v0.9.1` y añade `--kubelet-insecure-tls`. |
+| `paideia-template-nest-layered` | Este repositorio, `manifests/paideia-template-nest-layered` | `autoscaling` | `CreateNamespace=true` crea el namespace en la primera sincronización. |
+
+<KnowledgeBlock kind="concept" title="¿Por qué --kubelet-insecure-tls?">
+Metrics Server obtiene el consumo de cada pod consultando al kubelet de cada nodo. En kind, el certificado del kubelet no está firmado por una autoridad que Metrics Server reconozca, así que sin esta opción la consulta falla y el HPA muestra `<unknown>` en `TARGETS`. Es aceptable en un clúster local desechable; en un clúster real se configuran certificados válidos.
+</KnowledgeBlock>
+
+## Política de sincronización
+
+Las tres Applications comparten la misma política:
+
+```yaml
+syncPolicy:
+  automated:
+    enabled: true
+    prune: false
+    selfHeal: false
+```
+
+| Opción | Valor | Consecuencia práctica |
+| --- | --- | --- |
+| `automated.enabled` | `true` | Argo CD aplica sin intervención los cambios que detecta en Git. |
+| `prune` | `false` | Si se borra un archivo de Git, su recurso **sigue en el clúster** hasta eliminarlo a mano. |
+| `selfHeal` | `false` | Si alguien cambia un recurso con `kubectl`, Argo CD lo marca como `OutOfSync` pero **no lo revierte**. |
+
+<KnowledgeBlock kind="decision" title="Una política prudente para un laboratorio">
+Con `selfHeal: false` puedes editar recursos a mano para experimentar (por ejemplo, cambiar `maxReplicas` con `kubectl edit hpa`) sin que Argo CD deshaga el cambio a los pocos segundos. Con `prune: false`, un error en Git no borra recursos. La contrapartida es que el clúster puede divergir de Git: la interfaz de Argo CD lo muestra como `OutOfSync`.
+</KnowledgeBlock>
+
+Una consecuencia interesante: el Deployment **no declara `replicas`**. Así, el número de réplicas lo controla únicamente el HPA y Argo CD no detecta diferencias cada vez que el HPA escala.
+
+## Versiones fijadas
+
+| Pieza | Cómo se fija |
+| --- | --- |
+| Nodo de Kubernetes | Etiqueta `v1.36.4` y digest de la imagen en `kind.yaml`. |
+| Argo CD | `--version 10.17.0` del chart en `up.sh`. |
+| Metrics Server | `targetRevision: 3.14.0` del chart e `image.tag: v0.9.1`. |
+| Aplicación | Etiqueta `0.0.1` de la imagen en GHCR. |
+| Generador de carga | `busybox:1.37.0`. |
+
+Solo las Applications que leen este repositorio usan `targetRevision: main`; el resto de dependencias tiene versión exacta.

@@ -1,0 +1,157 @@
+.demo {
+  margin-block: 1.5rem;
+  padding: 1.2rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.8rem;
+  background: var(--pc-surface);
+  color: var(--pc-text);
+}
+
+.title {
+  display: block;
+  margin-bottom: 0.6rem;
+  font-size: 1.12rem;
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+
+.slider input {
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.actions button {
+  white-space: normal;
+}
+
+.pods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  margin-block: 1rem;
+  list-style: none;
+}
+
+.pod,
+.podOff {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.85rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.4rem;
+  background: var(--pc-code-bg);
+}
+
+.pod {
+  border: 2px solid var(--learning-blue, var(--pc-primary));
+}
+
+.podOff {
+  border-style: dashed;
+  color: var(--pc-text-muted);
+}
+
+.pod small,
+.podOff small {
+  font-size: 0.9rem;
+}
+
+.bar {
+  position: relative;
+  display: block;
+  height: 0.7rem;
+  border-radius: 0.35rem;
+  background: var(--pc-border);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--pc-primary);
+  transition: width 0.4s ease;
+}
+
+.request {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--pc-accent);
+}
+
+.values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.values div {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.4rem;
+}
+
+.values dt {
+  color: var(--pc-text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.values dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.message {
+  margin: 1rem 0 0.6rem;
+  min-height: 3em;
+}
+
+.history {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 3rem;
+  padding: 0.3rem;
+  border: 1px solid var(--pc-border);
+  border-radius: 0.4rem;
+}
+
+.history span {
+  flex: 1;
+  max-width: 1rem;
+  background: var(--pc-primary);
+  opacity: 0.75;
+}
+
+.note {
+  margin: 1rem 0 0;
+  color: var(--pc-text-muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 600px) {
+  .pods,
+  .values {
+    grid-template-columns: 1fr;
+  }
+
+  .demo {
+    padding: 1rem;
+  }
+}

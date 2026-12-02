@@ -1,0 +1,149 @@
+---
+title: Ejecución y prueba de carga
+description: "Requisitos, arranque del clúster kind, acceso a Argo CD y a la aplicación, experimento de escalamiento con un generador de carga y limpieza."
+sidebar_position: 3
+---
+
+# Ejecución y prueba de carga
+
+<ContentMeta area="POCs" type="guía" topics={['kind', 'kubectl', 'Helm', 'Prueba de carga']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- Un solo comando levanta todo: `bash bootstrap/up.sh`. Después, Argo CD tarda unos instantes en dejar las aplicaciones `Synced / Healthy`.
+- La prueba usa **tres terminales**: una observa el HPA, otra los pods y la tercera lanza un pod que genera carga.
+- Al detener la carga, las réplicas vuelven a 1 tras unos **cinco minutos**. Para borrar todo: `kind delete cluster`.
+
+</KnowledgeBlock>
+
+## Requisitos
+
+| Requisito | Para qué |
+| --- | --- |
+| Docker en ejecución, con contenedores Linux | kind crea el nodo como un contenedor. |
+| kind 0.33.0 | Crear y eliminar el clúster. |
+| kubectl | Consultar recursos, abrir túneles y lanzar el generador de carga. |
+| Helm 4.3.1 | Instalar Argo CD. |
+| Bash | Ejecutar `up.sh`. En Windows, Git Bash. |
+| Acceso a internet | Descargar imágenes y charts; Argo CD lee el repositorio desde GitHub. |
+
+Todos los comandos se ejecutan desde la raíz del repositorio clonado y usan el contexto `kind-paideia-poc-kubernetes-autoscaling`.
+
+## 1. Levantar el laboratorio
+
+```bash
+bash bootstrap/up.sh
+```
+
+El script termina con `Raíz registrada. Argo CD instalará las aplicaciones desde Git.` A partir de ahí, comprueba el estado:
+
+```bash
+kubectl --context kind-paideia-poc-kubernetes-autoscaling -n argocd get applications
+kubectl --context kind-paideia-poc-kubernetes-autoscaling -n autoscaling top pods
+```
+
+| Comprobación | Resultado esperado |
+| --- | --- |
+| `get applications` | `autoscaling-applications`, `metrics-server` y `paideia-template-nest-layered` en `Synced` y `Healthy`. |
+| `top pods` | Un pod con consumo bajo de CPU. Si responde `metrics not available yet`, espera unos segundos: Metrics Server necesita completar su primera recolección. |
+
+## 2. Acceder a Argo CD y a la aplicación
+
+Mantén cada túnel en su propia terminal:
+
+```bash
+# Argo CD
+kubectl --context kind-paideia-poc-kubernetes-autoscaling -n argocd port-forward svc/argocd-server 20443:443
+```
+
+```bash
+# Aplicación Nest
+kubectl --context kind-paideia-poc-kubernetes-autoscaling -n autoscaling port-forward svc/paideia-template-nest-layered 23000:3000
+```
+
+| Servicio | Acceso |
+| --- | --- |
+| Argo CD | `https://localhost:20443`, usuario `admin` y contraseña `admin`. Acepta el certificado autofirmado. |
+| Aplicación | `curl --fail http://localhost:23000/health` responde `{"status":"ok"}`. |
+
+`Ctrl+C` cierra un túnel. Un `port-forward` se conecta a **un pod concreto**: si ese pod se elimina (por ejemplo, cuando el HPA reduce réplicas), el túnel se corta y hay que volver a abrirlo. La prueba de carga no lo necesita, porque se ejecuta dentro del clúster.
+
+## 3. Prueba de escalamiento
+
+### Observar
+
+En dos terminales distintas:
+
+```bash
+kubectl --context kind-paideia-poc-kubernetes-autoscaling -n autoscaling get hpa --watch
+```
+
+```bash
+kubectl --context kind-paideia-poc-kubernetes-autoscaling -n autoscaling get pods --watch
+```
+
+### Generar carga
+
+En una tercera terminal, lanza un pod `busybox` con **ocho bucles en paralelo** que piden `/health` sin pausa. Se conecta al Service por su nombre DNS interno, así que no necesita túnel:
+
+```bash
+kubectl --context kind-paideia-poc-kubernetes-autoscaling \
+  -n autoscaling run load-generator \
+  --image=busybox:1.37.0 --restart=Never \
+  --command -- sh -c '
+    for i in 1 2 3 4 5 6 7 8; do
+      (
+        while true; do
+          wget -q -O /dev/null http://paideia-template-nest-layered:3000/health
+        done
+      ) &
+    done
+    wait
+  '
+```
+
+### Detener la carga
+
+Cuando hayas visto subir las réplicas:
+
+```bash
+kubectl --context kind-paideia-poc-kubernetes-autoscaling -n autoscaling delete pod load-generator
+```
+
+El generador no se detiene solo. `Ctrl+C` en las terminales con `--watch` solo deja de observar; no detiene la carga.
+
+### Qué deberías ver
+
+| Momento | Resultado esperado |
+| --- | --- |
+| Sin carga | Una réplica; `TARGETS` cerca de `1%/50%`. |
+| Con carga | La CPU media supera el 50 %; aparecen pods nuevos hasta un máximo de **tres**. |
+| Con tres réplicas | `TARGETS` puede seguir por encima del objetivo: el HPA ya no puede crear más pods. |
+| Tras detener la carga | La CPU baja enseguida; las réplicas vuelven a **una** tras unos **cinco minutos** de estabilización. |
+
+<KnowledgeBlock kind="check" title="Experimentos para ir más allá">
+
+- Cambia temporalmente `maxReplicas` con `kubectl edit hpa paideia-template-nest-layered` y repite la carga. Como `selfHeal` está desactivado, Argo CD no revertirá el cambio, pero lo mostrará `OutOfSync`.
+- Reduce los bucles del generador (por ejemplo, a dos) y observa si el HPA se estabiliza en 2 réplicas.
+- Ejecuta `kubectl describe hpa` durante la prueba: la sección `Events` muestra cada decisión de escalado y su motivo.
+
+</KnowledgeBlock>
+
+## 4. Eliminar el clúster
+
+```bash
+kind delete cluster --name paideia-poc-kubernetes-autoscaling
+```
+
+Borra el contenedor del nodo con todos sus recursos y datos. Para reconstruirlo desde cero, vuelve a ejecutar `bash bootstrap/up.sh`.
+
+## Problemas comunes
+
+| Síntoma | Causa probable | Qué hacer |
+| --- | --- | --- |
+| `up.sh` falla en `docker info` | Docker no está en ejecución. | Iniciar Docker y repetir. |
+| Un cambio en `kind.yaml` no tiene efecto | El script reutiliza el clúster existente. | Eliminar el clúster y volver a ejecutar `up.sh`. |
+| `TARGETS` muestra `<unknown>/50%` | Metrics Server aún no está listo o no tiene métricas. | Esperar a que `metrics-server` esté `Healthy` y `kubectl top pods` responda. |
+| Un cambio en los manifiestos no llega al clúster | Argo CD lee la rama `main` de GitHub, no la copia local. | Publicar el cambio en el repositorio que indica `repoURL`. |
+| El túnel se corta durante la prueba | El pod al que estaba conectado fue reemplazado o eliminado. | Volver a ejecutar `port-forward`. |
+| Las réplicas no bajan al quitar la carga | La ventana de estabilización de 5 minutos sigue activa, o `load-generator` sigue en ejecución. | Esperar y comprobar con `kubectl get pods` que el generador ya no existe. |
