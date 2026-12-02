@@ -1,0 +1,160 @@
+---
+title: Infra Config
+sidebar_label: Visión general
+sidebar_position: 0
+hide_title: true
+description: "Repositorio de despliegue de Paideia: tres escenarios para ejecutar los otros proyectos en Kubernetes local, en un AWS emulado con Floci y en un sandbox real de EKS con Argo CD."
+---
+
+import SectionHero from '@site/src/components/SectionHero';
+
+<SectionHero
+  eyebrow="POCS / PAIDEIA CODE"
+  title="Infra Config"
+  description="Repositorio de despliegue de Paideia: tres escenarios para ejecutar los otros proyectos en Kubernetes local, en un AWS emulado con Floci y en un sandbox real de EKS con Argo CD."
+/>
+
+<ContentMeta area="POCs" level="intermedio" type="prueba de concepto" topics={['Terraform', 'Argo CD', 'AWS', 'GitHub Actions']} />
+
+<RepositoryLink href="https://github.com/paideia-code/paideia-infra-config" />
+
+<KnowledgeBlock kind="summary" title="El POC en 30 segundos">
+
+- `paideia-infra-config` reúne **la infraestructura y los despliegues** de los proyectos de Paideia, organizados por entorno. El código de cada aplicación sigue en su propio repositorio.
+- Hoy contiene **tres escenarios**: Kubernetes local con Argo CD, un laboratorio de **ECS + ALB + RDS emulados con Floci**, y un **sandbox AWS real con EKS y Argo CD** que se crea y se destruye con workflows de GitHub Actions.
+- Se apoya en **`paideia-infra-automations`**, un catálogo de workflows reutilizables: los workflows del sandbox lo usan para comprobar la identidad AWS, y las aplicaciones lo usan para validar y publicar sus imágenes.
+- Aunque su nombre no lo diga, es una **prueba de concepto**: valida cómo desplegar los otros proyectos antes de convertirlo en una plataforma estable.
+
+</KnowledgeBlock>
+
+## Qué busca demostrar
+
+La pregunta del POC es **cómo pasar de un repositorio de aplicación a algo ejecutándose**, de forma repetible y con el menor número de pasos manuales. Cada escenario responde una parte:
+
+| Escenario | Pregunta que responde | Herramientas |
+| --- | --- | --- |
+| [Kubernetes local](./kubernetes-local) | ¿Cómo despliego desde Git a un clúster sin tocarlo a mano? | Docker Desktop, Helm, Argo CD |
+| [Laboratorio Floci](./floci-ecs) | ¿Cómo se ve una aplicación en ECS detrás de un ALB, sin pagar AWS? | Floci, Terraform, Docker Compose, Flyway |
+| [Sandbox AWS](./sandbox-aws) | ¿Cómo levanto y retiro un clúster EKS real de forma segura y barata? | Terraform, EKS, Argo CD, GitHub Actions |
+
+| Tema | Cómo se trabaja en el POC |
+| --- | --- |
+| [Infraestructura como código](/theory/despliegue/infraestructura/infraestructura-como-codigo) | Toda la infraestructura AWS (real o emulada) se declara en Terraform, con estados separados por capa. |
+| Despliegue declarativo (GitOps) | Argo CD sincroniza las aplicaciones desde Git con el patrón *app of apps*, en local y en EKS. |
+| [Pipelines](/theory/despliegue/entrega-continua/pipelines) | Workflows manuales para levantar y retirar el sandbox, y CI que valida Terraform y los propios workflows. |
+| [Artefactos](/theory/despliegue/entrega-continua/artefactos) | Imágenes inmutables en ECR y GHCR; publicar una imagen y desplegarla son pasos separados. |
+| Seguridad operativa | Operador IAM con permisos acotados, acceso a la API de EKS por IP y planes de Terraform revisados por el workflow antes de aplicarse. |
+
+## Cómo encaja con los demás repositorios
+
+```mermaid
+flowchart TB
+    APP["Repositorios de aplicación<br/>template-nest-layered · microservices-nest-aws"]
+    AUTO["paideia-infra-automations<br/>workflows reutilizables"]
+    REG[("Registros<br/>ECR · GHCR")]
+    CFG["paideia-infra-config<br/>entornos y manifiestos"]
+    ENV["Entornos<br/>Kubernetes local · Floci · Sandbox EKS"]
+
+    APP -->|CI y publicación| AUTO
+    AUTO -->|imágenes| REG
+    CFG -->|usa aws-identity-check| AUTO
+    CFG -->|crea ECR y publicador| REG
+    CFG -->|Terraform · manifiestos · Argo CD| ENV
+    REG -.->|imágenes| ENV
+
+    classDef app fill:#e8f8ed,stroke:#2f855a,color:#14532d
+    classDef auto fill:#e8f1ff,stroke:#356ae6,color:#1e3a8a
+    classDef infra fill:#fff4d6,stroke:#b7791f,color:#78350f
+    class APP app
+    class AUTO,CFG auto
+    class REG,ENV infra
+```
+
+| Repositorio | Responsabilidad |
+| --- | --- |
+| **paideia-infra-config** | Recursos concretos de cada entorno (Terraform, manifiestos, Applications de Argo CD) y los workflows específicos del sandbox. |
+| **paideia-infra-automations** | Tareas reutilizables de GitHub Actions: CI de Node, construcción y publicación de imágenes en ECR y GHCR, y comprobación de identidad AWS. |
+| Repositorios de aplicación | Su código, su `Dockerfile` y un CI que invoca las tareas de automations. No saben dónde se despliegan. |
+
+La relación entre los dos repositorios de infraestructura es **en ambos sentidos**, y se detalla en [Workflows y automatizaciones](./workflows-y-automations).
+
+## Recorrido por la documentación
+
+<ContentCards items={[
+  {
+    title: 'Kubernetes local con Argo CD',
+    description: 'Argo CD sobre el Kubernetes de Docker Desktop, aplicación raíz, sincronización manual de las hijas y cómo agregar una aplicación.',
+    href: '/pocs/infra-config/kubernetes-local',
+    type: 'guía',
+    tags: ['Docker Desktop', 'Argo CD', 'App of apps'],
+  },
+  {
+    title: 'Laboratorio Floci: ECS local',
+    description: 'Courses en ECS con ALB, ECR y PostgreSQL emulados: Terraform, imágenes, migraciones Flyway y comprobación del balanceador.',
+    href: '/pocs/infra-config/floci-ecs',
+    type: 'guía',
+    tags: ['Floci', 'ECS', 'Terraform'],
+  },
+  {
+    title: 'Sandbox AWS: EKS + Argo CD',
+    description: 'Cinco capas con ciclos de vida distintos, estados separados en S3, permisos del operador y acceso a la API de EKS.',
+    href: '/pocs/infra-config/sandbox-aws',
+    type: 'referencia',
+    tags: ['EKS', 'Terraform', 'IAM'],
+  },
+  {
+    title: 'Workflows y automatizaciones',
+    description: 'Levantar, retirar y validar el sandbox; las salvaguardas de cada workflow y la cadena imagen, manifiesto y despliegue con infra-automations.',
+    href: '/pocs/infra-config/workflows-y-automations',
+    type: 'recorrido',
+    tags: ['GitHub Actions', 'ECR', 'GHCR'],
+  },
+  {
+    title: 'Límites y evolución',
+    description: 'Qué simplifica cada escenario, qué riesgos acepta y los pasos naturales para convertirlo en una plataforma de despliegue.',
+    href: '/pocs/infra-config/limites-y-evolucion',
+    type: 'decisiones',
+    tags: ['OIDC', 'Autoscaling', 'Costos'],
+  },
+]} />
+
+## Stack
+
+| Componente | Versión | Uso en el POC |
+| --- | --- | --- |
+| Terraform | 1.17.1 en CI; proveedor `hashicorp/aws` | Toda la infraestructura AWS, real y emulada. |
+| Módulos AWS | `terraform-aws-eks` v21.29.0, `terraform-aws-vpc` v6.7.3 | Clúster EKS y red del sandbox. |
+| Kubernetes | EKS 1.37; Docker Desktop en local | Ejecutar las aplicaciones. |
+| Argo CD | chart `argo/argo-cd` 10.17.0 | Desplegar desde Git en local y en EKS. |
+| Helm / kubectl | 4.3.1 / 1.36.1 en CI | Instalar Argo CD y registrar la raíz. |
+| Floci | `floci/floci:latest` | Emular ECS, ECR, RDS, ELBv2, EC2 y otros servicios AWS en Docker. |
+| StackPort | `davireis/stackport:latest` | Inspeccionar los recursos emulados desde el navegador. |
+| GitHub Actions | runners `ubuntu-24.04` | Levantar, retirar y validar. |
+
+## Estructura del repositorio
+
+```text
+paideia-infra-config/
+├── .github/workflows/          # Levantar, retirar y validar el sandbox; CI de workflows
+└── environments/
+    ├── local/
+    │   ├── kubernetes/         # Argo CD + manifiestos para Docker Desktop
+    │   └── floci/aws/ecs/
+    │       └── paideia-poc-microservices-nest/   # Compose + Terraform del laboratorio ECS
+    └── sandbox/aws/
+        ├── shared/terraform/   # Bucket de estados, ECR, usuario publicador
+        └── eks-argocd/
+            ├── terraform/
+            │   ├── persistent/ # Operador IAM y roles de EKS
+            │   └── temporary/  # VPC, clúster EKS y nodos
+            ├── argocd/         # Valores de Helm y aplicación raíz
+            └── applications/   # Applications hijas y sus manifiestos
+```
+
+Se versionan la configuración, la documentación y los `.terraform.lock.hcl`. Los estados, planes, cachés y archivos con secretos (`.env`) quedan fuera de Git.
+
+## Contenido relacionado
+
+- [Terraform](/theory/tecnologias/herramientas-infraestructura/terraform): la herramienta que declara toda la infraestructura del POC.
+- [Amazon EKS](/theory/nube/aws/06-aplicaciones/04-eks) y [Contenedores en AWS](/theory/nube/aws/06-aplicaciones/03-contenedores): la teoría detrás del sandbox y del laboratorio Floci.
+- [Kubernetes Autoscaling](/pocs/kubernetes-autoscaling): el mismo patrón *app of apps* aplicado a un experimento de escalado.

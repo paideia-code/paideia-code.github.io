@@ -1,0 +1,126 @@
+---
+title: Workflows y automatizaciones
+description: "Workflows para levantar, retirar y validar el sandbox, sus salvaguardas, y la relación con paideia-infra-automations: identidad AWS, publicación de imágenes y la cadena imagen, manifiesto y despliegue."
+sidebar_position: 4
+---
+
+# Workflows y automatizaciones
+
+<ContentMeta area="POCs" type="recorrido" topics={['GitHub Actions', 'Workflows reutilizables', 'ECR', 'GHCR']} />
+
+<RepositoryLink href="https://github.com/paideia-code/paideia-infra-automations">Ver paideia-infra-automations en GitHub</RepositoryLink>
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- `paideia-infra-config` tiene **workflows específicos** del sandbox: levantar, retirar, comprobar identidad y validar. Todos los que tocan AWS se lanzan **a mano** y solo desde `main`.
+- `paideia-infra-automations` aporta **tareas reutilizables** (`workflow_call`): CI de Node, publicación de imágenes en ECR y GHCR, y comprobación de identidad AWS.
+- La dependencia va en **ambos sentidos**: infra-config usa la comprobación de identidad de automations, y la publicación en ECR de automations necesita el repositorio y el usuario que crea infra-config.
+
+</KnowledgeBlock>
+
+## Workflows de infra-config
+
+| Workflow | Propósito | Activación |
+| --- | --- | --- |
+| Comprobar identidad | Verificar que las credenciales corresponden a la cuenta y al usuario operador esperados. | Manual. |
+| Levantar sandbox | Crear la capa temporal, instalar Argo CD, registrar la raíz y esperar las aplicaciones. | Manual, desde `main`. |
+| Retirar sandbox | Destruir la capa temporal y conservar `shared` y `persistent`. | Manual, desde `main`, escribiendo `paideia-code-sandbox`. |
+| Validar Terraform | `fmt -check`, `init -backend=false` y `validate` de las tres configuraciones. | Push a `main` y pull requests que tocan esas rutas; también manual. |
+| Validar workflows | Revisar los workflows con **actionlint**. | Push a `main` y pull requests que tocan `.github/workflows`; también manual. |
+
+Todos se ejecutan en runners `ubuntu-24.04` de GitHub, independientes del equipo de quien los lanza. Las acciones de terceros están fijadas por **SHA de commit**, y kubectl y Helm se descargan comprobando su `sha256`.
+
+### Levantar el sandbox
+
+```mermaid
+flowchart TB
+    V["verify<br/>aws-identity-check (automations)"] --> I["Terraform init · fmt · validate"]
+    I --> IP["IP del runner → automation_cidr"]
+    IP --> P["plan + comprobación:<br/>sin eliminaciones ni reemplazos"]
+    P --> A["apply de la capa temporal"]
+    A --> H["Helm: Argo CD · kubectl: raíz"]
+    H --> W["esperar Applications<br/>Synced y Healthy"]
+    W --> C["retirar la IP del runner<br/>(se ejecuta aunque algo falle)"]
+
+    classDef auto fill:#e8f1ff,stroke:#356ae6,color:#1e3a8a
+    classDef guard fill:#fff4d6,stroke:#b7791f,color:#78350f
+    class V auto
+    class P,C guard
+```
+
+| Salvaguarda | Cómo funciona |
+| --- | --- |
+| Identidad verificada | El job `up` depende de `verify`, que compara `sts get-caller-identity` con el ARN del operador esperado. |
+| Solo creación | El plan se exporta a JSON y `jq` rechaza cualquier recurso con acción `delete`: un arranque nunca destruye ni reemplaza nada. |
+| Plan aplicado = plan revisado | Se aplica el archivo `up.tfplan` guardado, no un plan recalculado. |
+| Acceso temporal acotado | La IP del runner se añade a `public_access_cidrs` solo para instalar Argo CD. Al final, un segundo plan debe cambiar **únicamente** esa lista del clúster; si detecta otra cosa, falla sin aplicar. |
+| Listo de verdad | No termina hasta que los nodos están `Ready` y todas las Applications `Synced` y `Healthy`. |
+| Sin ejecuciones simultáneas | Levantar y retirar comparten el grupo de concurrencia `paideia-sandbox-lifecycle`, sin cancelar la ejecución en curso. |
+
+### Retirar el sandbox
+
+Antes de destruir, el workflow comprueba que la confirmación escrita coincide con el nombre del clúster. Después genera un `plan -destroy` y un pequeño script Python lo **bloquea** si incluye algo que no sea eliminar recursos de los módulos `eks` y `network`, si toca cualquier recurso `aws_iam_*` o si el clúster a borrar no se llama `paideia-code-sandbox`.
+
+<KnowledgeBlock kind="caution" title="Un fallo no revierte lo creado">
+Si el arranque falla a mitad de camino, la infraestructura ya creada **sigue existiendo y facturando**, y la IP del runner puede quedar autorizada si falla también la limpieza. Los workflows no intentan deshacer nada automáticamente: hay que revisar los logs y el estado antes de reintentar o retirar.
+</KnowledgeBlock>
+
+### Configuración en GitHub
+
+| Tipo | Nombre | Uso |
+| --- | --- | --- |
+| Variable | `AWS_REGION`, `AWS_ACCOUNT_ID` | Región y cuenta permitidas; `allowed-account-ids` impide operar sobre otra cuenta por error. |
+| Variable | `SANDBOX_ADMIN_CIDR` | IP del administrador con acceso permanente a la API de EKS. |
+| Secreto | `AWS_SANDBOX_OPERATOR_ACCESS_KEY_ID`, `AWS_SANDBOX_OPERATOR_SECRET_ACCESS_KEY` | Claves del usuario operador creado en la capa `persistent`. |
+
+## paideia-infra-automations
+
+Es un repositorio de **workflows reutilizables**: cada uno se declara con `on: workflow_call` y lo invoca otro repositorio con `uses: paideia-code/paideia-infra-automations/.github/workflows/<tarea>.yml@<versión>`. El consumidor decide cuándo ejecutarlo y aporta entradas, permisos y credenciales.
+
+| Tarea | Qué hace | Configuración del consumidor |
+| --- | --- | --- |
+| `node-npm-jest-ci.yml` | Formato, lint, pruebas (opcionalmente de integración) y compilación. Lee la versión de Node de `package.json`. | `working-directory`, `run-integration-tests`. |
+| `docker-build-publish-ecr.yml` | Construye la imagen y la publica en ECR con la etiqueta `sha-<commit>`; si ya existe, no la vuelve a subir. | Variables `AWS_REGION`, `AWS_ACCOUNT_ID`, `AWS_IMAGE_PUBLISH_ENABLED`; secretos del publicador. |
+| `docker-build-publish-ghcr.yml` | Construye y publica en GHCR con una versión explícita (`0.0.1` o `v0.0.1`). | `version`; permiso `packages: write`. Usa el `GITHUB_TOKEN`. |
+| `aws-identity-check.yml` | Falla si la identidad de las credenciales no es la esperada. | `aws-region`, `aws-account-id`, `expected-principal-arn` y las claves. |
+
+La publicación en ECR solo ocurre con `AWS_IMAGE_PUBLISH_ENABLED=true`, en un `push` a `main`; en cualquier otro caso construye la imagen sin publicarla, lo que sirve como comprobación en pull requests.
+
+### Versionado
+
+Los consumidores referencian una **etiqueta Git** de automations (`@v0.9.0`, `@v1.0.0`), nunca una rama. Para distribuir un cambio: publicar el commit, comprobar el CI, crear una etiqueta nueva y, después, actualizar la referencia en cada consumidor. La versión del workflow y la versión de la imagen que produce son independientes.
+
+## Dependencias entre los repositorios
+
+| Dirección | Dependencia |
+| --- | --- |
+| infra-config → automations | Los workflows de comprobar identidad, levantar y retirar usan `aws-identity-check.yml@v0.9.0`. |
+| automations → infra-config | `docker-build-publish-ecr.yml` publica en los repositorios ECR y con el usuario que crea la capa `shared`. |
+| Aplicación → automations | `paideia-template-nest-layered` valida con `node-npm-jest-ci.yml@v0.9.0`, publica en ECR en cada push a `main` y en GHCR con cada etiqueta `v*` (`docker-build-publish-ghcr.yml@v1.0.0`). |
+| infra-config → aplicación | Los manifiestos eligen qué imagen de la aplicación se despliega en cada entorno. |
+
+## De un commit a un pod
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Dev as Desarrollador
+    participant App as Repo de aplicación
+    participant Auto as infra-automations
+    participant ECR as ECR
+    participant Cfg as infra-config (main)
+    participant Argo as Argo CD en EKS
+
+    Dev->>App: push a main
+    App->>Auto: node-npm-jest-ci
+    App->>Auto: docker-build-publish-ecr
+    Auto->>ECR: imagen sha-<commit>
+    Dev->>Cfg: actualizar image en deployment.yaml
+    Argo->>Cfg: detecta el cambio en Git
+    Argo->>ECR: el nodo descarga la imagen
+    Argo->>Argo: Deployment actualizado, nuevo pod
+```
+
+<KnowledgeBlock kind="decision" title="Publicar no es desplegar">
+Ningún workflow de la aplicación toca el clúster. Publicar una imagen solo la deja disponible; **qué versión corre en cada entorno** se decide con un commit en `paideia-infra-config`. Así, el historial de Git de infra-config es también el historial de despliegues, y volver atrás es revertir un commit. La contrapartida es un paso manual por cada versión, que en el futuro podría automatizar una herramienta como Argo CD Image Updater o un pull request generado por el CI.
+</KnowledgeBlock>

@@ -1,0 +1,133 @@
+---
+title: "Laboratorio Floci: ECS local"
+description: "Courses de paideia-poc-microservices-nest-aws en ECS con ALB, ECR y PostgreSQL emulados por Floci: Terraform, imágenes, migraciones con Flyway y comprobación del balanceador."
+sidebar_position: 2
+---
+
+# Laboratorio Floci: ECS local
+
+<ContentMeta area="POCs" type="guía" topics={['Floci', 'ECS', 'ALB', 'Terraform', 'Flyway']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- **Floci** emula en Docker servicios de AWS (ECS, ECR, RDS, ELBv2, EC2 y otros) en `localhost:4566`. Terraform los crea con el proveedor AWS normal, solo cambiando los *endpoints*.
+- El laboratorio despliega **Courses** de `paideia-poc-microservices-nest-aws` como un servicio ECS tipo Fargate, detrás de un **ALB**, con su base **PostgreSQL** en un RDS emulado.
+- Recorre el ciclo completo de una aplicación en ECS: infraestructura, imágenes en ECR, migraciones, arranque de tareas y comprobación de salud en el balanceador, **sin usar AWS real**.
+
+</KnowledgeBlock>
+
+## Qué se despliega
+
+```mermaid
+flowchart TB
+    Client["Tu equipo · localhost:28080"] --> ALB
+    subgraph VPC["VPC emulada · 10.60.0.0/16"]
+        ALB["ALB interno · listener HTTP :80"] --> TG["Target group · Courses :3000<br/>health check /health"]
+        subgraph A["Subnet A · 10.60.1.0/24"]
+            Task["Tarea ECS · Courses :3000"]
+        end
+        subgraph B["Subnet B · 10.60.2.0/24"]
+            Presence["Segunda subnet del ALB"]
+        end
+        TG --> Task
+        ALB --- Presence
+    end
+    ECS["Servicio ECS"] -.->|mantiene desired_count| Task
+    ECR[("ECR · courses y courses-migrate")] -.->|imagen| Task
+    Task --> DB[("RDS emulado · PostgreSQL 16")]
+
+    classDef aws fill:#fff4d6,stroke:#b7791f,color:#78350f
+    classDef app fill:#e8f8ed,stroke:#2f855a,color:#14532d
+    class ALB,TG,ECS,ECR,DB aws
+    class Task app
+```
+
+| Archivo Terraform | Recursos |
+| --- | --- |
+| `vpc.tf` | VPC `10.60.0.0/16` y dos subnets en `us-east-1a` y `us-east-1b`. Courses usa la primera; el ALB, ambas. |
+| `ecr.tf` | Repositorios `...-courses` y `...-courses-migrate`, con **etiquetas inmutables**. |
+| `rds.tf` | Instancia PostgreSQL 16 `db.t3.micro` con la base, usuario y puerto de `.env`. |
+| `ecs.tf`, `ecs-courses.tf` | Clúster, *task definition* Fargate (256 CPU, 512 MB), Security Group y servicio con `desired_count = var.courses_replicas`. |
+| `alb.tf` | ALB interno, listener `:80`, *target group* de tipo `ip` con *health check* en `/health`. |
+| `providers.tf` | Proveedor AWS apuntando a `http://localhost:4566` para ECR, RDS, STS, SNS, SQS, EC2, ECS y ELBv2. |
+
+Además, `compose.yaml` levanta **Floci** (API en `:4566`, proxy de RDS en `:7001-7010`, ALB publicado en `:28080`) y **StackPort** (`:20800`), una interfaz web para inspeccionar los recursos emulados. Todos los puertos se publican solo en `127.0.0.1`.
+
+## El ciclo de despliegue
+
+El orden importa: la infraestructura se crea con **cero réplicas**, y solo cuando existen la imagen y el esquema se arranca la aplicación.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as Tu terminal
+    participant F as Floci
+    participant T as Terraform
+    participant D as Docker
+    participant FW as Flyway
+
+    U->>F: docker compose up -d --wait
+    U->>T: apply (courses_replicas = 0)
+    T->>F: VPC, ECR, RDS, ECS, ALB
+    U->>D: build de courses y courses-migrate
+    D->>F: push a ECR emulado
+    U->>FW: docker run ...-migrate migrate
+    FW->>F: crear tablas en PostgreSQL
+    U->>T: apply (courses_replicas = 1)
+    T->>F: el servicio ECS arranca la tarea
+    U->>F: describe-target-health → healthy
+```
+
+| Paso | Qué se hace | Por qué |
+| --- | --- | --- |
+| 1. Configurar | Copiar `.env.example` a `.env`, ajustar `MICROSERVICES_PATH`, contraseña, versión y réplicas en `0`; exportarlo con `set -a; source .env; set +a`. | Compose lee `.env` solo, pero Terraform y AWS CLI necesitan las variables exportadas en cada terminal. |
+| 2. Infraestructura | `docker compose up -d --wait` y luego `terraform init`, `validate`, `plan`, `apply`. | Con cero réplicas, el servicio ECS existe pero no intenta arrancar una imagen que aún no está publicada. |
+| 3. Imágenes | `docker compose -f compose.images.yaml build`, `ecr get-login-password` y `push`. | Se construyen dos *targets* del mismo `Dockerfile`: `runtime` (la aplicación) y `migrate` (Flyway con las migraciones). |
+| 4. Migraciones | `docker run` de la imagen `...-migrate` en la red del laboratorio. | El esquema existe antes de que arranque la aplicación; Flyway solo aplica migraciones pendientes. |
+| 5. Arrancar | `TF_VAR_courses_replicas=1`, recargar `.env`, `plan` y `apply`. | El cambio de réplicas es un cambio de infraestructura más, revisado con `plan`. |
+| 6. Comprobar | `describe-services`, `describe-target-health` y `curl http://localhost:28080/health`. | Una respuesta HTTP no basta: el *target* debe estar `healthy` en el ALB. |
+
+<KnowledgeBlock kind="concept" title="Publicar una imagen no despliega la aplicación">
+ECR tiene etiquetas **inmutables**: una versión publicada no se puede sobrescribir, así que cualquier cambio de contenido necesita una etiqueta nueva. Y subir esa etiqueta no cambia nada en ECS: la *task definition* referencia `courses_version`, y solo al aplicar Terraform con el nuevo valor el servicio reemplaza la tarea. Es la misma separación entre artefacto y despliegue que aparece en el sandbox con Argo CD.
+</KnowledgeBlock>
+
+## Configuración
+
+| Variable | Uso |
+| --- | --- |
+| `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `us-east-1` y credenciales ficticias `test`, aceptadas por Floci. |
+| `MICROSERVICES_PATH` | Ruta al repositorio `paideia-poc-microservices-nest-aws`, que contiene `courses/`. |
+| `TF_VAR_courses_version` | Etiqueta de ambas imágenes; inicialmente `0.1.0`. |
+| `TF_VAR_courses_db_*` | Nombre, usuario, puerto (`7001`) y contraseña de PostgreSQL. |
+| `TF_VAR_courses_replicas` | Número de tareas de Courses; `0` para pausar. |
+
+El prefijo `TF_VAR_` hace que la misma variable sirva a Terraform (como `var.courses_version`) y a Compose (para etiquetar las imágenes), sin duplicarla en un `terraform.tfvars`.
+
+## Acceso, pausa y reanudación
+
+| Componente | Dirección |
+| --- | --- |
+| Courses a través del ALB | `http://localhost:28080/health` y `http://localhost:28080/courses` |
+| StackPort | `http://localhost:20800` |
+| API de Floci | `http://localhost:4566` |
+| PostgreSQL | `localhost`, con el puerto, base y usuario de `.env` |
+
+- **Pausar**: réplicas a `0`, `terraform apply` y `docker compose stop`. Algunos contenedores auxiliares que crea Floci (como el de PostgreSQL) pueden seguir activos; comprobarlo con `docker ps`.
+- **Reanudar**: `docker compose up -d --wait`, réplicas a `1`, `terraform apply` y repetir la comprobación del ALB. El estado de Terraform y los volúmenes se conservan.
+
+## Diferencias con AWS real
+
+| Aspecto | En Floci | En AWS |
+| --- | --- | --- |
+| Security Groups | Se crean, pero **no se aplican**: Floci reenvía las peticiones del ALB igualmente. | Filtran el tráfico real entre ALB y tareas. |
+| ALB | Publicado en `localhost:28080` aunque se declare `internal`. | Un ALB interno solo es accesible desde la VPC. |
+| RDS | Un contenedor PostgreSQL gestionado por Floci, accesible como `floci:7001` desde la red Docker. | Instancia administrada con su propio endpoint DNS. |
+| Costo y tiempos | Nulo; segundos. | Facturado por hora; minutos para crear un RDS o un ALB. |
+
+<KnowledgeBlock kind="caution" title="El estado contiene la contraseña">
+`.env` y `terraform/terraform.tfstate` quedan fuera de Git. El estado guarda la contraseña de la base en texto plano (es un atributo de `aws_db_instance`), y la *task definition* la incluye dentro de `DATABASE_URL`. Es aceptable en un laboratorio local; en AWS real se usaría Secrets Manager y se referenciaría el secreto desde la tarea.
+</KnowledgeBlock>
+
+## Relación con la aplicación
+
+Este escenario consume **`paideia-poc-microservices-nest-aws`**, la variante del POC de microservicios en Nest preparada para AWS. El POC original `paideia-poc-microservices-nest` sigue evolucionando como laboratorio local autónomo con Docker Compose. Los nombres de recursos conservan el prefijo histórico `paideia-poc-microservices-nest` para no tener que recrear la infraestructura existente.

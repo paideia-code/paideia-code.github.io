@@ -1,0 +1,145 @@
+---
+title: "Sandbox AWS: EKS + Argo CD"
+description: "Entorno AWS real organizado en cinco capas con ciclos de vida distintos: recursos compartidos, permisos persistentes, red y EKS temporales, Argo CD y aplicaciones."
+sidebar_position: 3
+---
+
+# Sandbox AWS: EKS + Argo CD
+
+<ContentMeta area="POCs" type="referencia" topics={['EKS', 'Terraform', 'IAM', 'Argo CD', 'S3']} />
+
+<KnowledgeBlock kind="summary" title="En resumen">
+
+- Un clúster **EKS real** (`paideia-code-sandbox`, en `us-east-2`) con **un nodo**, Argo CD y el piloto `paideia-template-nest-layered` desplegado desde Git.
+- La infraestructura se divide en **cinco capas** según cuánto deben durar: lo caro (red y clúster) se crea y destruye a demanda; lo barato y delicado (estados, ECR, IAM) persiste y se cambia a mano.
+- Las tres configuraciones Terraform guardan **estados separados** en el mismo bucket S3, de modo que retirar el clúster no puede tocar los permisos ni los repositorios de imágenes.
+
+</KnowledgeBlock>
+
+## Las cinco capas
+
+| Capa | Contenido | Ciclo de vida | Cómo se aplica |
+| --- | --- | --- | --- |
+| `shared` | Bucket S3 de estados, repositorios ECR y usuario publicador de imágenes. | Permanente. | Terraform manual. |
+| `persistent` | Usuario operador de los workflows, roles IAM del clúster y de los nodos, y sus permisos. | Permanente. | Terraform manual, con permisos de administración de IAM. |
+| `temporary` | VPC, subredes, Internet Gateway, clúster EKS, grupo de nodos y complementos. | Se crea al levantar y se destruye al retirar. | Workflows de GitHub Actions. |
+| `argocd` | Instalación de Argo CD con Helm y aplicación raíz `sandbox-applications`. | Vive dentro del clúster. | Workflow de arranque (Helm y kubectl). |
+| `applications` | Applications hijas y manifiestos de Kubernetes. | Vive dentro del clúster. | Argo CD, sincronización automática desde Git. |
+
+```mermaid
+flowchart TB
+    S["shared<br/>S3 · ECR · publicador"] --> P["persistent<br/>operador · roles IAM"]
+    P --> T["temporary<br/>VPC · EKS · nodo"]
+    T --> A["argocd<br/>Helm · raíz"]
+    G[("Git · main")] --> A
+    A --> K["applications<br/>Namespace · Deployment · Service"]
+
+    classDef manual fill:#f5e8ff,stroke:#805ad5,color:#4c1d95
+    classDef temp fill:#fff4d6,stroke:#b7791f,color:#78350f
+    classDef gitops fill:#e8f1ff,stroke:#356ae6,color:#1e3a8a
+    class S,P manual
+    class T temp
+    class A,K gitops
+```
+
+<KnowledgeBlock kind="decision" title="Separar por ciclo de vida">
+Un clúster EKS con su nodo cuesta dinero por cada hora encendido; un bucket de estados o un rol IAM, prácticamente nada. Separar las capas permite **destruir y recrear lo caro tantas veces como haga falta** sin arriesgar lo que no debe perderse: el historial de estados, las imágenes publicadas y la identidad que usan los workflows. Además, cada capa necesita permisos distintos: el operador de los workflows puede crear un clúster, pero no puede modificar su propio usuario IAM.
+</KnowledgeBlock>
+
+## Estados de Terraform
+
+| Configuración | Clave del estado en S3 |
+| --- | --- |
+| `shared/terraform` | `foundation/terraform.tfstate` |
+| `eks-argocd/terraform/persistent` | `sandbox/aws/eks-argocd/persistent.tfstate` |
+| `eks-argocd/terraform/temporary` | `clusters/sandbox/terraform.tfstate` |
+
+El bucket tiene **versionado**, cifrado `AES256`, bloqueo de acceso público y `prevent_destroy`. Los backends usan `use_lockfile = true`, el bloqueo nativo en S3, sin una tabla DynamoDB. Como la propia capa `shared` crea el bucket donde guarda su estado, el bucket debe existir antes de inicializar ese backend: el clásico problema del huevo y la gallina al administrar con Terraform su propio almacenamiento de estados.
+
+Las capas superiores **leen** a las inferiores mediante *data sources* (`data-shared-resources.tf`, `data-eks-roles.tf`), no a través de sus estados: la capa temporal busca los roles por nombre, sin acceso al estado de `persistent`.
+
+## Capa `shared`
+
+- **ECR**: un repositorio por aplicación declarada en `locals.tf` (hoy, `paideia-template-nest-layered`), con etiquetas inmutables y `force_delete = false`.
+- **Usuario publicador** `paideia-github-actions-ecr-publisher`: puede autenticarse en ECR y subir imágenes **solo a esos repositorios**. Sus claves se configuran como secretos en los repositorios de aplicación, que publican con el workflow de [paideia-infra-automations](./workflows-y-automations).
+
+## Capa `persistent`
+
+| Archivo | Permiso que concede |
+| --- | --- |
+| `iam-operator.tf` | Crea el usuario operador que usan los workflows. |
+| `iam-eks-cluster-and-node-roles.tf` | Roles que asumirán el plano de control de EKS y los nodos EC2. |
+| `iam-operator-terraform-state.tf` | Leer y escribir el estado temporal en S3 y su bloqueo. |
+| `iam-operator-ec2.tf` | Crear y gestionar red y EC2, condicionado a etiquetas `Environment = sandbox` y `Organization = paideia-code`. |
+| `iam-operator-eks.tf` | Crear y gestionar el clúster y sus componentes. |
+| `iam-operator-role-access.tf` | Consultar los roles preparados y entregarlos (`iam:PassRole`) a EKS y EC2. |
+
+El operador **no crea roles IAM propios** (solo los roles vinculados a servicio que AWS necesita): usa los que esta capa ya preparó, y `iam:PassRole` está limitado a entregarlos a EKS y EC2. Por eso la capa temporal declara `create_iam_role = false` tanto para el clúster como para los nodos.
+
+## Capa `temporary`
+
+| Recurso | Configuración |
+| --- | --- |
+| Red | VPC `10.20.0.0/16` con dos subredes **públicas** en `us-east-2a` y `us-east-2b`, Internet Gateway y **sin NAT Gateway**. |
+| Clúster | EKS 1.37 con el módulo `terraform-aws-eks` v21.29.0, `authentication_mode = "API"` y *access entries* explícitas para el administrador y el operador. |
+| Nodos | Un grupo administrado `c7i-flex.large` On-Demand (AL2023), con mínimo, máximo y deseado en **1**, y disco `gp3` cifrado de 20 GB. |
+| Complementos | `vpc-cni`, `kube-proxy` y `coredns` con versiones fijadas. |
+| Ahorros | Sin KMS propio, sin log group de CloudWatch, sin IRSA ni `deletion_protection`. |
+
+<KnowledgeBlock kind="concept" title="Subredes públicas sin NAT Gateway">
+Un NAT Gateway cuesta por hora y por GB procesado, y suele ser el gasto fijo más alto de un clúster pequeño. Aquí el nodo vive en una subred pública con IP propia y sale a internet directamente por el Internet Gateway (para descargar imágenes, por ejemplo). Es una decisión de costo razonable para un sandbox efímero; en producción los nodos irían en subredes privadas.
+</KnowledgeBlock>
+
+### Acceso a la API de Kubernetes
+
+El endpoint público de EKS solo acepta conexiones desde una lista de CIDR:
+
+| Variable | Origen | Duración |
+| --- | --- | --- |
+| `admin_cidr` | Variable de GitHub `SANDBOX_ADMIN_CIDR`: la IP pública del administrador, con `/32`. | Permanente mientras exista el clúster. |
+| `automation_cidr` | IP del runner de GitHub Actions, obtenida al arrancar. | Solo durante el workflow de arranque; se retira al final. |
+
+## Capas `argocd` y `applications`
+
+Una vez creado el clúster, el workflow instala Argo CD con Helm (`values.yaml`: servicio `ClusterIP`, sin Dex ni notificaciones, ApplicationSet con cero réplicas) y aplica la raíz `sandbox-applications`. La raíz busca recursivamente `**/application.yaml` dentro de `applications/`, y cada hija apunta a su carpeta `manifests/`.
+
+| Aspecto | Configuración actual del piloto |
+| --- | --- |
+| Imagen | `paideia-template-nest-layered` en el ECR de la cuenta, con etiqueta `sha-<commit>`. |
+| Recursos | Una réplica, `requests` 100m / 128Mi y `limits` 500m / 512Mi, *readiness probe* en `/health`. |
+| Exposición | Service `ClusterIP` en el puerto `3000`; acceso local con `port-forward`. |
+| Sincronización | Automática en raíz e hijas, con `prune: false` y `selfHeal: false`. |
+
+A diferencia del [entorno local](./kubernetes-local), aquí las hijas **sí** sincronizan solas: el sandbox es un entorno desatendido y el workflow de arranque espera a que todas estén `Synced` y `Healthy` para darlo por listo.
+
+## Acceso desde el equipo
+
+Con el clúster levantado y la IP del equipo igual a `SANDBOX_ADMIN_CIDR`:
+
+```bash
+aws login --profile default
+aws eks update-kubeconfig --profile default --region us-east-2 --name paideia-code-sandbox --alias paideia-sandbox
+```
+
+```bash
+kubectl --context paideia-sandbox -n argocd port-forward svc/argocd-server 20443:443
+```
+
+```bash
+kubectl --context paideia-sandbox -n paideia-template-nest-layered port-forward svc/paideia-template-nest-layered 23000:3000
+```
+
+Argo CD queda en `https://localhost:20443` y la salud del piloto en `http://localhost:23000/health`. Son accesos locales a través de un túnel, no direcciones públicas.
+
+## Preparación y operación
+
+| Momento | Acción |
+| --- | --- |
+| Preparación de la cuenta | Sesión AWS con permisos de administración para las capas manuales. |
+| Preparación del escenario | Aplicar `shared` y `persistent`; configurar variables y secretos en GitHub. |
+| Dependencia | Tener publicada la versión de `paideia-infra-automations` que referencian los workflows. |
+| Arranque | Ejecutar **Comprobar identidad** y después **Levantar sandbox**, desde `main`. |
+| Cambios de aplicaciones | Publicar los manifiestos en Git; Argo CD los sincroniza. |
+| Retirada | Ejecutar **Retirar sandbox**, escribiendo `paideia-code-sandbox` como confirmación. |
+
+Los detalles de cada workflow y sus salvaguardas están en [Workflows y automatizaciones](./workflows-y-automations).
