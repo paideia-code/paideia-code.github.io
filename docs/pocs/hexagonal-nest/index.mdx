@@ -13,9 +13,18 @@ import SectionHero from '@site/src/components/SectionHero';
   description="POC educativa de arquitectura hexagonal aplicada a NestJS."
 />
 
-<UnderConstruction />
+<ContentMeta area="POCs" level="intermedio" type="prueba de concepto" topics={['Arquitectura hexagonal', 'NestJS', 'Puertos y adaptadores', 'DDD']} />
 
 <RepositoryLink href="https://github.com/paideia-code/paideia-poc-hexagonal-nest" />
+
+<KnowledgeBlock kind="summary" title="El POC en 30 segundos">
+
+- Un único caso de uso, **solicitar una inscripción** (`POST /enrollments`), implementado con puertos y adaptadores sobre NestJS.
+- El **dominio** (`EnrollmentEntity` y su estado) no importa nada de NestJS, HTTP ni persistencia; el **caso de uso** depende solo del puerto `EnrollmentRepositoryPort`.
+- La persistencia es un **adaptador en memoria**, intercambiable por SQL o NoSQL sin tocar el núcleo. NestJS solo aparece en los bordes y en la composición del módulo.
+- Errores con significado propio: entrada inválida → `400`; inscripción activa duplicada → `409`.
+
+</KnowledgeBlock>
 
 `paideia-poc-hexagonal-nest` es una prueba de concepto educativa para aplicar [arquitectura hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal/) a NestJS. El ejemplo modela una solicitud de inscripción de un estudiante a un curso y separa el dominio de HTTP, NestJS y la persistencia.
 
@@ -106,72 +115,30 @@ Las flechas muestran dependencias estáticas, no necesariamente el flujo tempora
 Este es el flujo concreto desde HTTP hasta el adaptador de persistencia y de vuelta al cliente:
 
 ```mermaid
-flowchart LR
-    subgraph inbound[Inbound adapter]
-        direction TB
-        httpIn[HTTP request] --> requestDto[RequestEnrollmentDto]
-        requestDto --> pipe[ValidationPipe]
-        pipe --> controller[EnrollmentsController]
-        resultDto[RequestEnrollmentResponseDto] --> httpOut[HTTP response]
-        http400[HTTP 400]
-        conflict[ConflictException]
-        http409[HTTP 409]
-        errorPolicy[Input error policy]
+sequenceDiagram
+    autonumber
+    participant C as Cliente HTTP
+    participant In as EnrollmentsController<br/>(adaptador de entrada)
+    participant UC as RequestEnrollmentUseCase
+    participant D as EnrollmentEntity
+    participant P as EnrollmentRepositoryPort
+    participant Out as InMemory...Adapter<br/>(adaptador de salida)
+
+    C->>In: POST /enrollments (DTO)
+    Note over In: ValidationPipe: DTO inválido → 400
+    In->>UC: RequestEnrollmentCommand
+    UC->>P: existsActive(EnrollmentExistsActiveQuery)
+    P->>Out: buscar inscripción activa
+    alt ya existe una activa
+        UC-->>In: RequestEnrollmentExistsActiveError
+        In-->>C: 409 Conflict
+    else no existe
+        UC->>D: crear entidad (estado inicial)
+        UC->>P: save(entity)
+        P->>Out: mapear a EnrollmentPersistenceRecord y guardar
+        UC-->>In: RequestEnrollmentResult
+        In-->>C: 201 + RequestEnrollmentResponseDto
     end
-
-    subgraph core[Core]
-        direction TB
-        subgraph application[Application]
-            command[RequestEnrollmentCommand]
-            useCase[RequestEnrollmentUseCase]
-            duplicate[EnrollmentExistsActiveQuery]
-            port["EnrollmentRepositoryPort<br/>existsActive(query)<br/>save(EnrollmentEntity): void"]
-            result[RequestEnrollmentResult]
-            activeError[RequestEnrollmentExistsActiveError]
-        end
-
-        subgraph domain[Domain]
-            entity[EnrollmentEntity]
-            status[EnrollmentStatusValueObject]
-            transitionError[InvalidEnrollmentTransitionError]
-        end
-    end
-
-    subgraph outbound[Outbound adapter]
-        adapter[InMemoryEnrollmentRepositoryAdapter]
-        record[EnrollmentPersistenceRecord]
-    end
-
-    controller --> command --> useCase
-    useCase --> duplicate --> port
-    port --> adapter
-    adapter -->|duplicate check result| useCase
-    useCase --> entity
-    entity --> status
-    useCase -->|save entity| port
-    port -->|save| adapter
-    adapter -->|map and store| record
-    useCase --> result
-    result --> resultDto
-    pipe -->|invalid DTO| http400
-    useCase -->|active enrollment found| activeError
-    activeError -->|handled by controller| controller
-    controller --> conflict --> http409
-    entity -.->|invalid transition| transitionError
-    transitionError -.-> errorPolicy
-
-    classDef inboundStyle fill:#e8f1ff,stroke:#356ae6
-    classDef applicationStyle fill:#fff4d6,stroke:#b7791f
-    classDef domainStyle fill:#e8f8ed,stroke:#2f855a
-    classDef outboundStyle fill:#f5e8ff,stroke:#805ad5
-    classDef errorStyle fill:#fff0f0,stroke:#c53030
-    classDef noteStyle fill:#f7fafc,stroke:#718096,stroke-dasharray: 5 5
-    class httpIn,requestDto,pipe,controller,resultDto,httpOut,http400,conflict,http409,errorPolicy inboundStyle
-    class command,useCase,duplicate,port,result,activeError applicationStyle
-    class entity,status,transitionError domainStyle
-    class adapter,record outboundStyle
-    class activeError,transitionError,conflict,http400,http409 errorStyle
-    class errorPolicy noteStyle
 ```
 
 El adaptador de entrada valida el contrato HTTP y lo transforma en un command. El caso de uso consulta el puerto para detectar una inscripción activa, crea la entidad y la guarda a través del mismo puerto. El adaptador de salida mapea la entidad a un `EnrollmentPersistenceRecord`; ninguna de esas decisiones obliga al dominio a conocer el mecanismo de almacenamiento.
@@ -215,11 +182,11 @@ src/
     │   ├── errors/invalid-enrollment-transition-error.ts
     │   └── value-objects/enrollment-status-value-object.ts
     └── infrastructure/adapters/
-        ├── inbound/
-        │   ├── dto/
-        │   │   ├── request-enrollment-dto.ts
-        │   │   └── request-enrollment-response-dto.ts
-        │   └── rest/enrollments.controller.ts
+        ├── inbound/rest/
+        │   ├── controller/enrollments.controller.ts
+        │   └── dto/
+        │       ├── request-enrollment-dto.ts
+        │       └── request-enrollment-response-dto.ts
         └── outbound/persistence/
             ├── enrollment-persistence-record.ts
             └── in-memory-enrollment-repository-adapter.ts
@@ -246,7 +213,7 @@ Content-Type: application/json
 }
 ```
 
-La entrada inválida produce `400`; una inscripción activa duplicada produce `409`.
+Una solicitud aceptada responde `201 Created` con el resultado; la entrada inválida produce `400`, y una inscripción activa duplicada para el mismo estudiante y curso produce `409`.
 
 Para consultar la lista completa de comandos, tests y responsabilidades por archivo, revisa el [README del repositorio en GitHub](https://github.com/paideia-code/paideia-poc-hexagonal-nest).
 
