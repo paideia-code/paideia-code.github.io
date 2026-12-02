@@ -49,11 +49,11 @@ const featuredRepositories = [
   },
   {
     category: "Templates",
-    name: "paideia-template-nest-rest",
-    description: "Base para microservicios REST con NestJS.",
-    documentationPath: "/templates/nest-rest",
+    name: "paideia-template-nest-layered",
+    description: "API REST con NestJS y arquitectura por capas.",
+    documentationPath: "/templates/nest-layered",
     documentationLabel: "Documentación",
-    githubUrl: "https://github.com/paideia-code/paideia-template-nest-rest",
+    githubUrl: "https://github.com/paideia-code/paideia-template-nest-layered",
   },
   {
     category: "POCs",

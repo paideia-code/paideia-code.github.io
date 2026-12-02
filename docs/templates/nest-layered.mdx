@@ -1,0 +1,113 @@
+---
+title: Nest Layered
+description: "Plantilla de API REST con NestJS y arquitectura por capas organizada por módulos de negocio, con pruebas, imagen Docker y CI reutilizable."
+---
+
+# Nest Layered
+
+<ContentMeta area="Templates" level="básico" type="plantilla" topics={['NestJS', 'Arquitectura por capas', 'Docker', 'CI']} />
+
+<RepositoryLink href="https://github.com/paideia-code/paideia-template-nest-layered" />
+
+<KnowledgeBlock kind="summary" title="La plantilla en 30 segundos">
+
+- API REST con **NestJS** organizada **por módulo de negocio** y, dentro de cada módulo, **por capas**: `controller`, `service` y `model`.
+- Incluye un módulo de ejemplo, `enrollments`, con un repositorio **en memoria**, y un endpoint `GET /health`.
+- Viene lista para producción ligera: validación global, pruebas unitarias y e2e con Jest, **Dockerfile multietapa** con usuario sin privilegios y *healthcheck*, y un **CI** que valida y publica la imagen con los workflows de `paideia-infra-automations`.
+- Es la aplicación que despliegan los PoCs [Kubernetes Autoscaling](/pocs/kubernetes-autoscaling) e [Infra Config](/pocs/infra-config).
+
+</KnowledgeBlock>
+
+## Cuándo usarla
+
+| Usa Nest Layered si... | Considera la arquitectura hexagonal si... |
+| --- | --- |
+| El servicio es mayormente CRUD y las reglas de negocio son pocas. | El dominio tiene reglas y estados que conviene aislar del framework. |
+| Quieres empezar rápido, con la estructura que NestJS ya propone. | Prevés varios adaptadores (HTTP, mensajería, distintas bases de datos). |
+| El equipo prefiere pocas abstracciones. | Quieres probar el núcleo sin NestJS ni infraestructura. |
+
+La comparación concreta está en el PoC [Hexagonal Nest](/pocs/hexagonal-nest), que resuelve el mismo caso de inscripciones con puertos y adaptadores. La teoría, en [Arquitectura por capas](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/layered) y [Arquitectura hexagonal](/theory/diseno-arquitectura/arquitectura/arquitectura-interna/hexagonal).
+
+## Estructura por capas
+
+```text
+src/
+├── main.ts                 # ValidationPipe global, shutdown hooks, PORT (3000 por defecto)
+├── app.module.ts
+├── app.controller.ts       # GET /health → { status: 'ok' }
+└── enrollments/            # Un módulo por capacidad de negocio
+    ├── enrollments.module.ts
+    ├── controller/         # Entrada HTTP
+    │   ├── enrollments.controller.ts
+    │   └── dto/create-enrollment.dto.ts
+    ├── service/            # Lógica de aplicación y reglas
+    │   └── enrollments.service.ts
+    └── model/              # Datos
+        ├── entity/enrollment.ts
+        └── repository/in-memory-enrollments.repository.ts
+```
+
+```mermaid
+flowchart TB
+    HTTP(["Cliente HTTP"]) --> C["controller<br/>rutas, DTO y validación"]
+    C --> S["service<br/>reglas y casos de uso"]
+    S --> R["model/repository<br/>acceso a datos"]
+    R --> E["model/entity<br/>forma de los datos"]
+
+    classDef layer fill:#e8f1ff,stroke:#356ae6,color:#1e3a8a
+    class C,S,R,E layer
+```
+
+| Capa | Responsabilidad | Ejemplo en `enrollments` |
+| --- | --- | --- |
+| `controller` | Rutas, DTO de entrada y validación. No contiene reglas. | `POST /enrollments`, `GET /enrollments`, `GET /enrollments/:id` con `ParseUUIDPipe`. |
+| `service` | Reglas de la aplicación y errores de negocio. | Rechaza con `409` una inscripción duplicada del mismo alumno y curso; `404` si no existe. |
+| `model` | Entidades y repositorios. | `Enrollment` (interfaz inmutable) y `InMemoryEnrollmentsRepository`. |
+
+<KnowledgeBlock kind="decision" title="Las dependencias van siempre hacia abajo">
+El controller conoce al service y el service al repositorio, nunca al revés. A diferencia de la arquitectura hexagonal, el service depende de la **clase concreta** del repositorio y lanza excepciones HTTP de NestJS (`ConflictException`, `NotFoundException`): es más directo, a cambio de acoplar la lógica al framework. Para cambiar a una base de datos real basta con un nuevo repositorio con los mismos métodos y registrarlo en el módulo.
+</KnowledgeBlock>
+
+### Agregar un módulo
+
+1. Crear `src/<módulo>/` con las carpetas `controller/`, `service/` y `model/`.
+2. Declarar el controller y los providers (service y repositorio) en `<módulo>.module.ts`.
+3. Importar el módulo en `app.module.ts`.
+4. Añadir pruebas junto al service y al repositorio (`*.spec.ts`), como en `enrollments`.
+
+## Ejecución y pruebas
+
+| Comando | Uso |
+| --- | --- |
+| `npm run start:dev` | Desarrollo con recarga; escucha en `PORT` o `3000`. |
+| `npm run build` / `npm run start:prod` | Compilar y ejecutar `dist/main`. |
+| `npm test` / `npm run test:e2e` | Pruebas unitarias (service y repositorio) y de extremo a extremo. |
+| `npm run lint:check` / `npm run format:check` | ESLint y Prettier sin modificar archivos, como en CI. |
+
+La validación global (`whitelist` y `forbidNonWhitelisted`) rechaza con `400` cualquier propiedad no declarada en el DTO.
+
+## Imagen Docker
+
+El `Dockerfile` tiene dos etapas sobre `node:22-bookworm-slim`:
+
+| Etapa | Qué hace |
+| --- | --- |
+| `build` | `npm ci`, compila con `nest build` y elimina las dependencias de desarrollo. |
+| `runtime` | Copia solo `dist` y `node_modules` de producción, ejecuta como usuario `node`, expone `3000` y define un `HEALTHCHECK` contra `/health`. |
+
+```bash
+docker build -t paideia-template-nest-layered:local .
+docker run --rm -p 3000:3000 paideia-template-nest-layered:local
+```
+
+## CI y publicación
+
+`.github/workflows/ci.yml` delega todo en los [workflows reutilizables de paideia-infra-automations](/pocs/infra-config/workflows-y-automations):
+
+| Evento | Job | Resultado |
+| --- | --- | --- |
+| Pull request o push a `main` | `node-npm-jest-ci` | Formato, lint, pruebas (incluidas las de integración) y build. |
+| Push a `main` | `docker-build-publish-ecr` | Imagen en ECR con etiqueta `sha-<commit>`, usada por el sandbox AWS. |
+| Etiqueta `v*` | `docker-build-publish-ghcr` | Imagen versionada en GHCR (por ejemplo, `0.0.1`), usada por ejemplo por el PoC de Kubernetes Autoscaling. |
+
+Publicar la imagen no la despliega: cada entorno elige su versión en los manifiestos de [Infra Config](/pocs/infra-config).
